@@ -192,7 +192,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="auth-poster-highlights">
               <span class="auth-poster-pill"><i class="bi bi-calendar2-check-fill"></i>Niên lịch 12 tháng</span>
               <span class="auth-poster-pill"><i class="bi bi-wallet2"></i>Đối soát chi phí</span>
-              <span class="auth-poster-pill"><i class="bi bi-geo-alt-fill"></i>44 tọa độ thực địa</span>
+              <span class="auth-poster-pill"><i class="bi bi-geo-alt-fill"></i>73 tọa độ thực địa</span>
             </div>
           </div>
 
