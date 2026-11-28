@@ -705,6 +705,9 @@ function get_location_short_badge(string $provinceName, string $address = '', st
         if (strpos($context, 'yên tử') !== false || strpos($context, 'uông bí') !== false) {
             return 'Yên Tử';
         }
+        if (strpos($context, 'vân đồn') !== false || strpos($context, 'cái rồng') !== false) {
+            return 'Vân Đồn';
+        }
         return 'Hạ Long';
     }
 

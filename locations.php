@@ -121,7 +121,7 @@ require_once __DIR__ . '/includes/header.php';
         <label class="form-label">01 · Từ khóa / Món ăn / Địa chỉ</label>
         <div class="input-group">
           <span class="input-group-text bg-light border-secondary-subtle"><i class="bi bi-search"></i></span>
-          <input type="text" name="q" value="<?= e($q) ?>" class="form-control" placeholder="VD: Nà Ka, cá hồi, Tràng An...">
+          <input type="text" name="q" value="<?= e($q) ?>" class="form-control" placeholder="VD: Bản Áng, cá hồi, Tràng An...">
         </div>
       </div>
 
