@@ -159,18 +159,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                set_flash('danger', 'Không thể xóa ngày lịch trình: ' . e($err->getMessage()));
+                error_log('delete_trip_day error: ' . $err->getMessage());
+                set_flash('danger', 'Không thể xóa ngày lịch trình lúc này. Vui lòng thử lại sau.');
             }
         }
     }
 
-    // 3. Thêm hoặc Chỉnh sửa hoạt động vào ngày (UC07.8 & UC07.9 - kèm đồng bộ Khoản chi chống tính trùng)
+    // 3. Thêm hoặc Chỉnh sửa hoạt động vào ngày (UC07.8 & UC07.9 - kèm kiểm tra quyền sở hữu chuyến đi & đồng bộ Khoản chi)
     elseif ($action === 'add_activity' || $action === 'save_activity') {
         $actId = (int)($_POST['activity_id'] ?? 0);
         $tripDayId = (int)($_POST['trip_day_id'] ?? 0);
         $locationId = !empty($_POST['location_id']) ? (int)$_POST['location_id'] : null;
         $title = trim($_POST['title'] ?? '');
-        $actType = $_POST['activity_type'] ?? 'attraction';
+        $allowedActTypes = ['attraction', 'food', 'checkin_checkout', 'transport', 'other'];
+        $actTypeRaw = $_POST['activity_type'] ?? 'attraction';
+        $actType = in_array($actTypeRaw, $allowedActTypes, true) ? $actTypeRaw : 'attraction';
         $startTime = trim($_POST['start_time'] ?? '08:30');
         $endTime = trim($_POST['end_time'] ?? '10:30');
         $desc = trim($_POST['description'] ?? '');
@@ -180,6 +183,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($startTime !== '' && $endTime !== '' && strcmp($endTime, $startTime) < 0) {
             set_flash('warning', 'Giờ kết thúc hoạt động (' . e($endTime) . ') không được sớm hơn giờ bắt đầu (' . e($startTime) . '). Vui lòng chọn lại khung giờ hợp lệ.');
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=' . urlencode($redirectTab));
+            exit;
+        }
+
+        // Chống Cross-Trip IDOR: xác minh trip_day_id thuộc đúng chuyến đi đang thao tác
+        $stmtChkTargetDay = $pdo->prepare('SELECT id FROM trip_days WHERE id = ? AND trip_id = ? LIMIT 1');
+        $stmtChkTargetDay->execute([$tripDayId, $tripId]);
+        $dayOwned = (bool)$stmtChkTargetDay->fetchColumn();
+
+        if (!$dayOwned) {
+            set_flash('danger', 'Ngày lịch trình không hợp lệ hoặc không thuộc chuyến đi này.');
             header('Location: trip_detail.php?id=' . $tripId . '&tab=' . urlencode($redirectTab));
             exit;
         }
@@ -202,6 +216,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif ($actType === 'checkin_checkout') $expCat = 'stay';
 
             if ($actId > 0) {
+                // Chống Cross-Trip IDOR: xác minh activity_id thuộc tripId hiện tại
+                $stmtChkAct = $pdo->prepare('
+                    SELECT a.id FROM activities a
+                    JOIN trip_days td ON td.id = a.trip_day_id
+                    WHERE a.id = ? AND td.trip_id = ?
+                    LIMIT 1
+                ');
+                $stmtChkAct->execute([$actId, $tripId]);
+                if (!$stmtChkAct->fetchColumn()) {
+                    set_flash('danger', 'Hoạt động không hợp lệ hoặc không thuộc chuyến đi này.');
+                    header('Location: trip_detail.php?id=' . $tripId . '&tab=' . urlencode($redirectTab));
+                    exit;
+                }
+
                 // UC07.9: Chỉnh sửa hoạt động hiện có
                 $updAct = $pdo->prepare('
                     UPDATE activities
@@ -251,13 +279,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // 4. Sắp xếp thứ tự hoạt động (UC07.11)
+    // 4. Sắp xếp thứ tự hoạt động (UC07.11 - xác minh quyền sở hữu chuyến đi)
     elseif ($action === 'reorder_activity') {
         $actId = (int)($_POST['activity_id'] ?? 0);
         $direction = ($_POST['direction'] ?? 'up') === 'down' ? 'down' : 'up';
 
-        $stmtCur = $pdo->prepare('SELECT id, trip_day_id, sort_order FROM activities WHERE id = ? LIMIT 1');
-        $stmtCur->execute([$actId]);
+        $stmtCur = $pdo->prepare('
+            SELECT a.id, a.trip_day_id, a.sort_order
+            FROM activities a
+            JOIN trip_days td ON td.id = a.trip_day_id
+            WHERE a.id = ? AND td.trip_id = ?
+            LIMIT 1
+        ');
+        $stmtCur->execute([$actId, $tripId]);
         $curAct = $stmtCur->fetch();
         if ($curAct) {
             $stmtList = $pdo->prepare('SELECT id FROM activities WHERE trip_day_id = ? ORDER BY sort_order ASC, start_time ASC, id ASC');
@@ -304,7 +338,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 5. Thêm hoặc Cập nhật Khoản chi (M6 - Bảng chuẩn tính tổng ngân sách)
     elseif ($action === 'save_expense') {
         $expId = (int)($_POST['expense_id'] ?? 0);
-        $cat = $_POST['expense_category'] ?? 'other';
+        $allowedExpCats = ['food', 'transport', 'stay', 'ticket', 'shopping', 'other'];
+        $catRaw = $_POST['expense_category'] ?? 'other';
+        $cat = in_array($catRaw, $allowedExpCats, true) ? $catRaw : 'other';
         $title = trim($_POST['title'] ?? '');
         $estAmount = max(0, (float)($_POST['estimated_amount'] ?? 0));
         $actAmount = max(0, (float)($_POST['actual_amount'] ?? 0));
@@ -887,7 +923,8 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                           </form>
                           <button type="button" class="btn-cin-outline py-0 px-2"
                                   title="Chỉnh sửa hoạt động"
-                                  onclick='editActivityModal(<?= json_encode($act, JSON_UNESCAPED_UNICODE) ?>)'>
+                                  aria-label="Chỉnh sửa hoạt động"
+                                  onclick='editActivityModal(<?= json_attr($act) ?>)'>
                             <i class="bi bi-pencil"></i>
                           </button>
                           <!-- UC07.10: Xóa hoạt động -->
@@ -1033,14 +1070,16 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                     </td>
                     <td class="text-end text-nowrap">
                       <button type="button" class="btn-cin-outline py-0 px-2"
-                              onclick='editExpense(<?= json_encode($exp, JSON_UNESCAPED_UNICODE) ?>)'>
+                              title="Chỉnh sửa khoản chi"
+                              aria-label="Chỉnh sửa khoản chi"
+                              onclick='editExpense(<?= json_attr($exp) ?>)'>
                         <i class="bi bi-pencil"></i>
                       </button>
                       <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="d-inline" onsubmit="return confirm('Xóa khoản chi này?');">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete_expense">
                         <input type="hidden" name="expense_id" value="<?= (int)$exp['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-1 py-0 px-2"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-1 py-0 px-2" title="Xóa khoản chi" aria-label="Xóa khoản chi"><i class="bi bi-trash"></i></button>
                       </form>
                     </td>
                   </tr>
@@ -1290,7 +1329,8 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                   <div class="d-flex align-items-center gap-1">
                     <button type="button" class="btn-cin-outline py-1 px-2"
                             title="Sửa mục checklist"
-                            onclick='editChecklistItem(<?= json_encode($ck, JSON_UNESCAPED_UNICODE) ?>)'>
+                            aria-label="Sửa mục checklist"
+                            onclick='editChecklistItem(<?= json_attr($ck) ?>)'>
                       <i class="bi bi-pencil"></i>
                     </button>
                     <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="m-0">
@@ -1862,14 +1902,14 @@ function editExpense(exp) {
 
 document.addEventListener('DOMContentLoaded', () => {
   <?php if ($activeTab === 'itinerary'): ?>
-    const mapPoints = <?= json_encode($mapPoints, JSON_UNESCAPED_UNICODE) ?>;
+    const mapPoints = <?= json_script($mapPoints) ?>;
     BacDuMap.init('tripItineraryMap', mapPoints, [20.84, 104.64], 10);
   <?php endif; ?>
 
   <?php if ($activeTab === 'budget'): ?>
     const ctx = document.getElementById('budgetChart');
     if (ctx && typeof Chart !== 'undefined') {
-      const catData = <?= json_encode(array_values($budgetSummary['by_category']), JSON_UNESCAPED_UNICODE) ?>;
+      const catData = <?= json_script(array_values($budgetSummary['by_category'])) ?>;
       new Chart(ctx, {
         type: 'doughnut',
         data: {

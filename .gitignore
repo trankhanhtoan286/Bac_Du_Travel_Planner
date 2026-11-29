@@ -4,6 +4,7 @@ database/*_runtime.sqlite
 
 # User uploads
 uploads/*
+!uploads/.htaccess
 !uploads/avatars/.gitkeep
 
 # Dependencies

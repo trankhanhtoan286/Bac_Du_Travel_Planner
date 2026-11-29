@@ -52,7 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'clone
         header('Location: trip_detail.php?id=' . $newTripId);
         exit;
     } catch (Throwable $err) {
-        set_flash('danger', 'Lỗi khi sao chép lịch trình mẫu: ' . e($err->getMessage()));
+        error_log('clone_template error: ' . $err->getMessage());
+        set_flash('danger', 'Không thể sao chép lịch trình mẫu lúc này. Vui lòng thử lại sau.');
         header('Location: template_detail.php?id=' . $id);
         exit;
     }
@@ -300,7 +301,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
                       <div class="d-flex align-items-center gap-2">
                         <?php if (!empty($act['location_thumb'])): ?>
-                          <img src="<?= e($act['location_thumb']) ?>" alt="" class="rounded-1 object-fit-cover border" width="42" height="42">
+                          <img src="<?= e($act['location_thumb']) ?>" alt="" class="rounded-1 object-fit-cover border" width="42" height="42" loading="lazy" decoding="async">
                         <?php endif; ?>
                         <div>
                           <a href="location_detail.php?id=<?= (int)$act['location_id'] ?>" class="fw-bold small text-dark d-block">
@@ -532,7 +533,7 @@ $defaultLng = !empty($mapPoints) ? $mapPoints[0]['lng'] : (float)($template['pro
 ?>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const mapPoints = <?= json_encode($mapPoints, JSON_UNESCAPED_UNICODE) ?>;
+  const mapPoints = <?= json_script($mapPoints) ?>;
   BacDuMap.init('templateItineraryMap', mapPoints, [<?= $defaultLat ?>, <?= $defaultLng ?>], 11);
 
   const paxInput = document.getElementById('clone_pax_count');

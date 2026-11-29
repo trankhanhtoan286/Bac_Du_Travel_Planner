@@ -1,0 +1,23 @@
+# Bảo vệ toàn hệ thống Bắc Du: tắt duyệt thư mục, chặn rò rỉ tệp nhạy cảm và thêm lớp header phòng thủ
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule "(^|/)\." "-" [F,L]
+</IfModule>
+
+<FilesMatch "(^(Dockerfile|README\.md|composer\.(json|lock)|package(-lock)?\.json)$|\.(sqlite|sqlite3|db|sql|log|bak|env|ini|md|csv|docx|pdf|drawio|lock|sh|yml|yaml)$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

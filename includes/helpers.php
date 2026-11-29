@@ -15,6 +15,72 @@ function e(?string $value): string
 }
 
 /**
+ * Encode dữ liệu JSON an toàn để nhúng vào thuộc tính HTML (vd onclick='fn(...)')
+ */
+function json_attr($data): string
+{
+    $json = json_encode(
+        $data,
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+    );
+    return htmlspecialchars($json !== false ? $json : 'null', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Encode dữ liệu JSON an toàn để nhúng bên trong thẻ <script>
+ */
+function json_script($data): string
+{
+    $json = json_encode(
+        $data,
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+    );
+    return $json !== false ? $json : 'null';
+}
+
+/**
+ * Chặn Open Redirect: chỉ cho phép đường dẫn tương đối nội bộ an toàn
+ */
+function safe_redirect_path(?string $target, string $fallback = 'index.php'): string
+{
+    $clean = str_replace(["\r", "\n", "\0"], '', trim((string)$target));
+    if ($clean === '') {
+        return $fallback;
+    }
+    if (
+        preg_match('/^[a-z][a-z0-9+.-]*:/i', $clean)
+        || str_contains($clean, '://')
+        || str_starts_with($clean, '//')
+        || str_starts_with($clean, '\\')
+        || str_starts_with($clean, '/\\')
+    ) {
+        return $fallback;
+    }
+    return $clean;
+}
+
+/**
+ * Xác thực URL ảnh/tài nguyên: chỉ chấp nhận http/https (hoặc đường dẫn nội bộ hợp lệ nếu $allowRelative = true)
+ */
+function sanitize_safe_url(?string $url, bool $allowRelative = false): ?string
+{
+    $clean = str_replace(["\r", "\n", "\0"], '', trim((string)$url));
+    if ($clean === '') {
+        return null;
+    }
+    if ($allowRelative && !str_contains($clean, ':') && !str_starts_with($clean, '//') && !str_starts_with($clean, '\\') && !str_contains($clean, '..')) {
+        if (preg_match('#^/?(uploads|assets)/[a-zA-Z0-9._/\-%]+$#', $clean)) {
+            return ltrim($clean, '/');
+        }
+    }
+    $scheme = strtolower((string)parse_url($clean, PHP_URL_SCHEME));
+    if (!in_array($scheme, ['http', 'https'], true) || !filter_var($clean, FILTER_VALIDATE_URL)) {
+        return null;
+    }
+    return $clean;
+}
+
+/**
  * Định dạng tiền tệ VNĐ
  */
 function format_vnd($amount, bool $showFree = false): string
@@ -112,8 +178,34 @@ function csrf_field(): string
 
 function verify_csrf(): bool
 {
-    $token = $_POST['csrf_token'] ?? $_GET['csrf_token'] ?? '';
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     return !empty($token) && hash_equals(csrf_token(), (string)$token);
+}
+
+/**
+ * Giới hạn tần suất thử sai theo phiên (chống Brute-force đăng nhập / khôi phục mật khẩu)
+ */
+function check_rate_limit(string $bucket, int $maxAttempts = 8, int $windowSeconds = 300): bool
+{
+    $now = time();
+    $attempts = $_SESSION['rate_limits'][$bucket] ?? [];
+    $attempts = array_values(array_filter($attempts, static fn($ts) => is_int($ts) && ($now - $ts) < $windowSeconds));
+    $_SESSION['rate_limits'][$bucket] = $attempts;
+    return count($attempts) < $maxAttempts;
+}
+
+function record_rate_limit_failure(string $bucket, int $windowSeconds = 300): void
+{
+    $now = time();
+    $attempts = $_SESSION['rate_limits'][$bucket] ?? [];
+    $attempts = array_values(array_filter($attempts, static fn($ts) => is_int($ts) && ($now - $ts) < $windowSeconds));
+    $attempts[] = $now;
+    $_SESSION['rate_limits'][$bucket] = $attempts;
+}
+
+function reset_rate_limit(string $bucket): void
+{
+    unset($_SESSION['rate_limits'][$bucket]);
 }
 
 /**
@@ -196,18 +288,11 @@ function require_admin(): array
 }
 
 /**
- * Kiểm tra mật khẩu người dùng (hỗ trợ cả bcrypt chuẩn và mật khẩu demo 123456)
+ * Kiểm tra mật khẩu người dùng bằng password_verify chuẩn Bcrypt
  */
 function verify_user_password(string $plain, string $hash): bool
 {
-    if (password_verify($plain, $hash)) {
-        return true;
-    }
-    // Hỗ trợ mật khẩu mặc định '123456' cho các tài khoản seed mẫu trong travel_planner.sql
-    if ($plain === '123456' && $hash === '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi') {
-        return true;
-    }
-    return false;
+    return password_verify($plain, $hash);
 }
 
 /**
@@ -217,7 +302,7 @@ function get_months_catalog(): array
 {
     return [
         1  => ['name' => 'Tháng 1',  'season' => 'Mùa Xuân', 'tag' => 'Hoa đào rừng và Săn mây Tà Xùa', 'highlight' => 'Mộc Châu, Tà Xùa, Sa Pa'],
-        2  => ['name' => 'Tháng 2',  'season' => 'Mùa Xuân', 'tag' => 'Hoa mận trắng Nà Ka và Du xuân Tràng An', 'highlight' => 'Mộc Châu, Ninh Bình, Yên Tử'],
+        2  => ['name' => 'Tháng 2',  'season' => 'Mùa Xuân', 'tag' => 'Hoa mận trắng Mộc Châu và Du xuân Tràng An', 'highlight' => 'Mộc Châu, Ninh Bình, Yên Tử'],
         3  => ['name' => 'Tháng 3',  'season' => 'Mùa Xuân', 'tag' => 'Hoa lê Hà Giang và Hoa ban Tây Bắc', 'highlight' => 'Hà Giang, Điện Biên, Ninh Bình'],
         4  => ['name' => 'Tháng 4',  'season' => 'Giao mùa', 'tag' => 'Đỗ quyên Fansipan và Thung lũng xanh', 'highlight' => 'Sa Pa, Pù Luông, Mai Châu'],
         5  => ['name' => 'Tháng 5',  'season' => 'Mùa Hạ',   'tag' => 'Lúa vàng Tam Cốc và Mùa hái mận chín', 'highlight' => 'Ninh Bình, Mộc Châu, Sa Pa'],

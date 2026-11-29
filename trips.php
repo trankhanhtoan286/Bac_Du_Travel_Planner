@@ -104,7 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            set_flash('danger', 'Không thể tạo chuyến đi: ' . e($err->getMessage()));
+            error_log('create_trip error: ' . $err->getMessage());
+            set_flash('danger', 'Không thể tạo chuyến đi lúc này. Vui lòng thử lại sau.');
             header('Location: trips.php');
             exit;
         }
@@ -129,7 +130,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                set_flash('danger', 'Không thể xóa chuyến đi: ' . e($err->getMessage()));
+                error_log('delete_trip error: ' . $err->getMessage());
+                set_flash('danger', 'Không thể xóa chuyến đi lúc này. Vui lòng thử lại sau.');
             }
         } else {
             set_flash('danger', 'Không tìm thấy chuyến đi hợp lệ để xóa.');
@@ -249,7 +251,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-6 col-lg-4">
           <article class="field-slip" data-kb-row="1">
             <div class="field-slip-media" style="height: 190px;">
-              <img src="<?= e($tr['cover_image_url']) ?>" alt="<?= e($tr['title']) ?>">
+              <img src="<?= e($tr['cover_image_url']) ?>" alt="<?= e($tr['title']) ?>" loading="lazy" decoding="async">
               <div class="field-slip-badges">
                 <span class="slip-tag">
                   <?= e($st['label']) ?>
