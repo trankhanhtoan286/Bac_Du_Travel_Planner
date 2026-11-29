@@ -3,13 +3,11 @@ require_once __DIR__ . '/includes/helpers.php';
 
 $pdo = get_db();
 $tab = $_GET['tab'] ?? 'login';
-$redirect = $_GET['redirect'] ?? $_POST['redirect'] ?? 'index.php';
+$redirect = safe_redirect_path($_GET['redirect'] ?? $_POST['redirect'] ?? 'index.php', 'index.php');
 
 // Nếu người dùng đã đăng nhập mà truy cập GET vào auth.php -> chuyển thẳng về trang đích hoặc Tổng quan cá nhân
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_logged_in()) {
-    $safeTarget = ($redirect !== '' && $redirect !== 'index.php' && !str_starts_with($redirect, 'http') && !str_starts_with($redirect, '//'))
-        ? $redirect
-        : 'dashboard.php';
+    $safeTarget = ($redirect !== '' && $redirect !== 'index.php') ? $redirect : 'dashboard.php';
     header('Location: ' . $safeTarget);
     exit;
 }
@@ -24,18 +22,23 @@ $oldForgotEmail = '';
 $oldForgotPhone = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-
-    if ($action === 'logout') {
-        unset($_SESSION['user_id']);
-        set_flash('info', 'Bạn đã đăng xuất khỏi hệ thống Bắc Du.');
-        header('Location: index.php');
-        exit;
-    }
-
     if (!verify_csrf()) {
         set_flash('danger', 'Phiên làm việc không hợp lệ, vui lòng thử lại.');
         header('Location: auth.php?tab=' . urlencode($tab) . '&redirect=' . urlencode($redirect));
+        exit;
+    }
+
+    $action = $_POST['action'] ?? '';
+
+    if ($action === 'logout') {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_regenerate_id(true);
+        set_flash('info', 'Bạn đã đăng xuất khỏi hệ thống Bắc Du.');
+        header('Location: index.php');
         exit;
     }
 
@@ -45,7 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string)($_POST['password'] ?? '');
         $oldIdentifier = $identifier;
 
-        if ($identifier === '' || $password === '') {
+        if (!check_rate_limit('login', 8, 300)) {
+            set_flash('danger', 'Bạn đã thử đăng nhập sai quá nhiều lần. Vui lòng đợi ít phút trước khi thử lại.');
+        } elseif ($identifier === '' || $password === '') {
             set_flash('danger', 'Vui lòng nhập đầy đủ Email/Username và Mật khẩu.');
         } else {
             $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1');
@@ -53,13 +58,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $stmt->fetch();
 
             if (!$user || !verify_user_password($password, $user['password_hash'])) {
+                record_rate_limit_failure('login', 300);
                 set_flash('danger', 'Thông tin đăng nhập không chính xác.');
             } elseif ($user['status'] === 'locked') {
                 set_flash('danger', 'Tài khoản của bạn hiện đang bị tạm khóa bởi Quản trị viên.');
             } else {
+                session_regenerate_id(true);
+                reset_rate_limit('login');
                 $_SESSION['user_id'] = (int)$user['id'];
                 set_flash('success', 'Chào mừng trở lại, <strong>' . e($user['full_name']) . '</strong>!');
-                $safeRedirect = (str_starts_with($redirect, 'http') || str_starts_with($redirect, '//')) ? 'index.php' : $redirect;
+                $safeRedirect = safe_redirect_path($redirect, 'index.php');
                 header('Location: ' . $safeRedirect);
                 exit;
             }
@@ -106,17 +114,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                 ');
                 $ins->execute([$fullName, $username, $email, $hash, 'user', 'active', 'Hà Nội']);
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = (int)$pdo->lastInsertId();
                 set_flash('success', 'Đăng ký tài khoản thành công! Chào mừng <strong>' . e($fullName) . '</strong> đến với Bắc Du.');
-                $safeRedirect = ($redirect !== '' && $redirect !== 'index.php' && !str_starts_with($redirect, 'http') && !str_starts_with($redirect, '//'))
-                    ? $redirect
+                $safeRedirect = ($redirect !== '' && $redirect !== 'index.php')
+                    ? safe_redirect_path($redirect, 'dashboard.php')
                     : 'dashboard.php';
                 header('Location: ' . $safeRedirect);
                 exit;
             }
         }
     }
-    // UC01.4: Quên mật khẩu (Xác minh khớp Username + Email + SĐT hồ sơ & khóa bảo vệ tài khoản Admin)
+    // UC01.4: Quên mật khẩu (Bắt buộc xác minh đủ Username + Email + SĐT hồ sơ & khóa bảo vệ Admin)
     elseif ($action === 'forgot_password') {
         $username = strtolower(trim($_POST['username'] ?? ''));
         $email = strtolower(trim($_POST['email'] ?? ''));
@@ -128,8 +137,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $oldForgotEmail = $email;
         $oldForgotPhone = $phone;
 
-        if ($username === '' || $email === '' || $newPw === '') {
-            set_flash('danger', 'Vui lòng nhập đầy đủ Username, Email đã đăng ký và Mật khẩu mới.');
+        if (!check_rate_limit('forgot', 5, 600)) {
+            set_flash('danger', 'Bạn đã gửi yêu cầu khôi phục mật khẩu quá nhiều lần. Vui lòng thử lại sau 10 phút.');
+            $tab = 'forgot';
+        } elseif ($username === '' || $email === '' || $phone === '' || $newPw === '') {
+            set_flash('danger', 'Vui lòng nhập đầy đủ Username, Email, Số điện thoại hồ sơ và Mật khẩu mới.');
             $tab = 'forgot';
         } elseif (strlen($newPw) < 6) {
             set_flash('danger', 'Mật khẩu mới phải có ít nhất 6 ký tự.');
@@ -144,22 +156,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $savedPhone = preg_replace('/\s+/', '', trim((string)($foundUser['phone'] ?? '')));
 
-            if (!$foundUser) {
-                set_flash('danger', 'Không tìm thấy tài khoản khớp đồng thời cả Username và Email bạn cung cấp.');
-                $tab = 'forgot';
-            } elseif ($foundUser['role'] === 'admin') {
+            if ($foundUser && $foundUser['role'] === 'admin') {
+                record_rate_limit_failure('forgot', 600);
                 set_flash('danger', 'Tài khoản Quản trị viên (Admin) được bảo vệ cấp hệ thống, không thể đặt lại mật khẩu qua biểu mẫu công khai.');
                 $tab = 'forgot';
-            } elseif ($foundUser['status'] === 'locked') {
-                set_flash('danger', 'Tài khoản này đang bị khóa, không thể đặt lại mật khẩu.');
-                $tab = 'forgot';
-            } elseif ($savedPhone !== '' && $savedPhone !== $phone) {
-                set_flash('danger', 'Số điện thoại xác minh không khớp với hồ sơ tài khoản đã đăng ký.');
+            } elseif (!$foundUser || $foundUser['status'] === 'locked' || $savedPhone === '' || !hash_equals($savedPhone, $phone)) {
+                record_rate_limit_failure('forgot', 600);
+                set_flash('danger', 'Thông tin Username, Email hoặc Số điện thoại hồ sơ chưa khớp hoặc tài khoản chưa đăng ký số điện thoại khôi phục.');
                 $tab = 'forgot';
             } else {
                 $newHash = password_hash($newPw, PASSWORD_DEFAULT);
                 $upd = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
                 $upd->execute([$newHash, $foundUser['id']]);
+                reset_rate_limit('forgot');
                 set_flash('success', 'Đã khôi phục mật khẩu mới thành công cho tài khoản <strong>@' . e($foundUser['username']) . '</strong>! Vui lòng đăng nhập.');
                 header('Location: auth.php?tab=login&redirect=' . urlencode($redirect));
                 exit;
@@ -267,8 +276,8 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="mb-3">
                   <label for="login_identifier" class="form-label fw-semibold small mb-1">Email hoặc Username</label>
                   <div class="auth-field-box">
-                    <span class="auth-field-icon"><i class="bi bi-person"></i></span>
-                    <input type="text" name="identifier" id="login_identifier" class="form-control" value="<?= e($oldIdentifier) ?>" placeholder="Nhập username hoặc email của bạn" autocomplete="username" required>
+                    <span class="auth-field-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+                    <input type="text" name="identifier" id="login_identifier" class="form-control" value="<?= e($oldIdentifier) ?>" placeholder="Nhập username hoặc email của bạn…" autocomplete="username" spellcheck="false" required>
                   </div>
                 </div>
 
@@ -278,10 +287,10 @@ require_once __DIR__ . '/includes/header.php';
                     <a href="auth.php?tab=forgot&redirect=<?= urlencode($redirect) ?>" class="small fw-semibold text-decoration-none" style="color: var(--cin-jade);">Quên mật khẩu?</a>
                   </div>
                   <div class="auth-field-box">
-                    <span class="auth-field-icon"><i class="bi bi-lock"></i></span>
-                    <input type="password" name="password" id="login_password" class="form-control" placeholder="Nhập mật khẩu tài khoản" autocomplete="current-password" required>
-                    <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'login_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                      <i class="bi bi-eye"></i>
+                    <span class="auth-field-icon"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                    <input type="password" name="password" id="login_password" class="form-control" placeholder="Nhập mật khẩu tài khoản…" autocomplete="current-password" required>
+                    <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'login_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                      <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -317,55 +326,55 @@ require_once __DIR__ . '/includes/header.php';
                 <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
 
                 <div class="mb-3">
-                  <label class="form-label fw-semibold small mb-1">Họ và tên</label>
+                  <label for="reg_full_name" class="form-label fw-semibold small mb-1">Họ và tên</label>
                   <div class="auth-field-box">
-                    <span class="auth-field-icon"><i class="bi bi-person-vcard"></i></span>
-                    <input type="text" name="full_name" class="form-control" value="<?= e($oldFullName) ?>" placeholder="VD: Ngô Xuân Kiên" required>
+                    <span class="auth-field-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+                    <input type="text" name="full_name" id="reg_full_name" class="form-control" value="<?= e($oldFullName) ?>" placeholder="VD: Ngô Xuân Kiên" autocomplete="name" required>
                   </div>
                 </div>
 
                 <div class="row g-3 mb-3">
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Username</label>
+                    <label for="reg_username" class="form-label fw-semibold small mb-1">Username</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-at"></i></span>
-                      <input type="text" name="username" class="form-control" value="<?= e($oldUsername) ?>" placeholder="ngoxuankien" required>
+                      <span class="auth-field-icon"><i class="bi bi-at" aria-hidden="true"></i></span>
+                      <input type="text" name="username" id="reg_username" class="form-control" value="<?= e($oldUsername) ?>" placeholder="ngoxuankien" autocomplete="username" spellcheck="false" required>
                     </div>
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Email</label>
+                    <label for="reg_email" class="form-label fw-semibold small mb-1">Email</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-envelope"></i></span>
-                      <input type="email" name="email" class="form-control" value="<?= e($oldEmail) ?>" placeholder="ban@email.com" required>
+                      <span class="auth-field-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                      <input type="email" name="email" id="reg_email" class="form-control" value="<?= e($oldEmail) ?>" placeholder="ban@email.com" autocomplete="email" spellcheck="false" required>
                     </div>
                   </div>
                 </div>
 
                 <div class="row g-3 mb-4">
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Mật khẩu</label>
+                    <label for="reg_password" class="form-label fw-semibold small mb-1">Mật khẩu</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-lock"></i></span>
-                      <input type="password" name="password" id="reg_password" class="form-control" minlength="6" placeholder="Ít nhất 6 ký tự" required>
-                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'reg_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                        <i class="bi bi-eye"></i>
+                      <span class="auth-field-icon"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                      <input type="password" name="password" id="reg_password" class="form-control" minlength="6" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required>
+                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'reg_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Xác nhận mật khẩu</label>
+                    <label for="reg_confirm_password" class="form-label fw-semibold small mb-1">Xác nhận mật khẩu</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-shield-check"></i></span>
-                      <input type="password" name="confirm_password" id="reg_confirm_password" class="form-control" minlength="6" placeholder="Nhập lại mật khẩu" required>
-                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'reg_confirm_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                        <i class="bi bi-eye"></i>
+                      <span class="auth-field-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                      <input type="password" name="confirm_password" id="reg_confirm_password" class="form-control" minlength="6" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'reg_confirm_password')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 <button type="submit" class="btn-cin-amber auth-submit-btn">
-                  <i class="bi bi-person-plus-fill"></i>Hoàn tất đăng ký
+                  <i class="bi bi-person-plus-fill" aria-hidden="true"></i>Hoàn tất đăng ký
                 </button>
               </form>
 
@@ -381,47 +390,47 @@ require_once __DIR__ . '/includes/header.php';
 
                 <div class="row g-3 mb-3">
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Username tài khoản</label>
+                    <label for="forgot_username" class="form-label fw-semibold small mb-1">Username tài khoản</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-at"></i></span>
-                      <input type="text" name="username" class="form-control" value="<?= e($oldForgotUser) ?>" placeholder="VD: kien" required>
+                      <span class="auth-field-icon"><i class="bi bi-at" aria-hidden="true"></i></span>
+                      <input type="text" name="username" id="forgot_username" class="form-control" value="<?= e($oldForgotUser) ?>" placeholder="VD: kien" autocomplete="username" spellcheck="false" required>
                     </div>
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Số điện thoại hồ sơ</label>
+                    <label for="forgot_phone" class="form-label fw-semibold small mb-1">Số điện thoại hồ sơ</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-telephone"></i></span>
-                      <input type="text" name="phone" class="form-control" value="<?= e($oldForgotPhone) ?>" placeholder="Nếu đã lưu trong hồ sơ">
+                      <span class="auth-field-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                      <input type="tel" inputmode="tel" name="phone" id="forgot_phone" class="form-control" value="<?= e($oldForgotPhone) ?>" placeholder="SĐT đã lưu trong hồ sơ" autocomplete="tel" required>
                     </div>
                   </div>
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label fw-semibold small mb-1">Email đã đăng ký</label>
+                  <label for="forgot_email" class="form-label fw-semibold small mb-1">Email đã đăng ký</label>
                   <div class="auth-field-box">
-                    <span class="auth-field-icon"><i class="bi bi-envelope"></i></span>
-                    <input type="email" name="email" class="form-control" value="<?= e($oldForgotEmail) ?>" placeholder="ban@email.com" required>
+                    <span class="auth-field-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                    <input type="email" name="email" id="forgot_email" class="form-control" value="<?= e($oldForgotEmail) ?>" placeholder="ban@email.com" autocomplete="email" spellcheck="false" required>
                   </div>
                 </div>
 
                 <div class="row g-3 mb-4">
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Mật khẩu mới</label>
+                    <label for="forgot_new_pw" class="form-label fw-semibold small mb-1">Mật khẩu mới</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-key"></i></span>
-                      <input type="password" name="new_password" id="forgot_new_pw" class="form-control" minlength="6" placeholder="Ít nhất 6 ký tự" required>
-                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'forgot_new_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                        <i class="bi bi-eye"></i>
+                      <span class="auth-field-icon"><i class="bi bi-key" aria-hidden="true"></i></span>
+                      <input type="password" name="new_password" id="forgot_new_pw" class="form-control" minlength="6" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required>
+                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'forgot_new_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label fw-semibold small mb-1">Xác nhận mật khẩu mới</label>
+                    <label for="forgot_confirm_pw" class="form-label fw-semibold small mb-1">Xác nhận mật khẩu mới</label>
                     <div class="auth-field-box">
-                      <span class="auth-field-icon"><i class="bi bi-check2-circle"></i></span>
-                      <input type="password" name="confirm_password" id="forgot_confirm_pw" class="form-control" minlength="6" placeholder="Nhập lại mật khẩu" required>
-                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'forgot_confirm_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                        <i class="bi bi-eye"></i>
+                      <span class="auth-field-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                      <input type="password" name="confirm_password" id="forgot_confirm_pw" class="form-control" minlength="6" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+                      <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'forgot_confirm_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
@@ -485,9 +494,11 @@ function toggleAuthPw(btn, inputId) {
   if (input.type === 'password') {
     input.type = 'text';
     icon.className = 'bi bi-eye-slash';
+    btn.setAttribute('aria-pressed', 'true');
   } else {
     input.type = 'password';
     icon.className = 'bi bi-eye';
+    btn.setAttribute('aria-pressed', 'false');
   }
 }
 </script>

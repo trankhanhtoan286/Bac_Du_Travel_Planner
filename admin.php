@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $seasonalReason = trim($_POST['seasonal_reason'] ?? '');
         $summary = trim($_POST['summary'] ?? '');
         $notes = trim($_POST['essential_notes'] ?? '');
-        $thumbUrl = trim($_POST['thumbnail_url'] ?? '') ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tea_plantation_Khe_Mo.jpg/960px-Tea_plantation_Khe_Mo.jpg';
+        $thumbUrl = sanitize_safe_url($_POST['thumbnail_url'] ?? '', true) ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tea_plantation_Khe_Mo.jpg/960px-Tea_plantation_Khe_Mo.jpg';
         $status = in_array($_POST['status'] ?? '', ['draft', 'published', 'archived'], true) ? $_POST['status'] : 'published';
         $selectedMonths = isset($_POST['months']) && is_array($_POST['months']) ? array_map('intval', $_POST['months']) : [2];
 
@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $provinceId = (int)($_POST['province_id'] ?? 1);
         $categoryId = (int)($_POST['category_id'] ?? 1);
         $locType = in_array($_POST['location_type'] ?? '', ['attraction', 'food', 'stay'], true) ? $_POST['location_type'] : 'attraction';
-        $thumbUrl = trim($_POST['thumbnail_url'] ?? '') ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg';
+        $thumbUrl = sanitize_safe_url($_POST['thumbnail_url'] ?? '', true) ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg';
         $shortDesc = trim($_POST['short_desc'] ?? '');
         $address = trim($_POST['address'] ?? '');
         $lat = (float)($_POST['latitude'] ?? 20.8448);
@@ -229,7 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $subregion = trim($_POST['subregion'] ?? 'Tây Bắc');
         $bestMonths = trim($_POST['best_months'] ?? '1,2,3,10,11,12');
         $desc = trim($_POST['description'] ?? '');
-        $imgUrl = trim($_POST['image_url'] ?? '') ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg';
+        $imgUrl = sanitize_safe_url($_POST['image_url'] ?? '', true) ?: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg';
 
         if ($name !== '') {
             if ($provId > 0) {
@@ -729,7 +729,7 @@ foreach ($allTemplates as $tplItem) {
                     <i class="bi bi-calendar2-week"></i> Ngày và HĐ
                   </a>
                   <button type="button" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;"
-                          onclick='editTemplateModal(<?= json_encode($tpl, JSON_UNESCAPED_UNICODE) ?>, <?= json_encode($tMonths) ?>)'>
+                          onclick='editTemplateModal(<?= json_attr($tpl) ?>, <?= json_attr($tMonths) ?>)'>
                     <i class="bi bi-pencil"></i> Sửa
                   </button>
                   <form action="admin.php?tab=templates" method="post" class="d-inline">
@@ -801,7 +801,7 @@ foreach ($allTemplates as $tplItem) {
                 </td>
                 <td class="text-end text-nowrap">
                   <button type="button" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;"
-                          onclick='editLocationModal(<?= json_encode($loc, JSON_UNESCAPED_UNICODE) ?>)'>
+                          onclick='editLocationModal(<?= json_attr($loc) ?>)'>
                     <i class="bi bi-pencil"></i> Sửa
                   </button>
                   <form action="admin.php?tab=locations" method="post" class="d-inline">
@@ -1072,7 +1072,7 @@ foreach ($allTemplates as $tplItem) {
                   </div>
                   <div class="d-flex gap-1">
                     <button type="button" class="btn-cin-outline py-1 px-2"
-                            onclick='editTplDay(<?= json_encode($td, JSON_UNESCAPED_UNICODE) ?>)'>
+                            onclick='editTplDay(<?= json_attr($td) ?>)'>
                       <i class="bi bi-pencil"></i> Sửa ngày
                     </button>
                     <form action="admin.php?tab=template_days&template_id=<?= $selectedTplId ?>" method="post" class="d-inline m-0" onsubmit="return confirm('Xóa ngày này và các hoạt động bên trong?');">
@@ -1080,7 +1080,7 @@ foreach ($allTemplates as $tplItem) {
                       <input type="hidden" name="action" value="delete_template_day">
                       <input type="hidden" name="template_id" value="<?= $selectedTplId ?>">
                       <input type="hidden" name="template_day_id" value="<?= (int)$td['id'] ?>">
-                      <button type="submit" class="btn-cin-outline py-1 px-2 text-danger"><i class="bi bi-trash"></i></button>
+                      <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" aria-label="Xóa ngày mẫu" title="Xóa ngày mẫu"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </form>
                   </div>
                 </div>
@@ -1119,7 +1119,7 @@ foreach ($allTemplates as $tplItem) {
                             <td class="num-col fw-bold" style="color: var(--cin-jade);"><?= format_vnd($ta['estimated_cost'] ?? $ta['estimated_cost_per_person'] ?? 0, true) ?></td>
                             <td class="text-end text-nowrap">
                               <button type="button" class="btn-cin-outline py-0 px-2"
-                                      onclick='editTplAct(<?= json_encode($ta, JSON_UNESCAPED_UNICODE) ?>)'>
+                                      onclick='editTplAct(<?= json_attr($ta) ?>)'>
                                 <i class="bi bi-pencil"></i> Sửa
                               </button>
                               <form action="admin.php?tab=template_days&template_id=<?= $selectedTplId ?>" method="post" class="d-inline m-0" onsubmit="return confirm('Xóa hoạt động mẫu này?');">
@@ -1127,7 +1127,7 @@ foreach ($allTemplates as $tplItem) {
                                 <input type="hidden" name="action" value="delete_template_activity">
                                 <input type="hidden" name="template_id" value="<?= $selectedTplId ?>">
                                 <input type="hidden" name="template_activity_id" value="<?= (int)$ta['id'] ?>">
-                                <button type="submit" class="btn-cin-outline py-0 px-2 text-danger"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn-cin-outline py-0 px-2 text-danger" aria-label="Xóa hoạt động mẫu" title="Xóa hoạt động mẫu"><i class="bi bi-trash" aria-hidden="true"></i></button>
                               </form>
                             </td>
                           </tr>
@@ -1216,7 +1216,7 @@ foreach ($allTemplates as $tplItem) {
                       </td>
                       <td class="text-end">
                         <button type="button" class="btn-cin-outline py-0 px-2"
-                                onclick='editProvince(<?= json_encode($pr, JSON_UNESCAPED_UNICODE) ?>)'>Sửa</button>
+                                onclick='editProvince(<?= json_attr($pr) ?>)'>Sửa</button>
                         <form action="admin.php?tab=catalogs" method="post" class="d-inline m-0">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="toggle_province">
@@ -1303,7 +1303,7 @@ foreach ($allTemplates as $tplItem) {
                       </td>
                       <td class="text-end">
                         <button type="button" class="btn-cin-outline py-0 px-2"
-                                onclick='editCategory(<?= json_encode($cat, JSON_UNESCAPED_UNICODE) ?>)'>Sửa</button>
+                                onclick='editCategory(<?= json_attr($cat) ?>)'>Sửa</button>
                         <form action="admin.php?tab=catalogs" method="post" class="d-inline m-0">
                           <?= csrf_field() ?>
                           <input type="hidden" name="action" value="toggle_category">

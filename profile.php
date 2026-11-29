@@ -17,9 +17,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         $phone = trim($_POST['phone'] ?? '');
         $hometown = trim($_POST['hometown'] ?? 'Hà Nội');
-        $avatarUrl = trim($_POST['avatar_url'] ?? '');
+        $avatarUrlRaw = trim($_POST['avatar_url'] ?? '');
         $bio = trim($_POST['bio'] ?? '');
         $removeAvatar = !empty($_POST['remove_avatar']) && $_POST['remove_avatar'] == '1';
+        $avatarUrl = null;
+
+        if (!$removeAvatar && $avatarUrlRaw !== '') {
+            $avatarUrl = sanitize_safe_url($avatarUrlRaw, true);
+            if ($avatarUrl === null) {
+                set_flash('danger', 'Đường dẫn ảnh đại diện không hợp lệ (chỉ chấp nhận URL http/https hoặc đường dẫn nội bộ).');
+                header('Location: profile.php');
+                exit;
+            }
+        }
 
         // 1. Người dùng chọn gỡ ảnh đại diện (quay về avatar mặc định)
         if ($removeAvatar) {
@@ -51,8 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mime = finfo_file($finfo, $file['tmp_name']);
                 finfo_close($finfo);
 
-                $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-                if (!in_array($mime, $allowedMimes, true)) {
+                $mimeToExt = [
+                    'image/jpeg' => 'jpg',
+                    'image/png'  => 'png',
+                    'image/webp' => 'webp',
+                    'image/gif'  => 'gif',
+                ];
+                if (!isset($mimeToExt[$mime]) || @getimagesize($file['tmp_name']) === false) {
                     set_flash('danger', 'Tệp tải lên không phải là ảnh hợp lệ.');
                     header('Location: profile.php');
                     exit;
@@ -60,10 +75,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $uploadDir = __DIR__ . '/uploads/avatars';
                 if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0777, true);
+                    mkdir($uploadDir, 0755, true);
                 }
 
-                $fileName = 'avatar_u' . (int)$user['id'] . '_' . time() . '_' . substr(bin2hex(random_bytes(4)), 0, 6) . '.' . $ext;
+                $safeExt = $mimeToExt[$mime];
+                $fileName = 'avatar_u' . (int)$user['id'] . '_' . time() . '_' . substr(bin2hex(random_bytes(4)), 0, 6) . '.' . $safeExt;
                 $destPath = $uploadDir . '/' . $fileName;
 
                 if (move_uploaded_file($file['tmp_name'], $destPath)) {
@@ -74,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
             }
-        } elseif (!$removeAvatar && $avatarUrl === '' && !empty($user['avatar_url'])) {
+        } elseif (!$removeAvatar && $avatarUrl === null && !empty($user['avatar_url'])) {
             // Giữ lại avatar hiện tại nếu không chọn ảnh mới và không gỡ ảnh
             $avatarUrl = $user['avatar_url'];
         }
@@ -113,6 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $newHash = password_hash($newPw, PASSWORD_DEFAULT);
             $upd = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
             $upd->execute([$newHash, $user['id']]);
+            session_regenerate_id(true);
             set_flash('success', 'Đổi mật khẩu thành công!');
         }
         header('Location: profile.php');
