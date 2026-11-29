@@ -5,7 +5,7 @@ $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') || ((
 
 if ($isAjax && $_SERVER['REQUEST_METHOD'] === 'POST' && !is_logged_in()) {
     $reqRedirect = $_POST['redirect'] ?? 'locations.php';
-    $safeRedir = (str_starts_with($reqRedirect, 'http') || str_starts_with($reqRedirect, '//')) ? 'locations.php' : $reqRedirect;
+    $safeRedir = safe_redirect_path($reqRedirect, 'locations.php');
     set_flash('warning', 'Vui lòng đăng nhập để lưu địa điểm yêu thích vào sổ tay tọa độ của bạn.');
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode([
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $locationId = (int)($_POST['location_id'] ?? 0);
     $redirect = $_POST['redirect'] ?? 'favorites.php';
-    $safeRedirect = (str_starts_with($redirect, 'http') || str_starts_with($redirect, '//')) ? 'favorites.php' : $redirect;
+    $safeRedirect = safe_redirect_path($redirect, 'favorites.php');
 
     if ($action === 'toggle' && $locationId > 0) {
         $chk = $pdo->prepare('SELECT id FROM favorite_locations WHERE user_id = ? AND location_id = ? LIMIT 1');
@@ -245,7 +245,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-6 col-lg-4">
           <article class="field-slip" data-kb-row="1">
             <div class="field-slip-media" style="height: 200px;">
-              <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>">
+              <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>" loading="lazy" decoding="async">
               <div class="field-slip-badges">
                 <span class="slip-tag">
                   <i class="bi <?= e($meta['icon']) ?> me-1"></i><?= e($meta['label']) ?>

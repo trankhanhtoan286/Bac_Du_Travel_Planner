@@ -60,7 +60,7 @@ if ($token === '') {
             <div class="col-md-6 col-lg-4">
               <article class="field-slip">
                 <div class="field-slip-media" style="height: 205px;">
-                  <img src="<?= e($st['cover_image_url']) ?>" alt="<?= e($st['title']) ?>">
+                  <img src="<?= e($st['cover_image_url']) ?>" alt="<?= e($st['title']) ?>" loading="lazy" decoding="async">
                   <div class="field-slip-badges">
                     <span class="slip-tag">
                       <?= (int)$st['days_count'] ?> Ngày · <?= (int)$st['pax_count'] ?> người
@@ -73,7 +73,7 @@ if ($token === '') {
                 <div class="field-slip-body">
                   <div class="d-flex align-items-center gap-2 small mb-2" style="color: var(--cin-ink-muted);">
                     <img src="<?= e(get_avatar_url($st['owner_avatar'])) ?>"
-                         alt="" class="rounded-circle object-fit-cover" width="24" height="24">
+                         alt="" class="rounded-circle object-fit-cover" width="24" height="24" loading="lazy" decoding="async">
                     <span>Chia sẻ bởi <strong><?= e($st['owner_name']) ?></strong></span>
                   </div>
                   <h3 class="field-slip-title mb-2">
@@ -223,7 +223,7 @@ $budgetSummary = calculate_trip_budget_summary($pdo, (int)$trip['id'], (float)$t
       <div class="row g-4 align-items-center">
         <div class="col-lg-5">
           <div class="cin-dossier-cover">
-            <img src="<?= e($trip['cover_image_url']) ?>" alt="<?= e($trip['title']) ?>">
+            <img src="<?= e($trip['cover_image_url']) ?>" alt="<?= e($trip['title']) ?>" loading="lazy" decoding="async">
           </div>
         </div>
         <div class="col-lg-7">
@@ -386,7 +386,7 @@ $budgetSummary = calculate_trip_budget_summary($pdo, (int)$trip['id'], (float)$t
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const mapPoints = <?= json_encode($mapPoints, JSON_UNESCAPED_UNICODE) ?>;
+  const mapPoints = <?= json_script($mapPoints) ?>;
   BacDuMap.init('sharedTripMap', mapPoints, [20.84, 104.64], 10);
 });
 </script>

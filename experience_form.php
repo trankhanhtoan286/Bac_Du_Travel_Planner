@@ -98,8 +98,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $insImg = $pdo->prepare('INSERT INTO experience_images (post_id, image_url, caption, sort_order) VALUES (?, ?, ?, ?)');
             $order = 1;
             foreach ($urls as $u) {
-                if (filter_var($u, FILTER_VALIDATE_URL)) {
-                    $insImg->execute([$savedId, $u, $title, $order++]);
+                $safeImgUrl = sanitize_safe_url($u, false);
+                if ($safeImgUrl !== null) {
+                    $insImg->execute([$savedId, $safeImgUrl, $title, $order++]);
                 }
             }
         }

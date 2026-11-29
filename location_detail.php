@@ -345,7 +345,7 @@ require_once __DIR__ . '/includes/header.php';
                   <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="d-flex align-items-center gap-2">
                       <img src="<?= e(get_avatar_url($post['author_avatar'])) ?>"
-                           alt="" class="rounded-circle object-fit-cover" width="36" height="36">
+                           alt="" class="rounded-circle object-fit-cover" width="36" height="36" loading="lazy" decoding="async">
                       <div>
                         <div class="fw-bold small"><?= e($post['author_name']) ?></div>
                         <div class="font-monospace text-muted" style="font-size: 0.72rem;">
@@ -394,7 +394,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="d-flex flex-wrap gap-2 mt-2">
                       <?php foreach ($postImages as $pi): ?>
                         <img src="<?= e($pi['image_url']) ?>" alt="<?= e($pi['caption']) ?>"
-                             class="object-fit-cover border" style="border-radius: 3px;" width="120" height="82">
+                             class="object-fit-cover border" style="border-radius: 3px;" width="120" height="82" loading="lazy" decoding="async">
                       <?php endforeach; ?>
                     </div>
                   <?php endif; ?>
@@ -438,7 +438,7 @@ require_once __DIR__ . '/includes/header.php';
               <?php foreach ($relatedTemplates as $rt): ?>
                 <article class="cin-activity-slip p-2">
                   <div class="d-flex gap-3 align-items-center">
-                    <img src="<?= e($rt['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="86" height="68">
+                    <img src="<?= e($rt['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="86" height="68" loading="lazy" decoding="async">
                     <div class="flex-grow-1">
                       <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;"><?= e($rt['months_label']) ?> · <?= (int)$rt['duration_days'] ?>N<?= (int)$rt['duration_nights'] ?>Đ</span>
                       <h3 class="h6 fw-bold mt-1 mb-1" style="font-family: var(--font-display); font-size: 1.04rem;">
@@ -469,7 +469,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php $nbMeta = location_type_meta($nb['location_type']); ?>
                 <article class="cin-activity-slip p-2 d-flex align-items-center justify-content-between gap-2">
                   <div class="d-flex align-items-center gap-2 overflow-hidden">
-                    <img src="<?= e($nb['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="58" height="48">
+                    <img src="<?= e($nb['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="58" height="48" loading="lazy" decoding="async">
                     <div class="overflow-hidden">
                       <span class="slip-tag py-0 px-2" style="font-size: 0.62rem;">
                         <i class="bi <?= e($nbMeta['icon']) ?> me-1"></i><?= e($nbMeta['short']) ?>
@@ -564,7 +564,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const singlePoint = <?= json_encode($singleMapPoint, JSON_UNESCAPED_UNICODE) ?>;
+  const singlePoint = <?= json_script($singleMapPoint) ?>;
   BacDuMap.init('singleLocationMap', singlePoint, [<?= (float)$location['latitude'] ?>, <?= (float)$location['longitude'] ?>], 14);
 });
 </script>

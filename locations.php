@@ -160,8 +160,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel"></i> Lọc</button>
-        <a href="locations.php" class="btn-cin-outline px-3" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></a>
+        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
+        <a href="locations.php" class="btn-cin-outline px-3" title="Đặt lại" aria-label="Đặt lại bộ lọc"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
       </div>
     </form>
 
@@ -242,7 +242,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-6 col-lg-4">
           <article class="field-slip">
             <div class="field-slip-media">
-              <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>">
+              <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>" loading="lazy" decoding="async">
               <div class="field-slip-badges">
                 <span class="slip-tag">
                   <i class="bi <?= e($meta['icon']) ?> me-1"></i><?= e($meta['label']) ?>
@@ -346,7 +346,7 @@ if ($provinceId > 0) {
 ?>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const mapPoints = <?= json_encode($mapPoints, JSON_UNESCAPED_UNICODE) ?>;
+  const mapPoints = <?= json_script($mapPoints) ?>;
   BacDuMap.init('locationsOverviewMap', mapPoints, [<?= $mapCenterLat ?>, <?= $mapCenterLng ?>], <?= $mapZoom ?>);
 });
 </script>
