@@ -79,27 +79,40 @@ window.BacDuMap = {
       bounds.push([lat, lng]);
       polylineCoords.push([lat, lng]);
 
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const safeUrl = (u, fb) => {
+        if (!u) return fb;
+        try {
+          const parsed = new URL(String(u), window.location.origin);
+          return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : fb;
+        } catch (e) {
+          return fb;
+        }
+      };
       const cfg = this.getPinConfig(pt.type);
-      const gmapView = pt.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      const fallbackMapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      const gmapView = safeUrl(pt.google_maps_url, fallbackMapUrl);
       const gmapDir = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-      const dayBadge = pt.day_number ? `<span class="badge bg-dark me-1">Ngày ${pt.day_number}</span>` : '';
-      const timeBadge = pt.time ? `<span class="badge bg-light text-dark border">${pt.time}</span>` : '';
-      const detailBtn = pt.location_id
-        ? `<a href="location_detail.php?id=${pt.location_id}" class="btn btn-sm btn-outline-success py-1 px-2"><i class="bi bi-info-circle"></i> Chi tiết</a>`
+      const dayNum = Number.isFinite(Number(pt.day_number)) && Number(pt.day_number) > 0 ? Math.trunc(Number(pt.day_number)) : 0;
+      const locId = Number.isFinite(Number(pt.location_id)) && Number(pt.location_id) > 0 ? Math.trunc(Number(pt.location_id)) : 0;
+      const dayBadge = dayNum ? `<span class="badge bg-dark me-1">Ngày ${dayNum}</span>` : '';
+      const timeBadge = pt.time ? `<span class="badge bg-light text-dark border">${esc(pt.time)}</span>` : '';
+      const detailBtn = locId
+        ? `<a href="location_detail.php?id=${locId}" class="btn btn-sm btn-outline-success py-1 px-2"><i class="bi bi-info-circle" aria-hidden="true"></i> Chi tiết</a>`
         : '';
 
       const popupHtml = `
         <div style="min-width:230px;font-family:'Plus Jakarta Sans',sans-serif;">
-          <div class="mb-1">${dayBadge}<span class="badge" style="background:${cfg.color};">${cfg.label}</span> ${timeBadge}</div>
-          <h6 class="fw-bold mb-1 text-dark">${pt.title || pt.name}</h6>
-          ${pt.subtitle ? `<div class="small text-muted mb-2">${pt.subtitle}</div>` : ''}
+          <div class="mb-1">${dayBadge}<span class="badge" style="background:${esc(cfg.color)};">${esc(cfg.label)}</span> ${timeBadge}</div>
+          <h6 class="fw-bold mb-1 text-dark">${esc(pt.title || pt.name)}</h6>
+          ${pt.subtitle ? `<div class="small text-muted mb-2">${esc(pt.subtitle)}</div>` : ''}
           <div class="d-flex flex-wrap gap-1 mt-2">
             ${detailBtn}
-            <a href="${gmapView}" target="_blank" rel="noopener" class="btn btn-sm btn-light border py-1 px-2">
-              <i class="bi bi-geo-alt-fill text-danger"></i> Google Maps
+            <a href="${esc(gmapView)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border py-1 px-2">
+              <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i> Google Maps
             </a>
-            <a href="${gmapDir}" target="_blank" rel="noopener" class="btn btn-sm btn-primary py-1 px-2">
-              <i class="bi bi-sign-turn-right-fill"></i> Chỉ đường
+            <a href="${gmapDir}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary py-1 px-2">
+              <i class="bi bi-sign-turn-right-fill" aria-hidden="true"></i> Chỉ đường
             </a>
           </div>
         </div>
@@ -196,7 +209,8 @@ document.addEventListener('DOMContentLoaded', () => {
       info: 'bi-info-circle-fill text-info'
     };
     const el = document.createElement('div');
-    el.className = `alert alert-dismissible fade show cin-flash-banner cin-flash-${type || 'info'} d-flex align-items-start gap-2`;
+    const safeType = ['success', 'warning', 'danger', 'info'].includes(type) ? type : 'info';
+    el.className = `alert alert-dismissible fade show cin-flash-banner cin-flash-${safeType} d-flex align-items-start gap-2`;
     el.setAttribute('role', 'alert');
     el.innerHTML = `
       <i class="bi ${iconMap[type] || iconMap.info} fs-6 mt-1 flex-shrink-0"></i>

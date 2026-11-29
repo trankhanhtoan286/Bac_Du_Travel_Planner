@@ -208,7 +208,7 @@ require_once __DIR__ . '/includes/header.php';
           <div class="cin-day-header">
             <div class="d-flex align-items-center gap-3">
               <img src="<?= e(get_avatar_url($post['author_avatar'])) ?>"
-                   alt="" class="rounded-circle object-fit-cover border" width="42" height="42">
+                   alt="" class="rounded-circle object-fit-cover border" width="42" height="42" loading="lazy" decoding="async">
               <div>
                 <div class="fw-bold"><?= e($post['author_name']) ?></div>
                 <div class="font-monospace text-muted" style="font-size: 0.74rem;">
@@ -277,7 +277,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php foreach ($postImgs as $img): ?>
                   <div class="col-6 col-md-3">
                     <img src="<?= e($img['image_url']) ?>" alt="<?= e($img['caption']) ?>"
-                         class="w-100 object-fit-cover border" style="height: 155px; border-radius: 3px;">
+                         class="w-100 object-fit-cover border" style="height: 155px; border-radius: 3px;" loading="lazy" decoding="async">
                   </div>
                 <?php endforeach; ?>
               </div>

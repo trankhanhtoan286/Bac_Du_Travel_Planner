@@ -945,7 +945,7 @@ body.cinematic-app {
   justify-content: center;
   cursor: pointer;
   font-size: 0.95rem;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   z-index: 2;
 }
 
@@ -1006,14 +1006,18 @@ body.cinematic-app {
   font-size: 0.84rem;
   font-weight: 500;
   background: transparent !important;
-  outline: none !important;
 }
 
-.cin-account-item:hover,
+.cin-account-item:hover {
+  background: rgba(224, 159, 62, 0.18) !important;
+  color: #fff !important;
+}
+
 .cin-account-item:focus-visible {
   background: rgba(224, 159, 62, 0.18) !important;
   color: #fff !important;
-  outline: none !important;
+  outline: 2px solid var(--cin-amber-bright) !important;
+  outline-offset: -2px;
 }
 
 .cin-account-item:focus:not(:focus-visible) {
@@ -1564,7 +1568,7 @@ body.cinematic-app {
   color: var(--cin-cream);
   text-align: left;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .auth-demo-btn:hover {
@@ -1644,7 +1648,7 @@ body.cinematic-app {
   font-weight: 600;
   color: #4a5d52;
   text-decoration: none;
-  transition: all 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .auth-segmented-tab:hover {
@@ -1723,5 +1727,11 @@ body.cinematic-app {
   font-weight: 700;
   border-radius: 5px;
   box-shadow: 0 6px 18px rgba(217, 119, 6, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-slip, .btn-avatar-camera, .auth-demo-btn, .auth-segmented-tab, .auth-pw-toggle {
+    transition-duration: 0.01ms !important;
+  }
 }
 

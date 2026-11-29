@@ -25,6 +25,7 @@ if ($currentUser) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1914">
   <title><?= e($pageTitle) ?></title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1914'/%3E%3Cpath d='M12 46L26 22l10 15 6-9 10 18H12z' fill='%23f59e0b'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%23fef3c7'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,12 +34,12 @@ if ($currentUser) {
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="assets/css/style.css?v=14">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
   <?php if ($currentPage === 'index.php'): ?>
-  <link rel="stylesheet" href="assets/kit/reel.css?v=14">
+  <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=14">
-  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=14">
+  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=15">
+  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=15">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];
@@ -93,11 +94,11 @@ if ($currentUser) {
           <?php if (!$currentUser && $currentPage === 'auth.php'): ?>
             <a class="nav-link text-nowrap" href="#login_identifier"
                onclick="event.preventDefault(); const el=document.getElementById('login_identifier')||document.querySelector('.auth-form-pane input'); if(el){el.focus();} if(window.showBacDuToast){window.showBacDuToast('warning','Vui lòng đăng nhập bên dưới để mở không gian <strong>Chuyến đi của tôi</strong>.');}">
-              <i class="bi bi-luggage me-1"></i>Chuyến đi của tôi<i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập"></i>
+              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi<i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập" aria-hidden="true"></i>
             </a>
           <?php else: ?>
             <a class="nav-link text-nowrap <?= in_array($currentPage, ['trips.php', 'trip_detail.php'], true) ? 'active' : '' ?>" href="trips.php">
-              <i class="bi bi-luggage me-1"></i>Chuyến đi của tôi<?php if (!$currentUser): ?><i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập"></i><?php endif; ?>
+              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi<?php if (!$currentUser): ?><i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập" aria-hidden="true"></i><?php endif; ?>
             </a>
           <?php endif; ?>
         </li>
@@ -115,7 +116,7 @@ if ($currentUser) {
 
       <div class="d-flex align-items-center gap-2 flex-nowrap ms-lg-2">
         <?php if ($currentUser): ?>
-          <a href="favorites.php" class="btn-cin-ghost py-1 px-2 position-relative text-nowrap d-inline-flex align-items-center gap-1" title="Sổ tay tọa độ yêu thích">
+          <a href="favorites.php" class="btn-cin-ghost py-1 px-2 position-relative text-nowrap d-inline-flex align-items-center gap-1" title="Sổ tay tọa độ yêu thích" aria-label="Sổ tay tọa độ yêu thích">
             <i class="bi bi-heart-fill text-danger"></i>
             <span class="d-none d-xl-inline small">Đã lưu</span>
             <span id="navFavBadge" class="slip-tag slip-tag-amber py-0 px-1 <?= $favCount > 0 ? '' : 'd-none' ?>" style="font-size: 0.65rem;"><?= $favCount ?></span>

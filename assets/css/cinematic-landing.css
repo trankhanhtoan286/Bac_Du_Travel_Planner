@@ -1492,3 +1492,10 @@ body.cinematic-home .footer-bacdu {
   padding-bottom: 3.5rem;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .reel-slide, .km0-compass-ring, .hero-vignette, .cin-marquee-track {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

@@ -270,7 +270,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php $tMeta = location_type_meta($fav['location_type']); ?>
                 <div class="col-md-6">
                   <div class="cin-activity-slip p-2 d-flex align-items-center gap-2">
-                    <img src="<?= e($fav['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="54" height="54">
+                    <img src="<?= e($fav['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="54" height="54" loading="lazy" decoding="async">
                     <div class="overflow-hidden flex-grow-1">
                       <span class="slip-tag py-0 px-2" style="font-size:0.62rem;"><?= e($tMeta['short']) ?></span>
                       <a href="location_detail.php?id=<?= (int)$fav['id'] ?>" class="d-block fw-bold small text-dark text-truncate mt-1"><?= e($fav['name']) ?></a>

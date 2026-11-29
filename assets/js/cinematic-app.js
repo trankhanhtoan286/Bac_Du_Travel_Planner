@@ -40,7 +40,8 @@
       activeRowIdx = Math.max(0, Math.min(rows.length - 1, idx));
       const target = rows[activeRowIdx];
       target.classList.add('kb-focused');
-      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
     }
 
     // 3. Command Palette & Shortcut Sheet injection
@@ -116,10 +117,15 @@
       filteredCmds.forEach((cmd, idx) => {
         const li = document.createElement('li');
         li.className = 'cin-palette-item' + (idx === paletteSel ? ' active' : '');
-        li.innerHTML = `
-          <span>${cmd.label}</span>
-          ${cmd.key ? `<span class="app-kbd-badge bg-dark text-white">${cmd.key}</span>` : ''}
-        `;
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = cmd.label || '';
+        li.appendChild(labelSpan);
+        if (cmd.key) {
+          const kbdSpan = document.createElement('span');
+          kbdSpan.className = 'app-kbd-badge bg-dark text-white';
+          kbdSpan.textContent = cmd.key;
+          li.appendChild(kbdSpan);
+        }
         li.addEventListener('click', () => {
           closePalette();
           cmd.action();

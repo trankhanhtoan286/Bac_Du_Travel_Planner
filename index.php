@@ -313,7 +313,7 @@ require_once __DIR__ . '/includes/header.php';
               <div class="col-md-6 col-lg-4">
                 <article class="field-slip">
                   <div class="field-slip-media">
-                    <img src="<?= e($tpl['thumbnail_url']) ?>" alt="<?= e($tpl['title']) ?>" data-grade>
+                    <img src="<?= e($tpl['thumbnail_url']) ?>" alt="<?= e($tpl['title']) ?>" loading="lazy" decoding="async" data-grade>
                     <div class="field-slip-badges">
                       <span class="slip-tag">
                         <i class="bi bi-clock me-1"></i><?= (int)$tpl['duration_days'] ?>N · <?= (int)$tpl['duration_nights'] ?>Đ
@@ -493,7 +493,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="col-md-6 col-lg-4 loc-card-col" data-loc-type="<?= e($loc['location_type']) ?>">
               <article class="field-slip">
                 <div class="field-slip-media" style="height: 205px;">
-                  <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>" data-grade>
+                  <img src="<?= e($loc['thumbnail_url']) ?>" alt="<?= e($loc['name']) ?>" loading="lazy" decoding="async" data-grade>
                   <div class="field-slip-badges">
                     <span class="slip-tag">
                       <i class="bi <?= e($typeMeta['icon']) ?> me-1"></i><?= e($typeMeta['label']) ?>
@@ -592,7 +592,7 @@ require_once __DIR__ . '/includes/header.php';
               <article class="journal-slip">
                 <?php if (!empty($post['first_image'])): ?>
                   <div class="field-slip-media" style="height: 195px;">
-                    <img src="<?= e($post['first_image']) ?>" alt="<?= e($post['title']) ?>" data-grade>
+                    <img src="<?= e($post['first_image']) ?>" alt="<?= e($post['title']) ?>" loading="lazy" decoding="async" data-grade>
                     <div class="field-slip-badges">
                       <span class="slip-tag">
                         Trải nghiệm Tháng <?= (int)$post['visit_month'] ?>/<?= (int)$post['visit_year'] ?>
@@ -633,7 +633,7 @@ require_once __DIR__ . '/includes/header.php';
                   <div class="field-slip-footer small">
                     <div class="d-flex align-items-center gap-2">
                       <img src="<?= e(get_avatar_url($post['author_avatar'])) ?>"
-                           alt="<?= e($post['author_name']) ?>" class="rounded-circle object-fit-cover" width="26" height="26" data-grade="off">
+                           alt="<?= e($post['author_name']) ?>" class="rounded-circle object-fit-cover" width="26" height="26" loading="lazy" decoding="async" data-grade="off">
                       <span class="fw-semibold"><?= e($post['author_name']) ?></span>
                     </div>
                     <a href="experiences.php?post_id=<?= (int)$post['id'] ?>" class="fw-bold" style="color: var(--cin-jade);">Đọc tiếp &rarr;</a>

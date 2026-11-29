@@ -161,8 +161,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel"></i> Lọc mẫu</button>
-        <a href="templates.php" class="btn-cin-outline px-3" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc mẫu</button>
+        <a href="templates.php" class="btn-cin-outline px-3" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
       </div>
     </form>
   </div>
@@ -192,7 +192,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-6 col-lg-4">
           <article class="field-slip">
             <div class="field-slip-media">
-              <img src="<?= e($tpl['thumbnail_url']) ?>" alt="<?= e($tpl['title']) ?>">
+              <img src="<?= e($tpl['thumbnail_url']) ?>" alt="<?= e($tpl['title']) ?>" loading="lazy" decoding="async">
               <div class="field-slip-badges">
                 <span class="slip-tag">
                   <i class="bi bi-clock me-1"></i><?= (int)$tpl['duration_days'] ?>N<?= (int)$tpl['duration_nights'] ?>Đ
