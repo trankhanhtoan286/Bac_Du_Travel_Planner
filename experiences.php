@@ -227,7 +227,7 @@ require_once __DIR__ . '/includes/header.php';
                 </span>
               <?php endif; ?>
               <a href="location_detail.php?id=<?= (int)$post['location_id'] ?>" class="slip-tag" title="<?= e($post['location_name'] . ' — ' . $post['province_name']) ?>">
-                <i class="bi <?= e($locMeta['icon']) ?> me-1"></i><?= e($post['location_name']) ?> · <?= e(get_location_short_badge($post['province_name'], '', $post['location_name'] ?? '')) ?>
+                <?= render_vn_province_icon($post['province_name'], 'vn-line-icon me-1', 13) ?><?= e($post['location_name']) ?> · <?= e(get_location_short_badge($post['province_name'], '', $post['location_name'] ?? '')) ?>
               </a>
               <span class="slip-tag slip-tag-amber">
                 <i class="bi bi-star-fill me-1"></i><?= (int)$post['rating'] ?>.0 / 5

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Chả mực · Hạ Long, Quảng Ninh">
+<title>Chả mực · Hạ Long, Quảng Ninh</title>
+<defs>
+<symbol id="cha-muc-d-chamuc" viewBox="0 0 200 200">
+<use href="#cha-muc-sPlate" xlink:href="#cha-muc-sPlate" width="200" height="200"/>
+<use href="#cha-muc-sHerb" xlink:href="#cha-muc-sHerb" x="44" y="84" width="28" height="28"/>
+<use href="#cha-muc-sMuc" xlink:href="#cha-muc-sMuc" x="58" y="84" width="50" height="36"/>
+<use href="#cha-muc-sMuc" xlink:href="#cha-muc-sMuc" x="100" y="86" width="50" height="36"/>
+<use href="#cha-muc-sMuc" xlink:href="#cha-muc-sMuc" x="36" y="104" width="50" height="36"/>
+<g transform="translate(92 112)">
+<path d="M0 16 C2 4 16 -2 28 -1 C40 0 48 8 48 16 Z" fill="url(#cha-muc-gGold)" stroke="#9E5A15" stroke-width=".8"/>
+<g fill="#FCE3A0" opacity=".85"><circle cx="12" cy="7" r="1.8"/><circle cx="24" cy="3" r="1.5"/><circle cx="36" cy="7" r="1.9"/><circle cx="20" cy="11" r="1.2"/></g>
+<path d="M0 16 H48 C46 24 40 28 24 28 C8 28 2 24 0 16Z" fill="#F4ECDD" stroke="#C9A066" stroke-width=".8"/>
+<g fill="#FFFFFF" stroke="#E2D3BE" stroke-width=".5"><path d="M6 19 l6 -1 l2 4 l-6 1z"/><path d="M18 18 l7 0 l1 5 l-7 0z"/><path d="M30 19 l6 -1 l2 4 l-6 1z"/></g>
+<g fill="#EBC3B8"><circle cx="15" cy="23" r="1.3"/><circle cx="27" cy="24" r="1.1"/><circle cx="40" cy="21" r="1.2"/></g>
+</g>
+<use href="#cha-muc-sDip" xlink:href="#cha-muc-sDip" x="140" y="132" width="54" height="45" style="color:#D9452A"/>
+<ellipse cx="34" cy="157" rx="22" ry="7" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="34" cy="156.5" rx="15" ry="4.6" fill="#E9E6DE"/>
+<g fill="#4A4440"><circle cx="30" cy="156" r=".8"/><circle cx="35" cy="155" r=".8"/><circle cx="38" cy="157.5" r=".8"/><circle cx="32" cy="158" r=".7"/></g>
+<use href="#cha-muc-sLime" xlink:href="#cha-muc-sLime" x="36" y="140" width="28" height="18"/>
+</symbol>
+<symbol id="cha-muc-sPlate" viewBox="0 0 200 200">
+<ellipse cx="100" cy="142" rx="94" ry="16" fill="url(#cha-muc-gShadow)"/>
+<ellipse cx="100" cy="127" rx="92" ry="35" fill="#C9D0DB"/>
+<ellipse cx="100" cy="122" rx="92" ry="35" fill="url(#cha-muc-gPlate)" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="122" rx="86" ry="31.5" fill="none" stroke="#2A4C9C" stroke-width="1.6"/>
+<ellipse cx="100" cy="124" rx="68" ry="23" fill="#EEF1F5" stroke="#DCE1E9"/>
+</symbol>
+<radialGradient id="cha-muc-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="cha-muc-gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E6EE"/></linearGradient>
+<symbol id="cha-muc-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="cha-muc-sMuc" viewBox="-1 -5 50 36"><path d="M0 12 c2 -12 20 -18 34 -14 c12 2 16 12 12 22 c-4 10 -20 12 -32 9 c-10 -2 -15 -9 -14 -17z" fill="url(#cha-muc-gGold)" stroke="#9E5A15" stroke-width=".8"/><g fill="#FCE3A0" opacity=".85"><circle cx="10" cy="6" r="2"/><circle cx="20" cy="2" r="1.6"/><circle cx="30" cy="4" r="2.2"/><circle cx="38" cy="10" r="1.6"/><circle cx="16" cy="12" r="1.4"/><circle cx="28" cy="13" r="1.8"/><circle cx="40" cy="17" r="1.2"/></g><g fill="#B5691A" opacity=".55"><circle cx="8" cy="18" r="1.2"/><circle cx="24" cy="22" r="1.4"/><circle cx="38" cy="22" r="1.1"/><circle cx="18" cy="8" r=".9"/><circle cx="34" cy="9" r=".9"/></g></symbol>
+<linearGradient id="cha-muc-gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9D87E"/><stop offset=".6" stop-color="#E3A43A"/><stop offset="1" stop-color="#B26A1C"/></linearGradient>
+<symbol id="cha-muc-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#cha-muc-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#cha-muc-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="cha-muc-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="cha-muc-sLime" viewBox="0 0 60 40">
+<path d="M4 14 C10 34 50 34 56 14 Z" fill="#5E9E2E"/>
+<path d="M8 14 C14 29 46 29 52 14 Z" fill="#E4F0A8"/>
+<path d="M10 14 C16 26 44 26 50 14 Z" fill="#C5E06A"/>
+<path d="M30 14 V25 M30 14 L18 23 M30 14 L42 23 M30 14 L13 18 M30 14 L47 18" stroke="#EEF6C6" stroke-width="1"/>
+<path d="M4 14 H56" stroke="#4A8424" stroke-width="2"/>
+</symbol>
+<path id="cha-muc-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="cha-muc-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#1C2541"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#E3E9F3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#E3E9F3"/>
+<use href="#cha-muc-d-chamuc" xlink:href="#cha-muc-d-chamuc" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#cha-muc-arcT" xlink:href="#cha-muc-arcT" startOffset="50%" text-anchor="middle">CHẢ MỰC</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#cha-muc-arcB" xlink:href="#cha-muc-arcB" startOffset="50%" text-anchor="middle">HẠ LONG</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

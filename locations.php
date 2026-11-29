@@ -182,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
             <a href="locations.php?province_id=<?= (int)$provItem['id'] ?><?= $type !== '' ? '&type=' . urlencode($type) : '' ?>"
                class="d-block p-2 text-decoration-none h-100"
                style="border-radius: 3px; border: 1px solid <?= $isActiveProv ? 'var(--cin-amber)' : 'rgba(20,34,27,0.16)' ?>; background: <?= $isActiveProv ? 'var(--cin-jade-deep)' : 'var(--cin-paper)' ?>; color: <?= $isActiveProv ? 'var(--cin-cream)' : 'var(--cin-ink)' ?>;">
-              <div class="fw-bold small text-truncate"><?= e($provItem['name']) ?></div>
+              <div class="fw-bold small text-truncate d-flex align-items-center gap-1"><?= render_vn_province_icon($provItem['name'], 'vn-line-icon', 16) ?><span><?= e($provItem['name']) ?></span></div>
               <div class="font-monospace mt-1 d-flex flex-wrap gap-2" style="font-size: 0.68rem; color: <?= $isActiveProv ? 'rgba(246,238,224,0.82)' : 'var(--cin-ink-muted)' ?>;">
                 <span><i class="bi bi-compass text-success"></i> <?= (int)$provItem['attraction_count'] ?> điểm</span>
                 <span><i class="bi bi-cup-hot text-warning"></i> <?= (int)$provItem['food_count'] ?> quán</span>
@@ -248,7 +248,7 @@ require_once __DIR__ . '/includes/header.php';
                   <i class="bi <?= e($meta['icon']) ?> me-1"></i><?= e($meta['label']) ?>
                 </span>
                 <span class="slip-tag slip-tag-jade" title="<?= e($loc['province_name']) ?>">
-                  <?= e(get_location_short_badge($loc['province_name'], $loc['address'] ?? '', $loc['name'] ?? '')) ?>
+                  <?= render_vn_province_icon($loc['province_name'], 'vn-line-icon me-1', 13) ?><?= e(get_location_short_badge($loc['province_name'], $loc['address'] ?? '', $loc['name'] ?? '')) ?>
                 </span>
               </div>
               <div class="field-slip-fav">

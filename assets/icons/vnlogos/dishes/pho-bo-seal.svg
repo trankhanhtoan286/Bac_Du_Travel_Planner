@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Phở bò · Hà Nội">
+<title>Phở bò · Hà Nội</title>
+<defs>
+<symbol id="pho-bo-d-pho" viewBox="0 0 200 200">
+<use href="#pho-bo-sSteam" xlink:href="#pho-bo-sSteam" x="66" y="0" width="64" height="64"/>
+<use href="#pho-bo-sBowl" xlink:href="#pho-bo-sBowl" width="200" height="200"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="url(#pho-bo-gPho)"/>
+<g clip-path="url(#pho-bo-cIn)">
+<path d="M34 100 C58 92 80 104 104 97 C124 91 142 100 166 94" fill="none" stroke="#FBF5E6" stroke-width="5" stroke-linecap="round"/>
+<path d="M44 109 C68 102 92 112 118 105 C136 100 152 106 168 102" fill="none" stroke="#F3EAD6" stroke-width="4" stroke-linecap="round"/>
+<g fill="#FCEBC0" opacity=".85"><ellipse cx="46" cy="88" rx="3.2" ry="1.2"/><ellipse cx="152" cy="86" rx="4" ry="1.4"/><ellipse cx="142" cy="108" rx="2.6" ry="1"/><ellipse cx="62" cy="80" rx="2.2" ry=".8"/><ellipse cx="160" cy="98" rx="2" ry=".8"/></g>
+</g>
+<path d="M42 95 C48 87 66 88 72 96 C64 103 49 102 42 95Z" fill="#9B6A4C" stroke="#6B432D" stroke-width=".8"/>
+<path d="M44 95 C51 91 63 92 70 96" fill="none" stroke="#F0DFC2" stroke-width="2"/>
+<g stroke="#8A4337" stroke-width=".8"><path d="M58 84 C66 74 88 74 95 82 C90 91 66 92 58 84Z" fill="#C97A6B"/><path d="M84 79 C94 69 116 71 121 79 C114 88 92 89 84 79Z" fill="#B86656"/><path d="M110 87 C120 78 140 80 143 88 C136 96 116 96 110 87Z" fill="#C4776A"/></g>
+<g fill="none" stroke="#F2C4B8" stroke-width="1.1" opacity=".85"><path d="M64 83 C72 80 82 80 90 82"/><path d="M90 78 C98 75 108 75 116 78"/><path d="M116 86 C124 84 132 85 138 87"/></g>
+<g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M124 99 c6 -4 14 -3 18 2"/><path d="M70 101 c5 -4 12 -4 16 0"/><path d="M96 92 c4 -3 9 -3 12 0"/></g>
+<use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="72" y="88" width="12" height="8"/><use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="98" y="97" width="12" height="8"/><use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="128" y="90" width="12" height="8"/><use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="50" y="84" width="11" height="7"/><use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="114" y="101" width="11" height="7"/><use href="#pho-bo-sScallion" xlink:href="#pho-bo-sScallion" x="88" y="84" width="10" height="7"/>
+<use href="#pho-bo-sChili" xlink:href="#pho-bo-sChili" x="146" y="93" width="11" height="8"/>
+<use href="#pho-bo-sHerb" xlink:href="#pho-bo-sHerb" x="134" y="60" width="34" height="34"/><use href="#pho-bo-sHerb" xlink:href="#pho-bo-sHerb" x="36" y="64" width="30" height="30"/><use href="#pho-bo-sHerb" xlink:href="#pho-bo-sHerb" x="96" y="58" width="24" height="24"/>
+<use href="#pho-bo-sChop" xlink:href="#pho-bo-sChop" width="200" height="200"/>
+<use href="#pho-bo-sLime" xlink:href="#pho-bo-sLime" x="138" y="152" width="50" height="33"/>
+</symbol>
+<symbol id="pho-bo-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<symbol id="pho-bo-sBowl" viewBox="0 0 200 200">
+<ellipse cx="100" cy="174" rx="82" ry="12" fill="url(#pho-bo-gShadow)"/>
+<path d="M72 160 L76 175 H124 L128 160 Z" fill="#C9D0DB"/>
+<path d="M20 92 C22 138 52 166 100 168 C148 166 178 138 180 92 Z" fill="url(#pho-bo-gBowl)" stroke="#C3CAD6"/>
+<path d="M27 112 C48 140 152 140 173 112" fill="none" stroke="#2A4C9C" stroke-width="3"/>
+<path d="M40 134 C64 152 136 152 160 134" fill="none" stroke="#2A4C9C" stroke-width="1.2"/>
+<path d="M72 137 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0" fill="none" stroke="#2A4C9C" stroke-width="1.1"/>
+<path d="M30 100 C36 128 60 150 90 157" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="100" cy="92" rx="80" ry="26" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="92" rx="76.5" ry="24" fill="none" stroke="#2A4C9C" stroke-width=".9"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#E6EAF0"/>
+</symbol>
+<radialGradient id="pho-bo-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="pho-bo-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<radialGradient id="pho-bo-gPho" cx=".42" cy=".35" r=".72"><stop offset="0" stop-color="#F7E0AC"/><stop offset=".6" stop-color="#DDA65E"/><stop offset="1" stop-color="#B07030"/></radialGradient>
+<clipPath id="pho-bo-cIn"><ellipse cx="100" cy="93" rx="72" ry="21"/></clipPath>
+<symbol id="pho-bo-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+<symbol id="pho-bo-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<symbol id="pho-bo-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="pho-bo-sChop" viewBox="0 0 200 200"><path d="M118 96 L192 22" stroke="#7A4A22" stroke-width="5" stroke-linecap="round"/><path d="M126 100 L196 34" stroke="#94602F" stroke-width="5" stroke-linecap="round"/><path d="M174 40 L192 22 M180 50 L196 34" stroke="#C8372D" stroke-width="5.4" stroke-linecap="round"/></symbol>
+<symbol id="pho-bo-sLime" viewBox="0 0 60 40">
+<path d="M4 14 C10 34 50 34 56 14 Z" fill="#5E9E2E"/>
+<path d="M8 14 C14 29 46 29 52 14 Z" fill="#E4F0A8"/>
+<path d="M10 14 C16 26 44 26 50 14 Z" fill="#C5E06A"/>
+<path d="M30 14 V25 M30 14 L18 23 M30 14 L42 23 M30 14 L13 18 M30 14 L47 18" stroke="#EEF6C6" stroke-width="1"/>
+<path d="M4 14 H56" stroke="#4A8424" stroke-width="2"/>
+</symbol>
+<path id="pho-bo-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="pho-bo-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#1C2541"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#E3E9F3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#E3E9F3"/>
+<use href="#pho-bo-d-pho" xlink:href="#pho-bo-d-pho" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#pho-bo-arcT" xlink:href="#pho-bo-arcT" startOffset="50%" text-anchor="middle">PHỞ BÒ</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#pho-bo-arcB" xlink:href="#pho-bo-arcB" startOffset="50%" text-anchor="middle">HÀ NỘI</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

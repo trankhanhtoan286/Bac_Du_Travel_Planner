@@ -161,11 +161,20 @@ require_once __DIR__ . '/includes/header.php';
               <i class="bi bi-tag me-1"></i><?= e($location['category_name']) ?>
             </span>
             <span class="slip-tag" title="<?= e($location['province_name']) ?>">
-              <i class="bi bi-geo-alt-fill text-warning me-1"></i><?= e(get_location_short_badge($location['province_name'], $location['address'] ?? '', $location['name'] ?? '')) ?> · <?= number_format((float)$location['latitude'], 4) ?>°N, <?= number_format((float)$location['longitude'], 4) ?>°E
+              <?= render_vn_province_icon($location['province_name'], 'vn-line-icon text-warning me-1', 15) ?><?= e(get_location_short_badge($location['province_name'], $location['address'] ?? '', $location['name'] ?? '')) ?> · <?= number_format((float)$location['latitude'], 4) ?>°N, <?= number_format((float)$location['longitude'], 4) ?>°E
             </span>
           </div>
 
-          <h1 class="cin-display-h2 text-white mb-2"><?= e($location['name']) ?></h1>
+          <?php $dishSeal = vn_dish_seal_meta($location['name'], $location['location_type'], $location['province_name']); ?>
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <h1 class="cin-display-h2 text-white mb-0"><?= e($location['name']) ?></h1>
+            <?php if ($dishSeal): ?>
+              <img src="assets/icons/vnlogos/dishes/<?= e($dishSeal['file']) ?>"
+                   alt="<?= e($dishSeal['label']) ?>"
+                   title="<?= e($dishSeal['label']) ?>"
+                   class="vn-dish-seal" width="36" height="36" loading="lazy" decoding="async">
+            <?php endif; ?>
+          </div>
 
           <div class="d-flex flex-wrap align-items-center gap-3 small mb-3 font-monospace" style="color: rgba(244,239,228,0.78); font-size: 0.78rem;">
             <?php if (count($approvedPosts) > 0): ?>

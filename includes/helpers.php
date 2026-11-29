@@ -806,3 +806,91 @@ function get_location_short_badge(string $provinceName, string $address = '', st
     return trim($cleaned ?: $cluster);
 }
 
+/**
+ * Ánh xạ tên tỉnh/cụm tỉnh Bắc Du sang file SVG nét mảnh (MIT - vnlogos).
+ */
+function vn_province_icon_file(string $provinceName): string
+{
+    $p = mb_strtolower(trim($provinceName), 'UTF-8');
+    if (strpos($p, 'sơn la') !== false || strpos($p, 'mộc châu') !== false || strpos($p, 'tà xùa') !== false) {
+        return 'song-lung-khung-long-ta-xua.svg';
+    }
+    if (strpos($p, 'hà giang') !== false || strpos($p, 'đồng văn') !== false || strpos($p, 'lũng cú') !== false) {
+        return 'ma-pi-leng.svg';
+    }
+    if (strpos($p, 'lào cai') !== false || strpos($p, 'sa pa') !== false || strpos($p, 'y tý') !== false) {
+        return 'dinh-fansipan.svg';
+    }
+    if (strpos($p, 'ninh bình') !== false || strpos($p, 'tràng an') !== false) {
+        return 'trang-an.svg';
+    }
+    if (strpos($p, 'quảng ninh') !== false || strpos($p, 'hạ long') !== false || strpos($p, 'cô tô') !== false) {
+        return 'hon-trong-mai-ha-long.svg';
+    }
+    if (strpos($p, 'cao bằng') !== false || strpos($p, 'bản giốc') !== false) {
+        return 'thac-ban-gioc.svg';
+    }
+    if (strpos($p, 'thanh hóa') !== false || strpos($p, 'hòa bình') !== false || strpos($p, 'pù luông') !== false || strpos($p, 'mai châu') !== false) {
+        return 'guong-nuoc-pu-luong.svg';
+    }
+    return 'khue-van-cac.svg';
+}
+
+/**
+ * Render inline SVG line icon theo tỉnh thành (kế thừa currentColor).
+ */
+function render_vn_province_icon(string $provinceName, string $class = 'vn-line-icon', int $size = 15): string
+{
+    static $cache = [];
+    $file = vn_province_icon_file($provinceName);
+    if (!isset($cache[$file])) {
+        $path = __DIR__ . '/../assets/icons/vnlogos/lines/' . $file;
+        $raw = is_file($path) ? (string)@file_get_contents($path) : '';
+        $raw = preg_replace('/<title>.*?<\/title>/is', '', $raw) ?? $raw;
+        $cache[$file] = trim($raw);
+    }
+    if ($cache[$file] === '') {
+        return '<i class="bi bi-geo-alt-fill" aria-hidden="true"></i>';
+    }
+    $safeClass = htmlspecialchars($class, ENT_QUOTES, 'UTF-8');
+    $safeSize = max(10, min(64, $size));
+    $svg = preg_replace('/\bwidth="\d+"/', 'width="' . $safeSize . '"', $cache[$file], 1);
+    $svg = preg_replace('/\bheight="\d+"/', 'height="' . $safeSize . '"', $svg ?? $cache[$file], 1);
+    $svg = preg_replace('/\saria-label="[^"]*"/', '', $svg ?? $cache[$file], 1);
+    $svg = preg_replace('/^<svg\b/', '<svg class="' . $safeClass . '" aria-hidden="true"', $svg ?? $cache[$file], 1);
+    return $svg ?? '';
+}
+
+/**
+ * Trả về con dấu món ăn miền Bắc (MIT - vnlogos) phù hợp cho điểm ẩm thực.
+ */
+function vn_dish_seal_meta(string $locationName, string $locationType, string $provinceName = ''): ?array
+{
+    if ($locationType !== 'food') {
+        return null;
+    }
+    $ctx = mb_strtolower($locationName, 'UTF-8');
+    $rules = [
+        'phở'       => ['file' => 'pho-bo-seal.svg', 'label' => 'Đặc sản Phở bò'],
+        'bún chả'   => ['file' => 'bun-cha-seal.svg', 'label' => 'Đặc sản Bún chả'],
+        'chả mực'   => ['file' => 'cha-muc-seal.svg', 'label' => 'Đặc sản Chả mực'],
+        'cà phê'    => ['file' => 'ca-phe-trung-seal.svg', 'label' => 'Cà phê đặc sản'],
+        'cafe'      => ['file' => 'ca-phe-trung-seal.svg', 'label' => 'Cà phê đặc sản'],
+        'bánh cuốn' => ['file' => 'banh-cuon-seal.svg', 'label' => 'Đặc sản Bánh cuốn'],
+        'bánh chưng'=> ['file' => 'banh-chung-seal.svg', 'label' => 'Đặc sản Bánh chưng'],
+    ];
+    foreach ($rules as $kw => $meta) {
+        if (strpos($ctx, $kw) !== false) {
+            return $meta;
+        }
+    }
+    $prov = mb_strtolower($provinceName, 'UTF-8');
+    if (strpos($prov, 'quảng ninh') !== false) {
+        return ['file' => 'cha-muc-seal.svg', 'label' => 'Ẩm thực Hạ Long'];
+    }
+    if (strpos($prov, 'hà nội') !== false) {
+        return ['file' => 'pho-bo-seal.svg', 'label' => 'Ẩm thực Hà Nội'];
+    }
+    return null;
+}
+

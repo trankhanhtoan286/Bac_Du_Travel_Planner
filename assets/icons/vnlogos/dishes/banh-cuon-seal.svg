@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bánh cuốn · Thanh Trì, Hà Nội">
+<title>Bánh cuốn · Thanh Trì, Hà Nội</title>
+<defs>
+<symbol id="banh-cuon-d-banhcuon" viewBox="0 0 200 200">
+<use href="#banh-cuon-sSteam" xlink:href="#banh-cuon-sSteam" x="64" y="20" width="50" height="50"/>
+<use href="#banh-cuon-sPlate" xlink:href="#banh-cuon-sPlate" width="200" height="200"/>
+<use href="#banh-cuon-sCuon" xlink:href="#banh-cuon-sCuon" x="34" y="86" width="104" height="35"/>
+<use href="#banh-cuon-sCuon" xlink:href="#banh-cuon-sCuon" x="40" y="100" width="104" height="35"/>
+<use href="#banh-cuon-sCuon" xlink:href="#banh-cuon-sCuon" x="48" y="114" width="104" height="35"/>
+<g fill="none" stroke="#B8702A" stroke-width="1.8" stroke-linecap="round"><path d="M60 104 q2 -2 4 0"/><path d="M76 100 q2 -2 4 0"/><path d="M92 112 q2 -2 4 0"/><path d="M110 108 q2 -2 4 0"/><path d="M70 120 q2 -2 4 0"/><path d="M120 120 q2 -2 4 0"/><path d="M100 126 q2 -2 4 0"/><path d="M84 132 q2 -2 4 0"/><path d="M128 106 q2 -2 4 0"/></g>
+<g fill="none" stroke="#7E4618" stroke-width="1.4" stroke-linecap="round"><path d="M66 112 q2 -2 4 0"/><path d="M98 104 q2 -2 4 0"/><path d="M114 128 q2 -2 4 0"/><path d="M78 126 q2 -2 4 0"/></g>
+<use href="#banh-cuon-sHerb" xlink:href="#banh-cuon-sHerb" x="118" y="82" width="28" height="28"/>
+<ellipse cx="156" cy="130" rx="13" ry="7.5" fill="#6E4226"/><ellipse cx="156" cy="129" rx="10.5" ry="5.6" fill="#C8935F"/>
+<ellipse cx="146" cy="121" rx="13" ry="7.5" fill="#7A4A2A"/><ellipse cx="146" cy="120" rx="10.5" ry="5.6" fill="#CF9B66"/>
+<g fill="#8A5A36"><circle cx="143" cy="119" r=".9"/><circle cx="149" cy="121" r=".9"/><circle cx="146" cy="118" r=".7"/><circle cx="153" cy="128" r=".9"/><circle cx="159" cy="130" r=".8"/></g>
+<use href="#banh-cuon-sDip" xlink:href="#banh-cuon-sDip" x="4" y="140" width="56" height="46" style="color:#E2A85A"/>
+<use href="#banh-cuon-sChili" xlink:href="#banh-cuon-sChili" x="24" y="156" width="8" height="5.5"/>
+</symbol>
+<symbol id="banh-cuon-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<symbol id="banh-cuon-sPlate" viewBox="0 0 200 200">
+<ellipse cx="100" cy="142" rx="94" ry="16" fill="url(#banh-cuon-gShadow)"/>
+<ellipse cx="100" cy="127" rx="92" ry="35" fill="#C9D0DB"/>
+<ellipse cx="100" cy="122" rx="92" ry="35" fill="url(#banh-cuon-gPlate)" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="122" rx="86" ry="31.5" fill="none" stroke="#2A4C9C" stroke-width="1.6"/>
+<ellipse cx="100" cy="124" rx="68" ry="23" fill="#EEF1F5" stroke="#DCE1E9"/>
+</symbol>
+<radialGradient id="banh-cuon-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="banh-cuon-gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E6EE"/></linearGradient>
+<symbol id="banh-cuon-sCuon" viewBox="0 0 100 34"><path d="M6 22 C4 14 12 8 20 10 L84 3 C92 2 98 8 96 15 C95 21 90 24 84 24 L22 31 C12 32 7 28 6 22Z" fill="url(#banh-cuon-gRoll)" stroke="#D3C9B2" stroke-width=".8"/><path d="M18 21 L86 13" stroke="#7B5A44" stroke-width="7" stroke-linecap="round" opacity=".16"/><path d="M14 14 L84 7" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><g fill="#6B4C38" opacity=".22"><circle cx="30" cy="20" r="1.4"/><circle cx="46" cy="17" r="1.2"/><circle cx="62" cy="16" r="1.5"/><circle cx="76" cy="14" r="1.1"/></g><path d="M22 31 C30 27 30 14 20 10" stroke="#D3C9B2" stroke-width=".8" fill="none"/></symbol>
+<linearGradient id="banh-cuon-gRoll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6DFCF"/></linearGradient>
+<symbol id="banh-cuon-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="banh-cuon-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#banh-cuon-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#banh-cuon-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="banh-cuon-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="banh-cuon-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<path id="banh-cuon-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="banh-cuon-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#1C2541"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#E3E9F3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#E3E9F3"/>
+<use href="#banh-cuon-d-banhcuon" xlink:href="#banh-cuon-d-banhcuon" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-cuon-arcT" xlink:href="#banh-cuon-arcT" startOffset="50%" text-anchor="middle">BÁNH CUỐN</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-cuon-arcB" xlink:href="#banh-cuon-arcB" startOffset="50%" text-anchor="middle">THANH TRÌ</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>
