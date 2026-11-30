@@ -54,9 +54,11 @@
       });
     });
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+
     document.querySelectorAll('.app-view-tab').forEach((tab, idx) => {
       paletteCommands.push({
-        label: 'Chuyển khu vực: ' + tab.textContent.trim(),
+        label: (isEn ? 'Switch section: ' : 'Chuyển khu vực: ') + tab.textContent.trim(),
         key: String(idx + 1),
         action: () => { window.location.href = tab.href; },
       });
@@ -64,10 +66,10 @@
 
     // Add global navigation links
     [
-      { label: 'Mở Trang chủ (Bắc Du Film)', url: 'index.php', key: 'g h' },
-      { label: 'Mở Lịch trình 12 tháng', url: 'templates.php', key: 'g t' },
-      { label: 'Mở Địa điểm & Bản đồ', url: 'locations.php', key: 'g l' },
-      { label: 'Mở Chuyến đi của tôi', url: 'trips.php', key: 'g m' },
+      { label: isEn ? 'Open Home (Bac Du Film)' : 'Mở Trang chủ (Bắc Du Film)', url: 'index.php', key: 'g h' },
+      { label: isEn ? 'Open 12-Month Itineraries' : 'Mở Lịch trình 12 tháng', url: 'templates.php', key: 'g t' },
+      { label: isEn ? 'Open Places & Map' : 'Mở Địa điểm & Bản đồ', url: 'locations.php', key: 'g l' },
+      { label: isEn ? 'Open My Trips' : 'Mở Chuyến đi của tôi', url: 'trips.php', key: 'g m' },
     ].forEach((nav) => {
       paletteCommands.push({
         label: nav.label,
@@ -81,20 +83,20 @@
     paletteBackdrop.id = 'cinAppPalette';
     paletteBackdrop.setAttribute('role', 'dialog');
     paletteBackdrop.setAttribute('aria-modal', 'true');
-    paletteBackdrop.setAttribute('aria-label', 'Bảng lệnh điều phối nhanh');
+    paletteBackdrop.setAttribute('aria-label', isEn ? 'Quick Command Palette' : 'Bảng lệnh điều phối nhanh');
     paletteBackdrop.innerHTML = `
       <div class="cin-palette-box">
         <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-dark text-white small font-monospace">
-          <span><i class="bi bi-terminal me-2 text-warning"></i>BẢNG LỆNH ĐIỀU PHỐI NHANH (APP MODE)</span>
-          <span>ESC để đóng</span>
+          <span><i class="bi bi-terminal me-2 text-warning"></i>${isEn ? 'QUICK COMMAND PALETTE (APP MODE)' : 'BẢNG LỆNH ĐIỀU PHỐI NHANH (APP MODE)'}</span>
+          <span>${isEn ? 'ESC to close' : 'ESC để đóng'}</span>
         </div>
-        <input type="text" class="cin-palette-input" id="cinPaletteSearch" placeholder="Gõ lệnh, tên tab hoặc thao tác cần chạy...">
+        <input type="text" class="cin-palette-input" id="cinPaletteSearch" placeholder="${isEn ? 'Type a command, tab name, or action...' : 'Gõ lệnh, tên tab hoặc thao tác cần chạy...'}">
         <ul class="cin-palette-list" id="cinPaletteList"></ul>
         <div class="px-3 py-2 border-top bg-light d-flex flex-wrap justify-content-between small text-muted font-monospace" style="font-size:0.72rem;">
-          <span>[j / k] Di chuyển dòng</span>
-          <span>[Enter] Mở dòng đang chọn</span>
-          <span>[1-6] Đổi Tab</span>
-          <span>[?] Bảng phím tắt</span>
+          <span>${isEn ? '[j / k] Move selection' : '[j / k] Di chuyển dòng'}</span>
+          <span>${isEn ? '[Enter] Open selected' : '[Enter] Mở dòng đang chọn'}</span>
+          <span>${isEn ? '[1-6] Switch Tabs' : '[1-6] Đổi Tab'}</span>
+          <span>${isEn ? '[?] Shortcuts' : '[?] Bảng phím tắt'}</span>
         </div>
       </div>
     `;
@@ -111,7 +113,7 @@
       paletteSel = 0;
       paletteList.innerHTML = '';
       if (!filteredCmds.length) {
-        paletteList.innerHTML = '<li class="px-3 py-3 text-muted small text-center">Không có lệnh khớp từ khóa.</li>';
+        paletteList.innerHTML = `<li class="px-3 py-3 text-muted small text-center">${isEn ? 'No matching commands found.' : 'Không có lệnh khớp từ khóa.'}</li>`;
         return;
       }
       filteredCmds.forEach((cmd, idx) => {

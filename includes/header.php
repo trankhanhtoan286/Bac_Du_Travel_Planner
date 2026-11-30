@@ -1,9 +1,15 @@
 <?php
 require_once __DIR__ . '/helpers.php';
 
+if (is_en() && PHP_SAPI !== 'cli') {
+    ob_start('bacdu_translate_html_to_en');
+}
+
 $currentUser = current_user();
 $currentPage = basename($_SERVER['PHP_SELF'] ?? 'index.php');
-$pageTitle = isset($pageTitle) ? $pageTitle . ' | ' . APP_NAME : APP_NAME . ' — ' . APP_TAGLINE;
+$pageTitle = isset($pageTitle)
+    ? $pageTitle . ' | ' . APP_NAME
+    : APP_NAME . ' — ' . t(APP_TAGLINE, '12-Month Northern Vietnam Itinerary & Travel Planner');
 $flashes = get_flashes();
 
 // Đếm số địa điểm yêu thích và số bài chờ duyệt (cho Admin) trên thanh điều hướng
@@ -21,7 +27,7 @@ if ($currentUser) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="<?= html_lang_attr() ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,7 +40,7 @@ if ($currentUser) {
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="assets/css/style.css?v=16">
+  <link rel="stylesheet" href="assets/css/style.css?v=17">
   <?php if ($currentPage === 'index.php'): ?>
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
@@ -93,7 +99,7 @@ if ($currentUser) {
         <li class="nav-item">
           <?php if (!$currentUser && $currentPage === 'auth.php'): ?>
             <a class="nav-link text-nowrap" href="#login_identifier"
-               onclick="event.preventDefault(); const el=document.getElementById('login_identifier')||document.querySelector('.auth-form-pane input'); if(el){el.focus();} if(window.showBacDuToast){window.showBacDuToast('warning','Vui lòng đăng nhập bên dưới để mở không gian <strong>Chuyến đi của tôi</strong>.');}">
+               onclick="event.preventDefault(); const el=document.getElementById('login_identifier')||document.querySelector('.auth-form-pane input'); if(el){el.focus();} if(window.showBacDuToast){window.showBacDuToast('warning', <?= json_attr(t('Vui lòng đăng nhập bên dưới để mở không gian <strong>Chuyến đi của tôi</strong>.', 'Please sign in below to open <strong>My Trips</strong>.')) ?>);}">
               <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi<i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập" aria-hidden="true"></i>
             </a>
           <?php else: ?>
@@ -115,6 +121,16 @@ if ($currentUser) {
       </ul>
 
       <div class="d-flex align-items-center gap-2 flex-nowrap ms-lg-2">
+        <div class="cin-lang-switch" role="group" aria-label="<?= e(t('Chọn ngôn ngữ', 'Language switcher')) ?>">
+          <a href="<?= e(lang_switch_url('vi')) ?>"
+             class="cin-lang-btn <?= !is_en() ? 'active' : '' ?>"
+             <?= !is_en() ? 'aria-current="true"' : '' ?>
+             title="Tiếng Việt">VN</a>
+          <a href="<?= e(lang_switch_url('en')) ?>"
+             class="cin-lang-btn <?= is_en() ? 'active' : '' ?>"
+             <?= is_en() ? 'aria-current="true"' : '' ?>
+             title="English (United States)">US</a>
+        </div>
         <?php if ($currentUser): ?>
           <a href="favorites.php" class="btn-cin-ghost py-1 px-2 position-relative text-nowrap d-inline-flex align-items-center gap-1" title="Sổ tay tọa độ yêu thích" aria-label="Sổ tay tọa độ yêu thích">
             <i class="bi bi-heart-fill text-danger"></i>

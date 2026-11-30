@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/i18n.php';
 
 /**
  * Escape HTML an toàn chống XSS
@@ -87,7 +88,10 @@ function format_vnd($amount, bool $showFree = false): string
 {
     $num = (float)$amount;
     if ($num <= 0 && $showFree) {
-        return 'Miễn phí';
+        return is_en() ? 'Free' : 'Miễn phí';
+    }
+    if (is_en()) {
+        return number_format($num, 0, '.', ',') . ' VND';
     }
     return number_format($num, 0, ',', '.') . ' đ';
 }
@@ -99,7 +103,24 @@ function format_vnd_html($amount, bool $showFree = false, ?string $unit = null):
 {
     $num = (float)$amount;
     if ($num <= 0 && $showFree) {
-        return '<span class="price-free">Miễn phí</span>';
+        return '<span class="price-free">' . (is_en() ? 'Free' : 'Miễn phí') . '</span>';
+    }
+    if (is_en()) {
+        $html = number_format($num, 0, '.', ',') . '<span class="currency-symbol"> VND</span>';
+        if ($unit) {
+            $unitMap = [
+                'người'     => 'person',
+                'phòng/đêm' => 'room/night',
+                'người/đêm' => 'person/night',
+                'đêm'       => 'night',
+                'lượt'      => 'trip',
+                'bữa'       => 'meal',
+                'xe'        => 'vehicle',
+            ];
+            $enUnit = $unitMap[mb_strtolower(trim($unit), 'UTF-8')] ?? $unit;
+            $html .= '<span class="price-unit">/' . e($enUnit) . '</span>';
+        }
+        return $html;
     }
     $html = number_format($num, 0, ',', '.') . '<span class="currency-symbol">đ</span>';
     if ($unit) {
@@ -130,7 +151,10 @@ function format_date_vn(?string $dateStr): string
         return '—';
     }
     $ts = strtotime($dateStr);
-    return $ts ? date('d/m/Y', $ts) : $dateStr;
+    if (!$ts) {
+        return $dateStr;
+    }
+    return is_en() ? date('M j, Y', $ts) : date('d/m/Y', $ts);
 }
 
 /**
@@ -300,6 +324,22 @@ function verify_user_password(string $plain, string $hash): bool
  */
 function get_months_catalog(): array
 {
+    if (is_en()) {
+        return [
+            1  => ['name' => 'January',   'season' => 'Spring',       'tag' => 'Wild Peach Blossoms & Ta Xua Clouds',     'highlight' => 'Moc Chau, Ta Xua, Sa Pa'],
+            2  => ['name' => 'February',  'season' => 'Spring',       'tag' => 'Moc Chau Plum Blossoms & Trang An',       'highlight' => 'Moc Chau, Ninh Binh, Yen Tu'],
+            3  => ['name' => 'March',     'season' => 'Spring',       'tag' => 'Ha Giang Pear Blossoms & Bauhinia',       'highlight' => 'Ha Giang, Dien Bien, Ninh Binh'],
+            4  => ['name' => 'April',     'season' => 'Mid-Spring',   'tag' => 'Fansipan Rhododendrons & Green Valleys',  'highlight' => 'Sa Pa, Pu Luong, Mai Chau'],
+            5  => ['name' => 'May',       'season' => 'Summer',       'tag' => 'Tam Coc Golden Rice & Plum Harvest',      'highlight' => 'Ninh Binh, Moc Chau, Sa Pa'],
+            6  => ['name' => 'June',      'season' => 'Summer',       'tag' => 'Ha Long Bay Cruises & Hang Mua Lotus',    'highlight' => 'Ha Long, Co To, Ninh Binh'],
+            7  => ['name' => 'July',      'season' => 'Summer',       'tag' => 'Quang Ninh Islands & Cool Highlands',     'highlight' => 'Ha Long, Co To, Moc Chau'],
+            8  => ['name' => 'August',    'season' => 'Early Fall',   'tag' => 'Emerald Ban Gioc Waterfalls',             'highlight' => 'Cao Bang, Ha Long, Ba Be'],
+            9  => ['name' => 'September', 'season' => 'Fall',         'tag' => 'Muong Hoa Golden Rice Terraces',          'highlight' => 'Sa Pa, Cao Bang, Hanoi'],
+            10 => ['name' => 'October',   'season' => 'Fall',         'tag' => 'Ha Giang Buckwheat & Autumn Hanoi',       'highlight' => 'Ha Giang, Pu Luong, Hanoi'],
+            11 => ['name' => 'November',  'season' => 'Early Winter', 'tag' => 'Moc Chau White Mustard & Sea of Clouds',  'highlight' => 'Ha Giang, Ta Xua, Moc Chau'],
+            12 => ['name' => 'December',  'season' => 'Winter',       'tag' => 'Ta Xua Cloud Hunting & Strawberries',     'highlight' => 'Ta Xua, Sa Pa, Moc Chau'],
+        ];
+    }
     return [
         1  => ['name' => 'Tháng 1',  'season' => 'Mùa Xuân', 'tag' => 'Hoa đào rừng và Săn mây Tà Xùa', 'highlight' => 'Mộc Châu, Tà Xùa, Sa Pa'],
         2  => ['name' => 'Tháng 2',  'season' => 'Mùa Xuân', 'tag' => 'Hoa mận trắng Mộc Châu và Du xuân Tràng An', 'highlight' => 'Mộc Châu, Ninh Bình, Yên Tử'],
@@ -321,24 +361,25 @@ function get_months_catalog(): array
  */
 function location_type_meta(string $type): array
 {
+    $en = is_en();
     $map = [
         'attraction' => [
-            'label' => 'Điểm tham quan',
-            'short' => 'Tham quan',
+            'label' => $en ? 'Attraction' : 'Điểm tham quan',
+            'short' => $en ? 'Sights' : 'Tham quan',
             'badge' => 'badge-attraction',
             'icon'  => 'bi-compass',
             'color' => '#0f766e',
         ],
         'food' => [
-            'label' => 'Ăn uống và Quán ngon',
-            'short' => 'Ăn uống',
+            'label' => $en ? 'Dining & Local Eats' : 'Ăn uống và Quán ngon',
+            'short' => $en ? 'Dining' : 'Ăn uống',
             'badge' => 'badge-food',
             'icon'  => 'bi-cup-hot',
             'color' => '#d97706',
         ],
         'stay' => [
-            'label' => 'Nơi lưu trú',
-            'short' => 'Lưu trú',
+            'label' => $en ? 'Lodging' : 'Nơi lưu trú',
+            'short' => $en ? 'Stays' : 'Lưu trú',
             'badge' => 'badge-stay',
             'icon'  => 'bi-house-heart',
             'color' => '#4f46e5',
@@ -352,12 +393,13 @@ function location_type_meta(string $type): array
  */
 function activity_type_meta(string $type): array
 {
+    $en = is_en();
     $map = [
-        'attraction'       => ['label' => 'Tham quan',       'icon' => 'bi-camera-fill',       'class' => 'act-attraction'],
-        'food'             => ['label' => 'Ăn uống',         'icon' => 'bi-egg-fried',         'class' => 'act-food'],
-        'checkin_checkout' => ['label' => 'Nhận/Trả phòng',  'icon' => 'bi-key-fill',          'class' => 'act-stay'],
-        'transport'        => ['label' => 'Di chuyển',       'icon' => 'bi-bus-front-fill',    'class' => 'act-transport'],
-        'other'            => ['label' => 'Hoạt động khác',  'icon' => 'bi-stars',             'class' => 'act-other'],
+        'attraction'       => ['label' => $en ? 'Sightseeing' : 'Tham quan',        'icon' => 'bi-camera-fill',       'class' => 'act-attraction'],
+        'food'             => ['label' => $en ? 'Dining' : 'Ăn uống',               'icon' => 'bi-egg-fried',         'class' => 'act-food'],
+        'checkin_checkout' => ['label' => $en ? 'Check-in / Out' : 'Nhận/Trả phòng','icon' => 'bi-key-fill',          'class' => 'act-stay'],
+        'transport'        => ['label' => $en ? 'Transport' : 'Di chuyển',          'icon' => 'bi-bus-front-fill',    'class' => 'act-transport'],
+        'other'            => ['label' => $en ? 'Other' : 'Hoạt động khác',         'icon' => 'bi-stars',             'class' => 'act-other'],
     ];
     return $map[$type] ?? $map['other'];
 }
@@ -367,13 +409,14 @@ function activity_type_meta(string $type): array
  */
 function expense_category_meta(string $category): array
 {
+    $en = is_en();
     $map = [
-        'food'      => ['label' => 'Ăn uống',        'icon' => 'bi-cup-straw',     'color' => '#f59e0b'],
-        'transport' => ['label' => 'Di chuyển',      'icon' => 'bi-truck-front',   'color' => '#0ea5e9'],
-        'stay'      => ['label' => 'Lưu trú',        'icon' => 'bi-house-door',    'color' => '#6366f1'],
-        'ticket'    => ['label' => 'Vé tham quan',   'icon' => 'bi-ticket-perforated', 'color' => '#10b981'],
-        'shopping'  => ['label' => 'Mua sắm và Quà',  'icon' => 'bi-bag-heart',     'color' => '#ec4899'],
-        'other'     => ['label' => 'Chi phí khác',   'icon' => 'bi-wallet2',       'color' => '#64748b'],
+        'food'      => ['label' => $en ? 'Food & Drink' : 'Ăn uống',          'icon' => 'bi-cup-straw',         'color' => '#f59e0b'],
+        'transport' => ['label' => $en ? 'Transport' : 'Di chuyển',           'icon' => 'bi-truck-front',       'color' => '#0ea5e9'],
+        'stay'      => ['label' => $en ? 'Lodging' : 'Lưu trú',               'icon' => 'bi-house-door',        'color' => '#6366f1'],
+        'ticket'    => ['label' => $en ? 'Entry Tickets' : 'Vé tham quan',    'icon' => 'bi-ticket-perforated', 'color' => '#10b981'],
+        'shopping'  => ['label' => $en ? 'Shopping & Gifts' : 'Mua sắm và Quà','icon' => 'bi-bag-heart',        'color' => '#ec4899'],
+        'other'     => ['label' => $en ? 'Other Costs' : 'Chi phí khác',      'icon' => 'bi-wallet2',           'color' => '#64748b'],
     ];
     return $map[$category] ?? $map['other'];
 }
@@ -383,12 +426,13 @@ function expense_category_meta(string $category): array
  */
 function post_status_meta(string $status): array
 {
+    $en = is_en();
     $map = [
-        'draft'    => ['label' => 'Bản nháp',    'class' => 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle', 'icon' => 'bi-file-earmark-text'],
-        'pending'  => ['label' => 'Chờ duyệt',   'class' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle',       'icon' => 'bi-hourglass-split'],
-        'approved' => ['label' => 'Đã công khai','class' => 'bg-success-subtle text-success-emphasis border-success-subtle',       'icon' => 'bi-check-circle-fill'],
-        'rejected' => ['label' => 'Bị từ chối',  'class' => 'bg-danger-subtle text-danger-emphasis border-danger-subtle',          'icon' => 'bi-x-circle-fill'],
-        'hidden'   => ['label' => 'Đã ẩn',       'class' => 'bg-dark-subtle text-dark-emphasis border-dark-subtle',                'icon' => 'bi-eye-slash-fill'],
+        'draft'    => ['label' => $en ? 'Draft' : 'Bản nháp',          'class' => 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle', 'icon' => 'bi-file-earmark-text'],
+        'pending'  => ['label' => $en ? 'Pending Review' : 'Chờ duyệt','class' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle',       'icon' => 'bi-hourglass-split'],
+        'approved' => ['label' => $en ? 'Published' : 'Đã công khai',  'class' => 'bg-success-subtle text-success-emphasis border-success-subtle',       'icon' => 'bi-check-circle-fill'],
+        'rejected' => ['label' => $en ? 'Rejected' : 'Bị từ chối',     'class' => 'bg-danger-subtle text-danger-emphasis border-danger-subtle',          'icon' => 'bi-x-circle-fill'],
+        'hidden'   => ['label' => $en ? 'Hidden' : 'Đã ẩn',            'class' => 'bg-dark-subtle text-dark-emphasis border-dark-subtle',                'icon' => 'bi-eye-slash-fill'],
     ];
     return $map[$status] ?? $map['pending'];
 }
@@ -398,12 +442,15 @@ function post_status_meta(string $status): array
  */
 function trip_timeline_status(string $startDate, string $endDate): array
 {
+    $en = is_en();
     $today = date('Y-m-d');
     if ($today < $startDate) {
         $daysLeft = (int)round((strtotime($startDate) - strtotime($today)) / 86400);
         return [
             'code'  => 'upcoming',
-            'label' => 'Sắp diễn ra' . ($daysLeft > 0 ? " (còn {$daysLeft} ngày)" : ''),
+            'label' => $en
+                ? ('Upcoming' . ($daysLeft > 0 ? " (in {$daysLeft}d)" : ''))
+                : ('Sắp diễn ra' . ($daysLeft > 0 ? " (còn {$daysLeft} ngày)" : '')),
             'badge' => 'bg-info-subtle text-info-emphasis border-info-subtle',
             'icon'  => 'bi-calendar-event',
         ];
@@ -411,14 +458,14 @@ function trip_timeline_status(string $startDate, string $endDate): array
     if ($today >= $startDate && $today <= $endDate) {
         return [
             'code'  => 'ongoing',
-            'label' => 'Đang diễn ra',
+            'label' => $en ? 'In Progress' : 'Đang diễn ra',
             'badge' => 'bg-success-subtle text-success-emphasis border-success-subtle',
             'icon'  => 'bi-broadcast',
         ];
     }
     return [
         'code'  => 'completed',
-        'label' => 'Đã kết thúc',
+        'label' => $en ? 'Completed' : 'Đã kết thúc',
         'badge' => 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
         'icon'  => 'bi-check2-all',
     ];
@@ -869,15 +916,16 @@ function vn_dish_seal_meta(string $locationName, string $locationType, string $p
     if ($locationType !== 'food') {
         return null;
     }
+    $en = is_en();
     $ctx = mb_strtolower($locationName, 'UTF-8');
     $rules = [
-        'phở'       => ['file' => 'pho-bo-seal.svg', 'label' => 'Đặc sản Phở bò'],
-        'bún chả'   => ['file' => 'bun-cha-seal.svg', 'label' => 'Đặc sản Bún chả'],
-        'chả mực'   => ['file' => 'cha-muc-seal.svg', 'label' => 'Đặc sản Chả mực'],
-        'cà phê'    => ['file' => 'ca-phe-trung-seal.svg', 'label' => 'Cà phê đặc sản'],
-        'cafe'      => ['file' => 'ca-phe-trung-seal.svg', 'label' => 'Cà phê đặc sản'],
-        'bánh cuốn' => ['file' => 'banh-cuon-seal.svg', 'label' => 'Đặc sản Bánh cuốn'],
-        'bánh chưng'=> ['file' => 'banh-chung-seal.svg', 'label' => 'Đặc sản Bánh chưng'],
+        'phở'       => ['file' => 'pho-bo-seal.svg', 'label' => $en ? 'Beef Pho Specialty' : 'Đặc sản Phở bò'],
+        'bún chả'   => ['file' => 'bun-cha-seal.svg', 'label' => $en ? 'Hanoi Bun Cha' : 'Đặc sản Bún chả'],
+        'chả mực'   => ['file' => 'cha-muc-seal.svg', 'label' => $en ? 'Ha Long Squid Cake' : 'Đặc sản Chả mực'],
+        'cà phê'    => ['file' => 'ca-phe-trung-seal.svg', 'label' => $en ? 'Egg Coffee Specialty' : 'Cà phê đặc sản'],
+        'cafe'      => ['file' => 'ca-phe-trung-seal.svg', 'label' => $en ? 'Egg Coffee Specialty' : 'Cà phê đặc sản'],
+        'bánh cuốn' => ['file' => 'banh-cuon-seal.svg', 'label' => $en ? 'Steamed Rice Rolls' : 'Đặc sản Bánh cuốn'],
+        'bánh chưng'=> ['file' => 'banh-chung-seal.svg', 'label' => $en ? 'Traditional Banh Chung' : 'Đặc sản Bánh chưng'],
     ];
     foreach ($rules as $kw => $meta) {
         if (strpos($ctx, $kw) !== false) {
@@ -886,10 +934,10 @@ function vn_dish_seal_meta(string $locationName, string $locationType, string $p
     }
     $prov = mb_strtolower($provinceName, 'UTF-8');
     if (strpos($prov, 'quảng ninh') !== false) {
-        return ['file' => 'cha-muc-seal.svg', 'label' => 'Ẩm thực Hạ Long'];
+        return ['file' => 'cha-muc-seal.svg', 'label' => $en ? 'Ha Long Cuisine' : 'Ẩm thực Hạ Long'];
     }
     if (strpos($prov, 'hà nội') !== false) {
-        return ['file' => 'pho-bo-seal.svg', 'label' => 'Ẩm thực Hà Nội'];
+        return ['file' => 'pho-bo-seal.svg', 'label' => $en ? 'Hanoi Cuisine' : 'Ẩm thực Hà Nội'];
     }
     return null;
 }

@@ -6,7 +6,7 @@ $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') || ((
 if ($isAjax && $_SERVER['REQUEST_METHOD'] === 'POST' && !is_logged_in()) {
     $reqRedirect = $_POST['redirect'] ?? 'locations.php';
     $safeRedir = safe_redirect_path($reqRedirect, 'locations.php');
-    set_flash('warning', 'Vui lòng đăng nhập để lưu địa điểm yêu thích vào sổ tay tọa độ của bạn.');
+    set_flash('warning', t('Vui lòng đăng nhập để lưu địa điểm yêu thích vào sổ tay tọa độ của bạn.', 'Please sign in to save places to your favorites.'));
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode([
         'ok'            => false,
@@ -49,12 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $del = $pdo->prepare('DELETE FROM favorite_locations WHERE id = ?');
             $del->execute([$existing['id']]);
             $favorited = false;
-            $msg = 'Đã bỏ lưu <strong>' . e($locTitle) . '</strong> khỏi danh sách yêu thích.';
+            $msg = is_en()
+                ? 'Removed <strong>' . e($locTitle) . '</strong> from your Saved Places.'
+                : 'Đã bỏ lưu <strong>' . e($locTitle) . '</strong> khỏi danh sách yêu thích.';
         } else {
             $ins = $pdo->prepare('INSERT INTO favorite_locations (user_id, location_id) VALUES (?, ?)');
             $ins->execute([$user['id'], $locationId]);
             $favorited = true;
-            $msg = 'Đã lưu <strong>' . e($locTitle) . '</strong> vào Sổ tay tọa độ yêu thích!';
+            $msg = is_en()
+                ? 'Saved <strong>' . e($locTitle) . '</strong> to your Saved Places!'
+                : 'Đã lưu <strong>' . e($locTitle) . '</strong> vào Sổ tay tọa độ yêu thích!';
         }
 
         if ($isAjax) {

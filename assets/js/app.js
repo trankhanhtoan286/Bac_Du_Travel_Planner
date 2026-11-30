@@ -2,19 +2,22 @@
  * BẮC DU (TRAVEL PLANNER) - FRONTEND INTERACTIVE & LEAFLET MAP ENGINE
  */
 
+const BACDU_IS_EN = () => (document.documentElement.lang || '').toLowerCase().startsWith('en');
+
 window.BacDuMap = {
   mapInstance: null,
   markerLayer: null,
   allPoints: [],
 
   getPinConfig(type) {
+    const en = BACDU_IS_EN();
     const map = {
-      attraction: { color: '#0f766e', icon: 'bi-compass-fill', label: 'Điểm tham quan' },
-      food:       { color: '#d97706', icon: 'bi-cup-hot-fill', label: 'Ăn uống' },
-      stay:       { color: '#4f46e5', icon: 'bi-house-heart-fill', label: 'Lưu trú' },
-      checkin_checkout: { color: '#4f46e5', icon: 'bi-key-fill', label: 'Lưu trú' },
-      transport:  { color: '#0284c7', icon: 'bi-bus-front-fill', label: 'Di chuyển' },
-      other:      { color: '#64748b', icon: 'bi-geo-alt-fill', label: 'Điểm dừng' }
+      attraction: { color: '#0f766e', icon: 'bi-compass-fill', label: en ? 'Attraction' : 'Điểm tham quan' },
+      food:       { color: '#d97706', icon: 'bi-cup-hot-fill', label: en ? 'Dining' : 'Ăn uống' },
+      stay:       { color: '#4f46e5', icon: 'bi-house-heart-fill', label: en ? 'Lodging' : 'Lưu trú' },
+      checkin_checkout: { color: '#4f46e5', icon: 'bi-key-fill', label: en ? 'Lodging' : 'Lưu trú' },
+      transport:  { color: '#0284c7', icon: 'bi-bus-front-fill', label: en ? 'Transport' : 'Di chuyển' },
+      other:      { color: '#64748b', icon: 'bi-geo-alt-fill', label: en ? 'Stop' : 'Điểm dừng' }
     };
     return map[type] || map.attraction;
   },
@@ -95,10 +98,11 @@ window.BacDuMap = {
       const gmapDir = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
       const dayNum = Number.isFinite(Number(pt.day_number)) && Number(pt.day_number) > 0 ? Math.trunc(Number(pt.day_number)) : 0;
       const locId = Number.isFinite(Number(pt.location_id)) && Number(pt.location_id) > 0 ? Math.trunc(Number(pt.location_id)) : 0;
-      const dayBadge = dayNum ? `<span class="badge bg-dark me-1">Ngày ${dayNum}</span>` : '';
+      const en = BACDU_IS_EN();
+      const dayBadge = dayNum ? `<span class="badge bg-dark me-1">${en ? 'Day' : 'Ngày'} ${dayNum}</span>` : '';
       const timeBadge = pt.time ? `<span class="badge bg-light text-dark border">${esc(pt.time)}</span>` : '';
       const detailBtn = locId
-        ? `<a href="location_detail.php?id=${locId}" class="btn btn-sm btn-outline-success py-1 px-2"><i class="bi bi-info-circle" aria-hidden="true"></i> Chi tiết</a>`
+        ? `<a href="location_detail.php?id=${locId}" class="btn btn-sm btn-outline-success py-1 px-2"><i class="bi bi-info-circle" aria-hidden="true"></i> ${en ? 'Details' : 'Chi tiết'}</a>`
         : '';
 
       const popupHtml = `
@@ -112,7 +116,7 @@ window.BacDuMap = {
               <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i> Google Maps
             </a>
             <a href="${gmapDir}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary py-1 px-2">
-              <i class="bi bi-sign-turn-right-fill" aria-hidden="true"></i> Chỉ đường
+              <i class="bi bi-sign-turn-right-fill" aria-hidden="true"></i> ${en ? 'Directions' : 'Chỉ đường'}
             </a>
           </div>
         </div>
@@ -150,7 +154,7 @@ function copyToClipboard(inputId, btnEl) {
   navigator.clipboard.writeText(input.value).then(() => {
     if (btnEl) {
       const origHtml = btnEl.innerHTML;
-      btnEl.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Đã sao chép!';
+      btnEl.innerHTML = '<i class="bi bi-check2-circle me-1"></i>' + (BACDU_IS_EN() ? 'Copied!' : 'Đã sao chép!');
       btnEl.classList.replace('btn-bacdu', 'btn-success');
       setTimeout(() => {
         btnEl.innerHTML = origHtml;
@@ -215,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
     el.innerHTML = `
       <i class="bi ${iconMap[type] || iconMap.info} fs-6 mt-1 flex-shrink-0"></i>
       <div class="small lh-sm">${htmlMessage}</div>
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Đóng"></button>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="${BACDU_IS_EN() ? 'Close' : 'Đóng'}"></button>
     `;
     stack.appendChild(el);
     scheduleToastDismiss(el);
@@ -254,11 +258,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (icon) {
               if (data.favorited) {
                 icon.className = 'bi bi-heart-fill text-danger';
-                if (btn) btn.title = 'Bỏ yêu thích';
+                if (btn) btn.title = BACDU_IS_EN() ? 'Remove from Favorites' : 'Bỏ yêu thích';
               } else {
                 const isLightBtn = btn && btn.classList.contains('btn-light');
                 icon.className = isLightBtn ? 'bi bi-heart text-secondary' : 'bi bi-heart';
-                if (btn) btn.title = 'Lưu yêu thích';
+                if (btn) btn.title = BACDU_IS_EN() ? 'Save to Favorites' : 'Lưu yêu thích';
               }
             }
             const navBadge = document.getElementById('navFavBadge');

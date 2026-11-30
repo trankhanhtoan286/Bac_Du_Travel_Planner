@@ -1,0 +1,223 @@
+<?php
+/**
+ * Bilingual i18n Engine for Bắc Du Travel Planner (Vietnamese 'vi' & American English 'en-US').
+ * - Persists user choice in $_SESSION['bacdu_lang'] and cookie 'bacdu_lang'.
+ * - Handles safe GET ?lang=en|vi PRG redirects without open-redirect vulnerabilities.
+ * - Provides safe HTML-aware en-US translation for output buffering (skips script/style/code/pre/CSRF/URLs).
+ */
+
+if (!function_exists('bacdu_init_i18n')) {
+    function bacdu_init_i18n(): void
+    {
+        if (PHP_SAPI === 'cli') {
+            return;
+        }
+
+        // Handle explicit GET language switch (?lang=en or ?lang=vi)
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && isset($_GET['lang'])) {
+            $raw = strtolower(trim((string)$_GET['lang']));
+            $chosen = in_array($raw, ['en', 'en-us', 'us'], true) ? 'en' : 'vi';
+
+            $_SESSION['bacdu_lang'] = $chosen;
+
+            $isHttps = (
+                (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+                || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443)
+            );
+            if (!headers_sent()) {
+                setcookie('bacdu_lang', $chosen, [
+                    'expires'  => time() + 86400 * 180,
+                    'path'     => '/',
+                    'secure'   => $isHttps,
+                    'httponly' => false,
+                    'samesite' => 'Lax',
+                ]);
+
+                // Clean PRG redirect preserving safe relative page & remaining query parameters
+                $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+                if (!preg_match('/^[a-zA-Z0-9_\-]+\.php$/', $script)) {
+                    $script = 'index.php';
+                }
+                $params = $_GET;
+                unset($params['lang']);
+                $qs = http_build_query($params);
+                $dest = $script . ($qs !== '' ? '?' . $qs : '');
+                header('Location: ' . $dest, true, 302);
+                exit;
+            }
+        }
+    }
+}
+
+function current_lang(): string
+{
+    if (!empty($_SESSION['bacdu_lang']) && in_array($_SESSION['bacdu_lang'], ['vi', 'en'], true)) {
+        return $_SESSION['bacdu_lang'];
+    }
+    if (!empty($_COOKIE['bacdu_lang']) && in_array($_COOKIE['bacdu_lang'], ['vi', 'en'], true)) {
+        return $_COOKIE['bacdu_lang'];
+    }
+    return 'vi';
+}
+
+function is_en(): bool
+{
+    return current_lang() === 'en';
+}
+
+function html_lang_attr(): string
+{
+    return is_en() ? 'en-US' : 'vi';
+}
+
+function t(string $vi, string $en): string
+{
+    return is_en() ? $en : $vi;
+}
+
+function lang_switch_url(string $targetLang): string
+{
+    $lang = $targetLang === 'en' ? 'en' : 'vi';
+    $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+    if (!preg_match('/^[a-zA-Z0-9_\-]+\.php$/', $script)) {
+        $script = 'index.php';
+    }
+    $params = $_GET ?? [];
+    $params['lang'] = $lang;
+    return $script . '?' . http_build_query($params);
+}
+
+/**
+ * Translate a plain text string (no HTML tags) from Vietnamese to American English.
+ */
+function bacdu_translate_text_en(string $text): string
+{
+    if ($text === '' || !preg_match('/[À-ỹà-ỹđĐ]|(?:\d+\s*N\s*\d+\s*Đ)|\bT\d{1,2}\b/u', $text)) {
+        return $text;
+    }
+
+    static $dict = null;
+    if ($dict === null) {
+        $loaded = require __DIR__ . '/lang_en_us.php';
+        // Sort longest keys first for clear precedence (strtr already prefers longer keys)
+        uksort($loaded, static function (string $a, string $b): int {
+            return strlen($b) <=> strlen($a);
+        });
+        $dict = $loaded;
+    }
+
+    $out = strtr($text, $dict);
+
+    // Dynamic numeric/date/count patterns (American English conventions)
+    static $monthNames = [
+        1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
+        5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
+        9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December',
+    ];
+    static $monthShort = [
+        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+        5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Aug',
+        9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
+    ];
+
+    $out = preg_replace('/(\d+)\s*N\s*(\d+)\s*Đ\b/u', '$1D$2N', $out) ?? $out;
+    $out = preg_replace('/(\d+)\s+Ngày\s+(\d+)\s+Đêm/u', '$1 Days $2 Nights', $out) ?? $out;
+    $out = preg_replace('/(\d+)\s+ngày\s+(\d+)\s+đêm/u', '$1 days $2 nights', $out) ?? $out;
+    $out = preg_replace_callback('/\bTháng\s+(1[0-2]|[1-9])\/(\d{4})\b/u', static function (array $m) use ($monthShort): string {
+        return ($monthShort[(int)$m[1]] ?? ('M' . $m[1])) . ' ' . $m[2];
+    }, $out) ?? $out;
+    $out = preg_replace_callback('/\bTháng\s+(1[0-2]|[1-9])\b/u', static function (array $m) use ($monthNames): string {
+        return $monthNames[(int)$m[1]] ?? $m[0];
+    }, $out) ?? $out;
+    $out = preg_replace_callback('/\bTHÁNG\s+(1[0-2]|[1-9])\b/u', static function (array $m) use ($monthNames): string {
+        return strtoupper($monthNames[(int)$m[1]] ?? $m[0]);
+    }, $out) ?? $out;
+    $out = preg_replace_callback('/(?<![A-Za-z0-9])T(1[0-2]|[1-9])(?=\s*\/|\s*$|\s|[·,)])/u', static function (array $m) use ($monthShort): string {
+        return $monthShort[(int)$m[1]] ?? $m[0];
+    }, $out) ?? $out;
+
+    $out = preg_replace('/\bNGÀY\s+0?(\d+)\b/u', 'DAY $1', $out) ?? $out;
+    $out = preg_replace('/\bNgày\s+(\d+)\b/u', 'Day $1', $out) ?? $out;
+    $out = preg_replace('/\bMẪU\s*#(\d+)/u', 'TEMPLATE #$1', $out) ?? $out;
+    $out = preg_replace('/\bHồ sơ mẫu\s*#(\d+)/u', 'Template #$1', $out) ?? $out;
+    $out = preg_replace('/\bHồ sơ\s*#(\d+)/u', 'Trip #$1', $out) ?? $out;
+    $out = preg_replace('/\bDưới\s+([\d\.]+)\s*đ\b/u', 'Under $1 VND', $out) ?? $out;
+    $out = preg_replace('/\bcòn\s+(\d+)\s+ngày\b/u', 'in $1 days', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+ngày\b/u', '$1 days', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+đêm\b/u', '$1 nights', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+người\b/u', '$1 travelers', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+điểm dừng\b/u', '$1 stops', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+điểm\b/u', '$1 spots', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+quán\b/u', '$1 eateries', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+nghỉ\b/u', '$1 stays', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+phòng\b/u', '$1 rooms', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+hoạt động\b/u', '$1 activities', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+mẫu\b/u', '$1 templates', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+bài\b/u', '$1 posts', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+chuyến đi\b/u', '$1 trips', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+lượt xem\b/u', '$1 views', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+lượt sao chép\b/u', '$1 clones', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+lượt dùng\b/u', '$1 uses', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+nhân chứng đã duyệt\b/u', '$1 verified reviews', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+tọa độ\b/u', '$1 locations', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s*%\s*hoàn tất\b/u', '$1% complete', $out) ?? $out;
+    $out = preg_replace('/\/\s*người\b/u', '/person', $out) ?? $out;
+    $out = preg_replace('/\/\s*đêm\b/u', '/night', $out) ?? $out;
+    $out = preg_replace('/\/\s*phòng\b/u', '/room', $out) ?? $out;
+
+    return $out;
+}
+
+/**
+ * Output-buffer callback: safely translates HTML text nodes and UI-only attributes
+ * without ever modifying <script>, <style>, <code>, <pre>, comments, URLs, or form values.
+ */
+function bacdu_translate_html_to_en(string $html): string
+{
+    if (!is_en() || $html === '') {
+        return $html;
+    }
+
+    // Do not touch JSON/non-HTML responses if headers indicate non-HTML
+    if (function_exists('headers_list')) {
+        foreach (headers_list() as $h) {
+            if (stripos($h, 'Content-Type:') === 0 && stripos($h, 'text/html') === false) {
+                return $html;
+            }
+        }
+    }
+
+    $pattern = '/(<(?:script|style|code|pre)\b[^>]*>.*?<\/(?:script|style|code|pre)>|<!--.*?-->|<[^>]+>)/is';
+    $parts = preg_split($pattern, $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+    if ($parts === false) {
+        return $html;
+    }
+
+    foreach ($parts as $idx => $part) {
+        if ($part === '') {
+            continue;
+        }
+        // Odd indices are captured tags / protected blocks
+        if ($idx % 2 === 1) {
+            if (preg_match('/^<(?:script|style|code|pre|!--|\/)/i', $part)) {
+                continue;
+            }
+            // Only translate safe UI attributes inside opening HTML tags
+            $parts[$idx] = preg_replace_callback(
+                '/\b(placeholder|title|aria-label|data-palette-label)="([^"]*)"/u',
+                static function (array $m): string {
+                    return $m[1] . '="' . bacdu_translate_text_en($m[2]) . '"';
+                },
+                $part
+            ) ?? $part;
+        } else {
+            // Plain text node between tags
+            $parts[$idx] = bacdu_translate_text_en($part);
+        }
+    }
+
+    return implode('', $parts);
+}
+
+bacdu_init_i18n();
