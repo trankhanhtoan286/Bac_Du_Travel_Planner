@@ -74,6 +74,19 @@ function ai_get_gemini_api_key(): string
 }
 
 /**
+ * Strip accidental markdown symbols (*, #, `) and normalize dashes/whitespace in LLM text output.
+ */
+function ai_clean_reply_text(string $text): string
+{
+    $text = trim((string)preg_replace('/<think>.*?<\/think>/is', '', $text));
+    $text = (string)preg_replace('/[*#`]+/', '', $text);
+    $text = (string)preg_replace('/\s*[—–]\s*/u', ', ', $text);
+    $text = (string)preg_replace('/[ \t]{2,}/', ' ', $text);
+    $text = (string)preg_replace("/\n{3,}/", "\n\n", $text);
+    return trim($text);
+}
+
+/**
  * Shared low-level LLM call supporting Kira AI / OpenAI-compatible & Gemini APIs.
  * $messages is an array of ['role' => 'system'|'user'|'assistant', 'content' => string].
  */
@@ -114,8 +127,7 @@ function ai_call_llm(array $messages, int $maxTokens = 2400, float $temperature 
             return ['mode' => 'smart_php', 'text' => null];
         }
         $decoded = json_decode($raw, true);
-        $text = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
-        $text = trim((string)preg_replace('/<think>.*?<\/think>/is', '', $text));
+        $text = ai_clean_reply_text((string)($decoded['choices'][0]['message']['content'] ?? ''));
         if ($text !== '') {
             return ['mode' => $cfg['provider'], 'text' => $text];
         }
@@ -156,7 +168,7 @@ function ai_call_llm(array $messages, int $maxTokens = 2400, float $temperature 
         return ['mode' => 'smart_php', 'text' => null];
     }
     $decoded = json_decode($raw, true);
-    $text = trim((string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? ''));
+    $text = ai_clean_reply_text((string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? ''));
     if ($text !== '') {
         return ['mode' => 'gemini', 'text' => $text];
     }
@@ -193,6 +205,162 @@ function ai_detect_province_in_text(string $lower): int
         }
     }
     return 0;
+}
+
+/**
+ * Great-circle distance in kilometers between two GPS coordinates (Earth radius = 6371 km).
+ */
+function ai_haversine_km(float $lat1, float $lng1, float $lat2, float $lng2): float
+{
+    $earthRadius = 6371.0;
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLng = deg2rad($lng2 - $lng1);
+    $a = sin($dLat / 2.0) * sin($dLat / 2.0)
+        + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+        * sin($dLng / 2.0) * sin($dLng / 2.0);
+    $c = 2.0 * atan2(sqrt($a), sqrt(max(0.0, 1.0 - $a)));
+    return $earthRadius * $c;
+}
+
+/**
+ * Check whether a location row carries valid non-zero GPS coordinates.
+ */
+function ai_location_has_coords(array $loc): bool
+{
+    if (!isset($loc['latitude'], $loc['longitude'])) {
+        return false;
+    }
+    if (!is_numeric($loc['latitude']) || !is_numeric($loc['longitude'])) {
+        return false;
+    }
+    return ((float)$loc['latitude'] !== 0.0 || (float)$loc['longitude'] !== 0.0);
+}
+
+/**
+ * Compute Haversine distance (km) from a location to a day anchor, or null if coords are missing.
+ */
+function ai_distance_to_anchor(array $loc, ?float $anchorLat, ?float $anchorLng): ?float
+{
+    if ($anchorLat === null || $anchorLng === null || !ai_location_has_coords($loc)) {
+        return null;
+    }
+    return ai_haversine_km($anchorLat, $anchorLng, (float)$loc['latitude'], (float)$loc['longitude']);
+}
+
+/**
+ * Sub-region keyword map for dual-area provinces.
+ */
+function ai_subregion_map(): array
+{
+    return [
+        1 => [
+            'moc_chau' => ['mộc châu', 'moc chau', 'bản áng', 'ban ang', 'dải yếm', 'dai yem', 'bạch long', 'bach long'],
+            'ta_xua'   => ['tà xùa', 'ta xua', 'bắc yên', 'bac yen', 'sống lưng khủng long', 'song lung khung long'],
+        ],
+        3 => [
+            'sa_pa' => ['sa pa', 'sapa', 'fansipan', 'cát cát', 'cat cat', 'mường hoa', 'muong hoa', 'ô quy hồ', 'o quy ho'],
+            'y_ty'  => ['y tý', 'y ty', 'bát xát', 'bat xat'],
+        ],
+        5 => [
+            'ha_long' => ['hạ long', 'ha long', 'bãi cháy', 'bai chay', 'sửng sốt', 'sung sot', 'ti top'],
+            'co_to'   => ['cô tô', 'co to', 'hồng vàn', 'hong van'],
+            'yen_tu'  => ['yên tử', 'yen tu'],
+        ],
+        8 => [
+            'mai_chau' => ['mai châu', 'mai chau', 'bản lác', 'ban lac', 'thung khe'],
+            'pu_luong' => ['pù luông', 'pu luong', 'bản đôn', 'ban don', 'thác hiêu', 'thac hieu', 'kho mường', 'kho muong'],
+        ],
+    ];
+}
+
+/**
+ * Detect explicit sub-region hint inside dual-area provinces (returns '' if none matched).
+ */
+function ai_detect_subregion_in_text(string $lower, int $provinceId): string
+{
+    $map = ai_subregion_map();
+    if (!isset($map[$provinceId])) {
+        return '';
+    }
+    foreach ($map[$provinceId] as $subKey => $kws) {
+        foreach ($kws as $kw) {
+            if (strpos($lower, $kw) !== false) {
+                return $subKey;
+            }
+        }
+    }
+    return '';
+}
+
+/**
+ * Check whether a catalog location's name, address, or short_desc matches the pinned sub-region.
+ */
+function ai_matches_subregion(array $loc, string $subregionHint): bool
+{
+    if ($subregionHint === '') {
+        return false;
+    }
+    $matchTokens = [
+        'moc_chau' => ['mộc châu', 'moc chau', 'mộc sơn', 'vân sơn', 'phiêng luông', 'mường sang', 'bản áng', 'bản vặt'],
+        'ta_xua'   => ['tà xùa', 'ta xua', 'bắc yên', 'bac yen', 'háng đồng', 'chống tra'],
+        'sa_pa'    => ['sa pa', 'sapa', 'fansipan', 'cát cát', 'mường hoa', 'tả van', 'lao chải', 'hoàng liên', 'ô quy hồ'],
+        'y_ty'     => ['y tý', 'y ty', 'bát xát', 'bat xat'],
+        'ha_long'  => ['hạ long', 'ha long', 'bãi cháy', 'tuần châu', 'đảo rều', 'bồ hòn', 'ti top', 'sửng sốt'],
+        'co_to'    => ['cô tô', 'co to', 'đồng tiến', 'hồng vàn', 'hồng hải'],
+        'yen_tu'   => ['yên tử', 'yen tu', 'uông bí', 'uong bi'],
+        'mai_chau' => ['mai châu', 'mai chau', 'bản lác', 'chiềng châu', 'bao la', 'thung khe', 'hòa bình'],
+        'pu_luong' => ['pù luông', 'pu luong', 'bá thước', 'ba thuoc', 'thành lâm', 'thành sơn', 'cổ lũng', 'bản đôn', 'thác hiêu', 'kho mường'],
+    ];
+    if (!isset($matchTokens[$subregionHint])) {
+        return false;
+    }
+    $haystack = mb_strtolower(
+        ($loc['name'] ?? '') . ' ' . ($loc['address'] ?? '') . ' ' . ($loc['short_desc'] ?? ''),
+        'UTF-8'
+    );
+    foreach ($matchTokens[$subregionHint] as $tok) {
+        if (strpos($haystack, $tok) !== false) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Clean display name for destination titles respecting pinned sub-regions and language.
+ */
+function ai_destination_display_name(string $provinceName, string $subregionHint, bool $en): string
+{
+    $subLabels = [
+        'moc_chau' => ['vi' => 'Mộc Châu', 'en' => 'Moc Chau'],
+        'ta_xua'   => ['vi' => 'Tà Xùa', 'en' => 'Ta Xua'],
+        'sa_pa'    => ['vi' => 'Sa Pa', 'en' => 'Sa Pa'],
+        'y_ty'     => ['vi' => 'Y Tý', 'en' => 'Y Ty'],
+        'ha_long'  => ['vi' => 'Hạ Long', 'en' => 'Ha Long'],
+        'co_to'    => ['vi' => 'Cô Tô', 'en' => 'Co To'],
+        'yen_tu'   => ['vi' => 'Yên Tử', 'en' => 'Yen Tu'],
+        'mai_chau' => ['vi' => 'Mai Châu', 'en' => 'Mai Chau'],
+        'pu_luong' => ['vi' => 'Pù Luông', 'en' => 'Pu Luong'],
+    ];
+    if ($subregionHint !== '' && isset($subLabels[$subregionHint])) {
+        return $en ? $subLabels[$subregionHint]['en'] : $subLabels[$subregionHint]['vi'];
+    }
+
+    $vi = get_location_short_badge($provinceName);
+    if (!$en) {
+        return $vi;
+    }
+    $enMap = [
+        'Mộc Châu'            => 'Moc Chau',
+        'Hà Giang'            => 'Ha Giang',
+        'Sa Pa'               => 'Sa Pa',
+        'Ninh Bình'           => 'Ninh Binh',
+        'Hạ Long'             => 'Ha Long',
+        'Cao Bằng'            => 'Cao Bang',
+        'Hà Nội'              => 'Hanoi',
+        'Mai Châu - Pù Luông' => 'Mai Chau & Pu Luong',
+    ];
+    return $enMap[$vi] ?? $vi;
 }
 
 /**
@@ -273,6 +441,7 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
     $style = $basePlan ? (string)$basePlan['style'] : trim((string)($filters['style'] ?? 'balanced'));
     $startDate = $basePlan ? (string)$basePlan['start_date'] : trim((string)($filters['start_date'] ?? ''));
     $excludedIds = $basePlan ? array_values(array_unique(array_map('intval', $prevExcluded))) : [];
+    $subregionHint = $basePlan ? trim((string)($basePlan['subregion_hint'] ?? '')) : trim((string)($filters['subregion_hint'] ?? ''));
 
     // Respect explicit non-empty start_date from UI filter if provided
     if (!empty($filters['start_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$filters['start_date']) && !$basePlan) {
@@ -282,14 +451,23 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
     // 1. Detect province from message (skip if message is trying to remove a stop inside same province)
     $isRemovalMsg = (bool)preg_match('/(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|remove|drop|skip)/u', $lower);
     $detectedProv = ai_detect_province_in_text($lower);
+    $provinceChanged = false;
     if ($detectedProv > 0 && (!$basePlan || !$isRemovalMsg || $detectedProv !== (int)$basePlan['province_id'])) {
         // Only switch province on modify if user isn't just removing a landmark inside current province
         if (!$basePlan || !preg_match('/(?:bỏ|xóa|xoá|không đi|ko đi|remove|drop|skip)\s/u', $lower)) {
             if ($basePlan && $detectedProv !== (int)$basePlan['province_id']) {
                 $excludedIds = [];
+                $subregionHint = '';
+                $provinceChanged = true;
             }
             $provinceId = $detectedProv;
         }
+    }
+
+    // 1b. Detect explicit sub-region hint inside dual-area provinces
+    $detectedSub = ai_detect_subregion_in_text($lower, $provinceId);
+    if ($detectedSub !== '' && (!$basePlan || !$isRemovalMsg || $provinceChanged)) {
+        $subregionHint = $detectedSub;
     }
 
     // 2. Detect relative day changes ("thêm 1 ngày", "bớt 1 ngày", "add 1 day") or absolute days
@@ -440,6 +618,11 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
         $provinceId = $seasonalDefault[$month] ?? ($validIds[0] ?? 1);
     }
 
+    $subMap = ai_subregion_map();
+    if ($subregionHint !== '' && !isset($subMap[$provinceId][$subregionHint])) {
+        $subregionHint = '';
+    }
+
     if ($budget <= 0) {
         $budget = $pax * $days * 1200000;
     }
@@ -447,6 +630,7 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
 
     return [
         'province_id'          => $provinceId,
+        'subregion_hint'       => $subregionHint,
         'days'                 => $days,
         'nights'               => max(0, $days - 1),
         'pax_count'            => $pax,
@@ -502,6 +686,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 {
     $en = ($lang === 'en');
     $provinceId = (int)$req['province_id'];
+    $subregionHint = trim((string)($req['subregion_hint'] ?? ''));
     $days = max(1, min(5, (int)$req['days']));
     $nights = max(0, $days - 1);
     $pax = max(1, (int)$req['pax_count']);
@@ -509,6 +694,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $startDate = $req['start_date'];
     $style = $req['style'] ?? 'balanced';
     $excludedIds = array_map('intval', $req['exclude_location_ids'] ?? []);
+    $maxRadiusKm = 35.0;
 
     $stmtProv = $pdo->prepare('SELECT * FROM provinces WHERE id = ? LIMIT 1');
     $stmtProv->execute([$provinceId]);
@@ -516,6 +702,8 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     if (!$province) {
         throw new RuntimeException('Province not found.');
     }
+
+    $shortPlace = ai_destination_display_name($province['name'], $subregionHint, $en);
 
     $stmtLocs = $pdo->prepare("
         SELECT l.*, c.name AS category_name
@@ -533,7 +721,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $fallbackStays = [];
     foreach ($allLocs as $loc) {
         $lid = (int)$loc['id'];
-        $loc['_score'] = ai_score_location($loc, $style);
+        $subMatch = ($subregionHint !== '' && ai_matches_subregion($loc, $subregionHint));
+        $loc['_subregion_match'] = $subMatch;
+        $loc['_score'] = ai_score_location($loc, $style) + ($subMatch ? 25.0 : 0.0);
         $loc['_group_cost'] = ai_calc_location_cost($loc, $pax, 1);
         $isExcluded = in_array($lid, $excludedIds, true);
 
@@ -554,7 +744,13 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $stays = $fallbackStays;
     }
 
-    $cmpAttr = static function (array $a, array $b) use ($style): int {
+    $cmpAttr = static function (array $a, array $b) use ($style, $subregionHint): int {
+        if ($subregionHint !== '') {
+            $mCmp = ((int)$b['_subregion_match']) <=> ((int)$a['_subregion_match']);
+            if ($mCmp !== 0) {
+                return $mCmp;
+            }
+        }
         if ($style === 'budget') {
             $pCmp = $a['_group_cost'] <=> $b['_group_cost'];
             if ($pCmp !== 0) {
@@ -566,15 +762,34 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     };
     usort($attractions, $cmpAttr);
     usort($foods, $cmpAttr);
-    usort($stays, static fn(array $a, array $b): int => $a['_group_cost'] <=> $b['_group_cost']);
 
     // 1. Reserve transport/contingency
     $isHanoi = ($provinceId === 7);
     $idealTransport = $isHanoi ? ($pax * 120000) : ($pax * 350000);
-    $transportReserve = min($idealTransport, round($totalBudget * 0.18));
+    $transportReserve = min($idealTransport, floor($totalBudget * 0.18));
     $runningTotal = 0.0;
 
-    // 2. Select lodging if $nights > 0
+    // Determine Day 1 anchor coordinates before stay selection (subregion-matched top attraction first)
+    $day1AnchorLat = null;
+    $day1AnchorLng = null;
+    foreach ($attractions as $cand) {
+        if (ai_location_has_coords($cand) && $cand['_group_cost'] <= max(0.0, $totalBudget - $transportReserve)) {
+            $day1AnchorLat = (float)$cand['latitude'];
+            $day1AnchorLng = (float)$cand['longitude'];
+            break;
+        }
+    }
+    if ($day1AnchorLat === null) {
+        foreach ($attractions as $cand) {
+            if (ai_location_has_coords($cand)) {
+                $day1AnchorLat = (float)$cand['latitude'];
+                $day1AnchorLng = (float)$cand['longitude'];
+                break;
+            }
+        }
+    }
+
+    // 2. Select lodging if $nights > 0 (prefer stays within <= 35 km of Day 1 anchor)
     $selectedStay = null;
     $stayCostTotal = 0.0;
     $budgetStatus = 'ok';
@@ -582,48 +797,82 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 
     if ($nights > 0 && !empty($stays)) {
         $maxStayAllowance = ($style === 'relax') ? ($totalBudget * 0.55) : ($totalBudget * 0.48);
-        $fittingStays = [];
+        $annotatedStays = [];
         foreach ($stays as $st) {
             $cTotal = ai_calc_location_cost($st, $pax, $nights);
+            $dist = ai_distance_to_anchor($st, $day1AnchorLat, $day1AnchorLng);
             $st['_stay_total'] = $cTotal;
-            if ($cTotal <= ($totalBudget - $transportReserve)) {
-                $fittingStays[] = $st;
-            }
+            $st['_dist_km'] = $dist;
+            $st['_within_radius'] = ($dist !== null && $dist <= $maxRadiusKm);
+            $annotatedStays[] = $st;
         }
 
+        usort($annotatedStays, static function (array $a, array $b): int {
+            $cCmp = $a['_stay_total'] <=> $b['_stay_total'];
+            if ($cCmp !== 0) {
+                return $cCmp;
+            }
+            $mCmp = ((int)$b['_subregion_match']) <=> ((int)$a['_subregion_match']);
+            if ($mCmp !== 0) {
+                return $mCmp;
+            }
+            $da = $a['_dist_km'] ?? 9999.0;
+            $db = $b['_dist_km'] ?? 9999.0;
+            return $da <=> $db;
+        });
+
+        $fittingStays = array_values(array_filter(
+            $annotatedStays,
+            static fn(array $st): bool => $st['_stay_total'] <= ($totalBudget - $transportReserve)
+        ));
+
         if (!empty($fittingStays)) {
-            $chosen = $fittingStays[0];
-            foreach ($fittingStays as $fs) {
-                if ($style === 'budget') {
-                    $chosen = $fittingStays[0];
-                    break;
+            $nearFitting = array_values(array_filter($fittingStays, static fn(array $st): bool => $st['_within_radius']));
+            $stayPool = !empty($nearFitting) ? $nearFitting : $fittingStays;
+
+            if ($subregionHint !== '') {
+                $subPool = array_values(array_filter($stayPool, static fn(array $st): bool => $st['_subregion_match']));
+                if (!empty($subPool)) {
+                    $stayPool = $subPool;
                 }
-                if ($fs['_stay_total'] <= $maxStayAllowance) {
-                    $chosen = $fs;
+            }
+
+            $chosen = $stayPool[0];
+            if ($style !== 'budget') {
+                foreach ($stayPool as $fs) {
+                    if ($fs['_stay_total'] <= $maxStayAllowance) {
+                        $chosen = $fs;
+                    }
                 }
             }
             $selectedStay = $chosen;
             $stayCostTotal = (float)$chosen['_stay_total'];
             $runningTotal += $stayCostTotal;
         } else {
-            $cheapest = $stays[0];
-            $cheapestTotal = ai_calc_location_cost($cheapest, $pax, $nights);
-            if ($cheapestTotal <= $totalBudget) {
-                $selectedStay = $cheapest;
-                $stayCostTotal = $cheapestTotal;
+            $tightAll = array_values(array_filter($annotatedStays, static fn(array $st): bool => $st['_stay_total'] <= $totalBudget));
+            $tightNear = array_values(array_filter($tightAll, static fn(array $st): bool => $st['_within_radius']));
+            $tightPool = !empty($tightNear) ? $tightNear : $tightAll;
+
+            if (!empty($tightPool)) {
+                $chosen = $tightPool[0];
+                $selectedStay = $chosen;
+                $stayCostTotal = (float)$chosen['_stay_total'];
                 $runningTotal += $stayCostTotal;
                 $transportReserve = max(0.0, min($transportReserve, $totalBudget - $runningTotal));
                 $budgetStatus = 'tight';
             } else {
+                $nearAll = array_values(array_filter($annotatedStays, static fn(array $st): bool => $st['_within_radius']));
+                $cheapest = !empty($nearAll) ? $nearAll[0] : $annotatedStays[0];
+                $cheapestTotal = (float)$cheapest['_stay_total'];
                 $budgetStatus = 'under_minimum';
                 $cheapestFood = !empty($foods) ? $foods[0]['_group_cost'] : ($pax * 100000);
                 $minRecommendedBudget = round($cheapestTotal + ($cheapestFood * $days) + $idealTransport);
-                $cappedStay = round($totalBudget * 0.45);
+                $cappedStay = floor($totalBudget * 0.45);
                 $selectedStay = $cheapest;
                 $selectedStay['_is_budget_capped'] = true;
                 $stayCostTotal = $cappedStay;
                 $runningTotal += $stayCostTotal;
-                $transportReserve = min($transportReserve, round($totalBudget * 0.15));
+                $transportReserve = min($transportReserve, floor($totalBudget * 0.15));
             }
         }
     }
@@ -633,48 +882,162 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     }
     $runningTotal += $transportReserve;
 
-    // 3. Build daily schedule strictly within remaining budget
+    // 3. Build daily schedule strictly within remaining budget and <= 35 km day clusters
     $startTs = strtotime($startDate) ?: time();
     $endDate = date('Y-m-d', strtotime('+' . ($days - 1) . ' days', $startTs));
     $usedAttrIds = [];
-    $usedFoodIdx = 0;
+    $usedFoodCounts = [];
 
-    $pickAttraction = static function (float $remaining) use ($attractions, &$usedAttrIds): ?array {
+    $subregionAttrCount = 0;
+    if ($subregionHint !== '') {
+        foreach ($attractions as $a) {
+            if (!empty($a['_subregion_match'])) {
+                $subregionAttrCount++;
+            }
+        }
+    }
+
+    $sortByStyleAndProximity = static function (array $list, ?float $anchorLat, ?float $anchorLng) use ($style, $subregionHint): array {
+        usort($list, static function (array $a, array $b) use ($anchorLat, $anchorLng, $style, $subregionHint): int {
+            if ($subregionHint !== '') {
+                $mCmp = ((int)$b['_subregion_match']) <=> ((int)$a['_subregion_match']);
+                if ($mCmp !== 0) {
+                    return $mCmp;
+                }
+            }
+            $da = ai_distance_to_anchor($a, $anchorLat, $anchorLng) ?? 9999.0;
+            $db = ai_distance_to_anchor($b, $anchorLat, $anchorLng) ?? 9999.0;
+            if ($style === 'budget') {
+                $pCmp = $a['_group_cost'] <=> $b['_group_cost'];
+                if ($pCmp !== 0) {
+                    return $pCmp;
+                }
+                return $da <=> $db;
+            }
+            $rankA = $a['_score'] - ($da * 0.15);
+            $rankB = $b['_score'] - ($db * 0.15);
+            $rCmp = $rankB <=> $rankA;
+            if ($rCmp !== 0) {
+                return $rCmp;
+            }
+            $dCmp = $da <=> $db;
+            return $dCmp !== 0 ? $dCmp : ($a['_group_cost'] <=> $b['_group_cost']);
+        });
+        return $list;
+    };
+
+    $pickAttraction = static function (
+        float $remaining,
+        ?float $anchorLat,
+        ?float $anchorLng,
+        bool $isSameDayFollowup = false
+    ) use ($attractions, &$usedAttrIds, $maxRadiusKm, $subregionHint, $subregionAttrCount, $sortByStyleAndProximity): ?array {
+        $unusedValid = [];
         foreach ($attractions as $a) {
             $aid = (int)$a['id'];
             if (!in_array($aid, $usedAttrIds, true) && $a['_group_cost'] <= $remaining) {
-                $usedAttrIds[] = $aid;
-                return $a;
+                $unusedValid[] = $a;
             }
         }
-        foreach ($attractions as $a) {
-            $aid = (int)$a['id'];
-            if (!in_array($aid, $usedAttrIds, true) && $a['_group_cost'] <= 0) {
-                $usedAttrIds[] = $aid;
-                return $a;
+
+        if (!empty($unusedValid)) {
+            if ($anchorLat !== null && $anchorLng !== null) {
+                $near = [];
+                $far = [];
+                foreach ($unusedValid as $cand) {
+                    $dist = ai_distance_to_anchor($cand, $anchorLat, $anchorLng);
+                    if ($dist !== null && $dist <= $maxRadiusKm) {
+                        $near[] = $cand;
+                    } else {
+                        $far[] = $cand;
+                    }
+                }
+                if (!empty($near)) {
+                    $near = $sortByStyleAndProximity($near, $anchorLat, $anchorLng);
+                    $chosen = $near[0];
+                    $usedAttrIds[] = (int)$chosen['id'];
+                    return $chosen;
+                }
+                // If user pinned a subregion that has multiple spots, avoid jumping > 35 km on the same afternoon
+                if ($isSameDayFollowup && $subregionHint !== '' && $subregionAttrCount >= 2) {
+                    return null;
+                }
+                if (!empty($far)) {
+                    $far = $sortByStyleAndProximity($far, $anchorLat, $anchorLng);
+                    $chosen = $far[0];
+                    $usedAttrIds[] = (int)$chosen['id'];
+                    return $chosen;
+                }
+            } else {
+                $chosen = $unusedValid[0];
+                $usedAttrIds[] = (int)$chosen['id'];
+                return $chosen;
             }
         }
-        foreach ($attractions as $a) {
-            if ($a['_group_cost'] <= 0) {
-                return $a;
-            }
-        }
+
         return null;
     };
 
-    $pickFood = static function (float $remaining) use ($foods, &$usedFoodIdx): ?array {
+    $pickFood = static function (
+        float $remaining,
+        ?float $anchorLat,
+        ?float $anchorLng
+    ) use ($foods, &$usedFoodCounts, $maxRadiusKm, $subregionHint, $style): ?array {
         if (empty($foods)) {
             return null;
         }
-        $n = count($foods);
-        for ($i = 0; $i < $n; $i++) {
-            $cand = $foods[($usedFoodIdx + $i) % $n];
-            if ($cand['_group_cost'] <= $remaining) {
-                $usedFoodIdx = ($usedFoodIdx + $i + 1) % $n;
-                return $cand;
+        $valid = [];
+        foreach ($foods as $f) {
+            if ($f['_group_cost'] <= $remaining) {
+                $valid[] = $f;
             }
         }
-        return null;
+        if (empty($valid)) {
+            return null;
+        }
+
+        $pool = $valid;
+        if ($anchorLat !== null && $anchorLng !== null) {
+            $near = [];
+            foreach ($valid as $cand) {
+                $dist = ai_distance_to_anchor($cand, $anchorLat, $anchorLng);
+                if ($dist !== null && $dist <= $maxRadiusKm) {
+                    $near[] = $cand;
+                }
+            }
+            if (!empty($near)) {
+                $pool = $near;
+            }
+        }
+
+        usort($pool, static function (array $a, array $b) use ($usedFoodCounts, $anchorLat, $anchorLng, $subregionHint, $style): int {
+            $ua = $usedFoodCounts[(int)$a['id']] ?? 0;
+            $ub = $usedFoodCounts[(int)$b['id']] ?? 0;
+            if ($ua !== $ub) {
+                return $ua <=> $ub;
+            }
+            if ($subregionHint !== '') {
+                $mCmp = ((int)$b['_subregion_match']) <=> ((int)$a['_subregion_match']);
+                if ($mCmp !== 0) {
+                    return $mCmp;
+                }
+            }
+            $da = ai_distance_to_anchor($a, $anchorLat, $anchorLng) ?? 9999.0;
+            $db = ai_distance_to_anchor($b, $anchorLat, $anchorLng) ?? 9999.0;
+            if ($style === 'budget') {
+                $pCmp = $a['_group_cost'] <=> $b['_group_cost'];
+                if ($pCmp !== 0) {
+                    return $pCmp;
+                }
+            }
+            $dCmp = $da <=> $db;
+            return $dCmp !== 0 ? $dCmp : ($b['_score'] <=> $a['_score']);
+        });
+
+        $chosen = $pool[0];
+        $cid = (int)$chosen['id'];
+        $usedFoodCounts[$cid] = ($usedFoodCounts[$cid] ?? 0) + 1;
+        return $chosen;
     };
 
     $planDays = [];
@@ -686,11 +1049,24 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $dayDate = date('Y-m-d', strtotime('+' . ($d - 1) . ' days', $startTs));
         $acts = [];
         $sort = 1;
+        $dayAnchorLat = $day1AnchorLat;
+        $dayAnchorLng = $day1AnchorLng;
 
-        // Morning attraction
+        // Morning attraction (Day 1 picks subregion-pinned top stop; Day 2+ prefers cluster near Day 1 first)
         $rem = max(0.0, $totalBudget - $runningTotal);
-        $morn = $pickAttraction($rem);
+        $morn = ($d === 1)
+            ? $pickAttraction($rem, null, null, false)
+            : $pickAttraction($rem, $day1AnchorLat, $day1AnchorLng, false);
+
         if ($morn) {
+            if (ai_location_has_coords($morn)) {
+                $dayAnchorLat = (float)$morn['latitude'];
+                $dayAnchorLng = (float)$morn['longitude'];
+                if ($d === 1) {
+                    $day1AnchorLat = $dayAnchorLat;
+                    $day1AnchorLng = $dayAnchorLng;
+                }
+            }
             $cost = (float)$morn['_group_cost'];
             $runningTotal += $cost;
             $sumAttractions += $cost;
@@ -710,9 +1086,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             ];
         }
 
-        // Lunch
+        // Lunch (prefer <= 35 km of day anchor)
         $rem = max(0.0, $totalBudget - $runningTotal);
-        $lunch = $pickFood($rem);
+        $lunch = $pickFood($rem, $dayAnchorLat, $dayAnchorLng);
         if ($lunch) {
             $cost = (float)$lunch['_group_cost'];
             $runningTotal += $cost;
@@ -729,17 +1105,17 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 'sort_order'     => $sort++,
             ];
         } elseif ($rem >= $pax * 45000) {
-            $mealEst = min($rem, $pax * 60000);
+            $mealEst = floor(min($rem, $pax * 60000));
             $runningTotal += $mealEst;
             $sumFoods += $mealEst;
             $acts[] = [
                 'location_id'    => null,
-                'title'          => $en ? 'Local Budget Lunch' : 'Bữa trưa đặc sản bình dân địa phương',
+                'title'          => $en ? 'Local Eatery Lunch' : 'Bữa trưa quán ngon địa phương',
                 'activity_type'  => 'food',
                 'start_time'     => '11:30',
                 'end_time'       => '13:00',
                 'estimated_cost' => $mealEst,
-                'description'    => $en ? 'Affordable local eateries calibrated to stay under budget.' : 'Quán địa phương giá hợp lý để đảm bảo tổng chi nằm gọn trong ngân sách trần.',
+                'description'    => $en ? 'Casual neighborhood spot serving regional specialties at a friendly price.' : 'Quán ăn địa phương gần tuyến tham quan, đồ ăn tươi ngon và giá dễ chịu.',
                 'notes'          => '',
                 'sort_order'     => $sort++,
             ];
@@ -750,8 +1126,8 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             $stayTitle = ($en ? 'Check-in: ' : 'Nhận phòng: ') . $selectedStay['name'];
             if (!empty($selectedStay['_is_budget_capped'])) {
                 $stayTitle = $en
-                    ? ('Check-in budget homestay near ' . get_location_short_badge($province['name']))
-                    : ('Nhận phòng homestay tiết kiệm khu vực ' . get_location_short_badge($province['name']));
+                    ? ("Check-in: Cozy homestay in {$shortPlace}")
+                    : ("Nhận phòng: Homestay nhỏ xinh tại {$shortPlace}");
             }
             $acts[] = [
                 'location_id'    => empty($selectedStay['_is_budget_capped']) ? (int)$selectedStay['id'] : null,
@@ -760,15 +1136,15 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 'start_time'     => '14:00',
                 'end_time'       => '14:30',
                 'estimated_cost' => 0.0,
-                'description'    => $en ? 'Lodging cost is linked separately in Accommodations to prevent double-counting.' : 'Chi phí lưu trú đã tách riêng vào mục Lưu trú & Ngân sách để tránh tính trùng.',
+                'description'    => $en ? 'Drop off your bags and rest up before the afternoon route. Lodging is tracked in the Stay section.' : 'Gửi đồ, nghỉ ngơi lấy sức cho chặng chiều. Tiền phòng đã được tính riêng ở mục Lưu trú.',
                 'notes'          => '',
                 'sort_order'     => $sort++,
             ];
         }
 
-        // Afternoon attraction
+        // Afternoon attraction (prefer <= 35 km of day anchor)
         $rem = max(0.0, $totalBudget - $runningTotal);
-        $aft = $pickAttraction($rem);
+        $aft = $pickAttraction($rem, $dayAnchorLat, $dayAnchorLng, true);
         if ($aft) {
             $cost = (float)$aft['_group_cost'];
             $runningTotal += $cost;
@@ -786,10 +1162,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             ];
         }
 
-        // Dinner
+        // Dinner (prefer <= 35 km of day anchor)
         if ($d < $days || $days === 1) {
             $rem = max(0.0, $totalBudget - $runningTotal);
-            $din = $pickFood($rem);
+            $din = $pickFood($rem, $dayAnchorLat, $dayAnchorLng);
             if ($din) {
                 $cost = (float)$din['_group_cost'];
                 $runningTotal += $cost;
@@ -806,17 +1182,17 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                     'sort_order'     => $sort++,
                 ];
             } elseif ($rem >= $pax * 45000) {
-                $dinEst = min($rem, $pax * 75000);
+                $dinEst = floor(min($rem, $pax * 75000));
                 $runningTotal += $dinEst;
                 $sumFoods += $dinEst;
                 $acts[] = [
                     'location_id'    => null,
-                    'title'          => $en ? 'Evening Street Food & Local Stroll' : 'Ăn tối quán địa phương & dạo phố đêm',
+                    'title'          => $en ? 'Local Dinner & Evening Stroll' : 'Ăn tối quán địa phương & dạo tối',
                     'activity_type'  => 'food',
                     'start_time'     => '18:30',
                     'end_time'       => '20:00',
                     'estimated_cost' => $dinEst,
-                    'description'    => $en ? 'Flexible dinner tailored to stay comfortably inside your budget.' : 'Bữa tối linh hoạt giúp tổng chi phí vẫn nằm trong hạn mức ngân sách.',
+                    'description'    => $en ? 'Relaxed dinner with regional dishes, leaving time to wander the neighborhood after dark.' : 'Bữa tối ấm bụng với món đặc sản vùng cao, sau đó thong thả dạo mát buổi tối.',
                     'notes'          => '',
                     'sort_order'     => $sort++,
                 ];
@@ -827,21 +1203,20 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         if ($d === $days && $nights > 0 && $selectedStay) {
             $acts[] = [
                 'location_id'    => null,
-                'title'          => $en ? 'Check-out & Return Trip' : 'Trả phòng & Khởi hành về điểm xuất phát',
+                'title'          => $en ? 'Check-out & Head Home' : 'Trả phòng & Khởi hành về',
                 'activity_type'  => 'checkin_checkout',
                 'start_time'     => '15:30',
                 'end_time'       => '17:00',
                 'estimated_cost' => 0.0,
-                'description'    => $en ? 'Wrap up local souvenirs and head back safely.' : 'Thu dọn hành lý, mua đặc sản làm quà và di chuyển về.',
+                'description'    => $en ? 'Pick up a few local treats for family and head back comfortably.' : 'Thu dọn đồ, ghé mua ít đặc sản làm quà rồi thong thả về lại điểm xuất phát.',
                 'notes'          => '',
                 'sort_order'     => $sort++,
             ];
         }
 
-        $shortDest = get_location_short_badge($province['name']);
         $dayTitle = $en
-            ? "Day {$d} (" . format_date_vn($dayDate) . "): Explore {$shortDest}"
-            : "Ngày {$d} (" . format_date_vn($dayDate) . "): Khám phá {$shortDest}";
+            ? "Day {$d} (" . format_date_vn($dayDate) . "): Explore {$shortPlace}"
+            : "Ngày {$d} (" . format_date_vn($dayDate) . "): Khám phá {$shortPlace}";
 
         $planDays[] = [
             'day_number' => $d,
@@ -852,29 +1227,46 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     }
 
     $estimatedTotal = round($stayCostTotal + $sumAttractions + $sumFoods + $transportReserve);
+    if ($estimatedTotal > $totalBudget) {
+        $excess = $estimatedTotal - $totalBudget;
+        $transportReserve = max(0.0, $transportReserve - $excess);
+        $estimatedTotal = round($stayCostTotal + $sumAttractions + $sumFoods + $transportReserve);
+    }
     $remainingBudget = max(0.0, round($totalBudget - $estimatedTotal));
-    $shortPlace = get_location_short_badge($province['name']);
 
     $styleLabels = $en
         ? ['balanced' => 'Balanced', 'cloud' => 'Cloud & Nature', 'food' => 'Foodie', 'relax' => 'Relax & Stay', 'budget' => 'Budget-Friendly']
         : ['balanced' => 'Cân bằng', 'cloud' => 'Săn mây & Khám phá', 'food' => 'Ẩm thực', 'relax' => 'Nghỉ dưỡng', 'budget' => 'Tiết kiệm'];
 
-    $title = $en
-        ? "{$shortPlace} {$days}D{$nights}N ({$pax} travelers · AI Budget Plan)"
-        : "{$shortPlace} {$days}N{$nights}Đ ({$pax} người · Gợi ý AI theo ngân sách)";
+    $paxLabelEn = $pax === 1 ? '1 traveler' : "{$pax} travelers";
+    if ($nights > 0) {
+        $title = $en
+            ? "{$shortPlace} {$days}D{$nights}N · {$paxLabelEn}"
+            : "{$shortPlace} {$days}N{$nights}Đ · {$pax} người";
+    } else {
+        $title = $en
+            ? "{$shortPlace} 1 Day · {$paxLabelEn}"
+            : "{$shortPlace} 1 ngày · {$pax} người";
+    }
 
     if ($budgetStatus === 'under_minimum') {
         $budgetNote = $en
-            ? "Note: Catalog overnight stays in {$shortPlace} typically start higher for {$pax} travelers ({$nights} nights). We capped lodging to keep your plan within " . format_vnd($totalBudget) . ", or consider ~" . format_vnd($minRecommendedBudget) . " for listed stays."
-            : "Lưu ý: Mức ngân sách " . format_vnd($totalBudget) . " khá sát với giá lưu trú niêm yết tại {$shortPlace} cho {$pax} người ({$nights} đêm). Hệ thống đã tự tối ưu về mức homestay tiết kiệm để không vượt trần; mức thoải mái gợi ý từ " . format_vnd($minRecommendedBudget) . ".";
+            ? "Overnight stays in {$shortPlace} for {$paxLabelEn} ({$nights} nights) usually run a bit higher than " . format_vnd($totalBudget) . ". I switched to a simpler homestay estimate to keep everything under your cap, or bump the budget to around " . format_vnd($minRecommendedBudget) . " for more room choices."
+            : "Mức " . format_vnd($totalBudget) . " hơi sát cho {$pax} người ngủ {$nights} đêm ở {$shortPlace}, nên mình tạm tính phương án homestay nhỏ gọn để không bị đội chi phí. Nếu bạn muốn ở rộng rãi hơn thì dự trù khoảng " . format_vnd($minRecommendedBudget) . " sẽ rất thoải mái.";
     } elseif ($budgetStatus === 'tight') {
         $budgetNote = $en
-            ? "Tight budget mode applied: prioritized free viewpoints and high-value stays so total spending stays within " . format_vnd($totalBudget) . "."
-            : "Đã bật chế độ tối ưu ngân sách chặt: ưu tiên điểm tham quan miễn phí và lưu trú tối ưu để tổng dự kiến không vượt " . format_vnd($totalBudget) . ".";
+            ? "Keeping things lean here with free viewpoints and good-value spots so your group stays inside " . format_vnd($totalBudget) . "."
+            : "Mình ưu tiên các điểm cảnh đẹp miễn phí và quán ăn vừa túi tiền để cả nhóm vẫn đi chơi vui trong mức " . format_vnd($totalBudget) . ".";
     } else {
-        $budgetNote = $en
-            ? "Budget verified: estimated " . format_vnd($estimatedTotal) . " / " . format_vnd($totalBudget) . " (buffer remaining: " . format_vnd($remainingBudget) . ")."
-            : "Ngân sách tối ưu đạt chuẩn: dự kiến " . format_vnd($estimatedTotal) . " / trần " . format_vnd($totalBudget) . " (còn dư dự phòng " . format_vnd($remainingBudget) . ").";
+        if ($remainingBudget >= 100000) {
+            $budgetNote = $en
+                ? "Estimated around " . format_vnd($estimatedTotal) . " out of " . format_vnd($totalBudget) . ", leaving " . format_vnd($remainingBudget) . " as a handy buffer for coffee or snacks."
+                : "Dự kiến khoảng " . format_vnd($estimatedTotal) . " trong tổng " . format_vnd($totalBudget) . ", còn dư " . format_vnd($remainingBudget) . " để cả nhóm thoải mái cà phê hoặc mua quà.";
+        } else {
+            $budgetNote = $en
+                ? "Estimated around " . format_vnd($estimatedTotal) . " out of " . format_vnd($totalBudget) . ", fitting neatly inside your budget."
+                : "Dự kiến khoảng " . format_vnd($estimatedTotal) . " trong tổng " . format_vnd($totalBudget) . ", vừa khít ngân sách dự trù của cả nhóm.";
+        }
     }
 
     $stayPayload = null;
@@ -883,7 +1275,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $stayPayload = [
             'location_id'    => $isCapped ? null : (int)$selectedStay['id'],
             'stay_name'      => $isCapped
-                ? ($en ? "Budget Homestay in {$shortPlace}" : "Homestay tiết kiệm tại {$shortPlace}")
+                ? ($en ? "Cozy Homestay in {$shortPlace}" : "Homestay nhỏ xinh tại {$shortPlace}")
                 : $selectedStay['name'],
             'address'        => $selectedStay['address'] ?: $province['name'],
             'checkin_date'   => $startDate,
@@ -892,7 +1284,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             'estimated_cost' => $stayCostTotal,
             'contact_info'   => $selectedStay['contact_info'] ?? '',
             'notes'          => $isCapped
-                ? ($en ? 'Budget-capped lodging estimate' : 'Mức dự toán lưu trú tối ưu theo ngân sách trần')
+                ? ($en ? 'Budget-friendly homestay estimate' : 'Dự toán homestay gọn nhẹ theo ngân sách')
                 : ($selectedStay['stay_type'] ?? ''),
         ];
     }
@@ -900,6 +1292,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     return [
         'title'             => $title,
         'province_id'       => $provinceId,
+        'subregion_hint'    => $subregionHint,
         'province_name'     => $province['name'],
         'main_destination'  => $shortPlace,
         'start_date'        => $startDate,
@@ -997,10 +1390,16 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
     }
 
     $systemInst = $en
-        ? 'You are Bac Du, a Northern Vietnam travel assistant. Answer concisely (2-3 sentences, plain text, no markdown/asterisks) using the catalog facts below.'
-        : 'Bạn là trợ lý du lịch miền Bắc Bắc Du. Trả lời tự nhiên, ngắn gọn (2-3 câu, văn bản thuần, không dùng markdown hay dấu *) dựa trên dữ liệu dưới đây.';
+        ? 'You are Bac Du, a warm Northern Vietnam local friend helping travelers plan trips. '
+            . 'Answer in natural, friendly American English (2 to 3 concise sentences, plain text only) using the local notes below. '
+            . 'Never mention AI models or providers (Kira, DeepSeek, Gemini), databases, "73 locations", or "Smart Planner". '
+            . 'Never use markdown symbols (*, **, #, backticks), bullet lists, em dashes, or robotic filler like "Great question!" or "I hope this helps!".'
+        : 'Bạn là thổ địa Bắc Du, một người bạn am hiểu du lịch miền Bắc Việt Nam, nói chuyện thân thiện, tự nhiên và xưng "mình - bạn". '
+            . 'Trả lời ngắn gọn 2 đến 3 câu bằng văn bản thuần, dựa trên gợi ý địa phương bên dưới. '
+            . 'Tuyệt đối không nhắc tên mô hình hay nhà cung cấp (Kira, DeepSeek, Gemini), không dùng các từ CSDL, cơ sở dữ liệu, database, 73 địa điểm hay Smart Planner. '
+            . 'Không dùng ký tự markdown (*, **, #, dấu nháy ngược), không gạch đầu dòng, không dùng dấu gạch ngang dài và không mở đầu kiểu máy móc.';
 
-    $contextBlock = "Catalog:\n"
+    $contextBlock = "Local notes:\n"
         . ($monthFact !== '' ? $monthFact . "\n" : '')
         . (!empty($locContextLines) ? implode("\n", array_slice($locContextLines, 0, 5)) : '');
 
@@ -1021,17 +1420,17 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
     } elseif ($monthNum > 0 && isset($monthsCat[$monthNum])) {
         $mc = $monthsCat[$monthNum];
         $reply = $en
-            ? "In {$mc['name']} ({$mc['season']}), Northern Vietnam shines with {$mc['tag']}. Top picks include {$mc['highlight']}. Let me know your group size and budget to build a custom itinerary!"
-            : "Vào {$mc['name']} ({$mc['season']}), miền Bắc nổi bật với {$mc['tag']}. Tâm điểm gợi ý gồm: {$mc['highlight']}. Bạn muốn mình lập lịch trình chi tiết theo ngân sách cho cung nào?";
+            ? "In {$mc['name']} ({$mc['season']}), Northern Vietnam is great for {$mc['tag']}. Worth looking at {$mc['highlight']}. Tell me how many days you have and your rough budget, and I can sketch a route for you."
+            : "Tầm {$mc['name']} ({$mc['season']}), miền Bắc đang vào độ đẹp với {$mc['tag']}. Bạn có thể cân nhắc mấy điểm như {$mc['highlight']}. Cứ nhắn mình số ngày, số người và dự trù kinh phí để mình xếp lịch đi gọn gàng nhé.";
     } elseif (!empty($relatedLocations)) {
         $names = implode(', ', array_map(static fn($x) => $x['name'], array_slice($relatedLocations, 0, 4)));
         $reply = $en
-            ? "Top verified spots in this region include {$names}. Share your duration, travelers, and budget cap and I will map out a complete day-by-day trip!"
-            : "Một số tọa độ thực địa nổi bật tại khu vực này gồm: {$names}. Bạn có thể nhắn số ngày, số người và ngân sách (hoặc bấm bộ lọc phía trên) để mình xếp lịch trình chuẩn chi phí ngay nhé!";
+            ? "Around this area, travelers really enjoy {$names}. Share your days, group size, and budget whenever you are ready and I will map out a nearby route."
+            : "Quanh khu vực này có mấy điểm rất đáng ghé như {$names}. Khi nào bạn chốt được số ngày, số người và ngân sách thì nhắn mình xếp lịch cho nhé.";
     } else {
         $reply = $en
-            ? 'Hi! Ask me anything about Northern Vietnam seasons, destinations, or food — or pick your 4 constraints above (destination, start date, travelers, max budget) for a tailored itinerary.'
-            : 'Chào bạn! Bạn có thể hỏi mình bất cứ điều gì về mùa hoa, thời tiết, món ngon miền Bắc — hoặc chọn nhanh bộ lọc phía trên (điểm đến, ngày đi, số người, ngân sách) để mình xếp lịch trình chi tiết nhé.';
+            ? 'Hi there! Ask me about Northern Vietnam seasons, weather, or local dishes, or set your destination, dates, group size, and budget above and I will put a trip together.'
+            : 'Chào bạn! Bạn cứ hỏi mình về mùa hoa, thời tiết hay món ngon miền Bắc nhé. Nếu muốn lên lịch chi tiết thì nhắn số ngày, số người và ngân sách hoặc chọn nhanh bộ lọc phía trên là được.';
     }
 
     return [
@@ -1056,23 +1455,33 @@ function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'v
     $monthIdx = (int)date('n', strtotime($plan['start_date']));
     $monthsCat = get_months_catalog();
     $seasonLine = isset($monthsCat[$monthIdx])
-        ? "{$monthsCat[$monthIdx]['name']} ({$monthsCat[$monthIdx]['season']} — {$monthsCat[$monthIdx]['tag']})"
+        ? "{$monthsCat[$monthIdx]['name']} ({$monthsCat[$monthIdx]['season']}, {$monthsCat[$monthIdx]['tag']})"
         : '';
 
     $changeLine = !empty($removedNames)
-        ? 'Updated per user request — excluded/swapped: ' . implode(', ', $removedNames) . '.'
+        ? 'Swapped out per user request: ' . implode(', ', $removedNames) . '.'
         : '';
 
     $systemInst = $lang === 'en'
-        ? 'You are Bac Du, a Northern Vietnam travel planner assistant. Reply in natural, concise American English (2-3 sentences max, plain text, no markdown bullets or asterisks).'
-        : 'Bạn là trợ lý du lịch miền Bắc Việt Nam Bắc Du. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn (tối đa 2-3 câu, văn bản thuần, không dùng markdown hay ký tự *).';
+        ? 'You are Bac Du, a warm Northern Vietnam local friend helping a traveler refine their itinerary. '
+            . 'Reply in natural, friendly American English (2 to 3 short sentences, plain text only). '
+            . 'Do not repeat the trip title, dates, or budget numbers because the itinerary card below already shows them. '
+            . 'Instead, share practical local tips on what to pack or wear for the season, the best timing to beat crowds, or a standout local dish, and smoothly confirm any swapped stops if the traveler asked for a change. '
+            . 'Never mention AI models or providers (Kira, DeepSeek, Gemini), databases, "73 locations", or "Smart Planner". '
+            . 'Never use markdown symbols (*, **, #, backticks), bullet lists, or em dashes.'
+        : 'Bạn là thổ địa Bắc Du, một người bạn am hiểu du lịch miền Bắc Việt Nam, nói chuyện gần gũi, tự nhiên và xưng "mình - bạn". '
+            . 'Trả lời 2 đến 3 câu ngắn bằng văn bản thuần. '
+            . 'Không lặp lại máy móc tên chuyến đi, ngày đi hay con số ngân sách vì thẻ lịch trình ngay bên dưới đã hiển thị sẵn. '
+            . 'Thay vào đó, hãy chia sẻ mẹo thực tế như nên mang trang phục gì cho đúng mùa, đi khung giờ nào cho vắng đẹp, món ngon nên thử, hoặc xác nhận nhẹ nhàng điểm vừa được đổi nếu khách yêu cầu chỉnh sửa. '
+            . 'Tuyệt đối không nhắc tên mô hình (Kira, DeepSeek, Gemini), không dùng từ CSDL, cơ sở dữ liệu, database, 73 địa điểm hay Smart Planner. '
+            . 'Không dùng ký tự markdown (*, **, #, dấu nháy ngược), không gạch đầu dòng hay dấu gạch ngang dài.';
 
-    $userPrompt = "User request: " . ($userMessage !== '' ? $userMessage : 'Build a budget trip plan') . "\n"
+    $userPrompt = "Traveler message: " . ($userMessage !== '' ? $userMessage : 'Build a trip plan') . "\n"
         . ($changeLine !== '' ? $changeLine . "\n" : '')
-        . "Verified plan: {$plan['title']}. Dates: {$plan['start_date']} to {$plan['end_date']} ({$seasonLine}). "
-        . "Travelers: {$plan['pax_count']}. Budget cap: {$plan['total_budget']} VND. Estimated total: {$plan['estimated_total']} VND.\n"
-        . "Itinerary: " . implode(' | ', $stops) . "\n"
-        . "Briefly confirm any adjustments made and give practical clothing, timing, transport, or local food advice for this exact plan without inventing fake prices or outside places.";
+        . "Destination: {$plan['main_destination']}. Travel window: {$plan['start_date']} to {$plan['end_date']} ({$seasonLine}). "
+        . "Group: {$plan['pax_count']} people.\n"
+        . "Planned stops: " . implode(' | ', $stops) . "\n"
+        . "Give warm, practical local advice on packing, timing to beat crowds, or local food highlights (and confirm any swap if requested). Do not repeat the trip title or budget numbers, and do not invent outside places or fake prices.";
 
     $messages = [['role' => 'system', 'content' => $systemInst]];
     foreach (array_slice($history, -4) as $h) {
@@ -1092,14 +1501,14 @@ function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang =
 }
 
 /**
- * Persist a server-verified AI plan directly into trips, trip_days, activities, accommodations, expenses & checklists.
+ * Persist a server-verified itinerary directly into trips, trip_days, activities, accommodations, expenses & checklists.
  */
 function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
 {
     $pdo->beginTransaction();
     try {
         $shareToken = bin2hex(random_bytes(16));
-        $desc = 'Kế hoạch được tạo tự động từ Trợ lý Bắc Du AI (' . $plan['style_label'] . '). ' . $plan['budget_note'];
+        $desc = 'Lịch trình gợi ý từ Trợ lý Bắc Du (' . $plan['style_label'] . '). ' . $plan['budget_note'];
 
         $insTrip = $pdo->prepare('
             INSERT INTO trips (
@@ -1180,7 +1589,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
                         $actId,
                         null,
                         $day['trip_date'],
-                        'Tự động liên kết từ Trợ lý AI',
+                        'Liên kết từ Trợ lý Bắc Du',
                     ]);
                 }
             }
@@ -1221,7 +1630,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
                     null,
                     $accId,
                     $acc['checkin_date'],
-                    'Tự động liên kết từ Trợ lý AI',
+                    'Liên kết từ Trợ lý Bắc Du',
                 ]);
             }
         }
@@ -1236,7 +1645,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
                 null,
                 null,
                 $plan['start_date'],
-                'Dự toán di chuyển từ Trợ lý AI',
+                'Dự toán di chuyển từ Trợ lý Bắc Du',
             ]);
         }
 

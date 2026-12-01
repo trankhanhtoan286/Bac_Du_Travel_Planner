@@ -26,6 +26,17 @@ if (!verify_csrf()) {
     exit;
 }
 
+if (!is_logged_in()) {
+    http_response_code(401);
+    echo json_encode([
+        'ok'            => false,
+        'require_login' => true,
+        'login_url'     => 'auth.php?tab=login',
+        'message'       => t('Vui lòng đăng nhập để trò chuyện cùng Trợ lý Bắc Du.', 'Please sign in to chat with the Bac Du Travel Assistant.'),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $rawBody = file_get_contents('php://input');
 $input = [];
 if ($rawBody !== false && trim($rawBody) !== '' && str_starts_with(trim($rawBody), '{')) {
@@ -44,20 +55,10 @@ if ($action === 'reset') {
     echo json_encode([
         'ok'      => true,
         'reset'   => true,
-        'message' => t('Đã làm mới hội thoại.', 'Conversation reset.'),
+        'message' => t('Đã làm mới cuộc trò chuyện rồi nhé.', 'Started a fresh conversation.'),
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
-
-if (!check_rate_limit('ai_chat', 30, 300)) {
-    http_response_code(429);
-    echo json_encode([
-        'ok'      => false,
-        'message' => t('Bạn đang gửi yêu cầu quá nhanh. Vui lòng thử lại sau ít phút.', 'Too many requests. Please wait a moment and try again.'),
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-record_rate_limit_failure('ai_chat', 300);
 
 $message = mb_substr(trim((string)($input['message'] ?? '')), 0, 500, 'UTF-8');
 $forcePlan = ((string)($input['force_plan'] ?? '') === '1');
@@ -123,15 +124,16 @@ try {
         $plan['ai_advice'] = $llm['text'];
         $replyText = $llm['text'];
     } else {
-        $removedNote = '';
         if (!empty($parsed['removed_names'])) {
-            $removedNote = $lang === 'en'
-                ? (' (replaced: ' . implode(', ', $parsed['removed_names']) . ')')
-                : (' (đã thay thế: ' . implode(', ', $parsed['removed_names']) . ')');
+            $swapped = implode(', ', $parsed['removed_names']);
+            $replyText = $lang === 'en'
+                ? "All set, I swapped out {$swapped} and adjusted the route below so your stops stay close together. Take a look and tell me if you want to tweak anything else."
+                : "Mình đã đổi {$swapped} sang điểm khác thuận đường hơn rồi nhé. Bạn xem lại lịch bên dưới, cần chỉnh thêm điểm nào cứ bảo mình.";
+        } else {
+            $replyText = $lang === 'en'
+                ? "Your route around {$plan['main_destination']} is ready below, grouped by nearby stops so you spend less time on the road. Pack comfortable walking shoes and a light jacket for the evening, and try hitting the morning stop early to beat the crowds."
+                : "Mình đã xếp lịch đi {$plan['main_destination']} bên dưới theo cụm điểm gần nhau để cả nhóm đỡ di chuyển nhiều. Bạn nhớ chuẩn bị giày đi bộ êm chân, thêm áo khoác mỏng cho buổi tối và đi sớm điểm buổi sáng một chút sẽ vắng và mát mẻ hơn nhé.";
         }
-        $replyText = $lang === 'en'
-            ? "Here is your {$plan['days']}D{$plan['nights']}N {$plan['main_destination']} plan for {$plan['pax_count']} travelers starting " . format_date_vn($plan['start_date']) . " within " . format_vnd($plan['total_budget']) . "{$removedNote}."
-            : "Mình đã cập nhật lịch trình {$plan['main_destination']} {$plan['days']}N{$plan['nights']}Đ cho {$plan['pax_count']} người khởi hành " . format_date_vn($plan['start_date']) . " trong trần " . format_vnd($plan['total_budget']) . "{$removedNote}.";
         $plan['ai_advice'] = $replyText;
     }
 
@@ -169,6 +171,6 @@ try {
     http_response_code(500);
     echo json_encode([
         'ok'      => false,
-        'message' => t('Không thể xử lý yêu cầu AI lúc này. Vui lòng thử lại.', 'Unable to process your AI request right now. Please try again.'),
+        'message' => t('Kết nối đang hơi trục trặc một chút, bạn thử gửi lại giúp mình nhé.', 'Something hiccuped on our end. Please try sending that again.'),
     ], JSON_UNESCAPED_UNICODE);
 }
