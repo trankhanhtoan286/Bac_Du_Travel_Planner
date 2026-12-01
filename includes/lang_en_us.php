@@ -145,7 +145,7 @@ return [
     'Mở bộ lọc chi tiết' => 'Open full filter',
     'La bàn mùa vụ' => 'Seasonal Compass',
     'Tất cả' => 'All',
-    'Vì sao hợp' => 'Why this season',
+    'Vì sao hợp' => 'Why visit in',
     'Xem chi tiết' => 'View Details',
     'mùa đẹp nhất' => 'peak season',
     'ĐÃ THẨM ĐỊNH' => 'VERIFIED',

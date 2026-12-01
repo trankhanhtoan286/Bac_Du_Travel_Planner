@@ -100,6 +100,10 @@ function bacdu_translate_text_en(string $text): string
     static $dict = null;
     if ($dict === null) {
         $loaded = require __DIR__ . '/lang_en_us.php';
+        $contentFile = __DIR__ . '/lang_en_us_content.php';
+        if (is_file($contentFile)) {
+            $loaded = array_merge($loaded, require $contentFile);
+        }
         // Sort longest keys first for clear precedence (strtr already prefers longer keys)
         uksort($loaded, static function (string $a, string $b): int {
             return strlen($b) <=> strlen($a);
@@ -107,7 +111,7 @@ function bacdu_translate_text_en(string $text): string
         $dict = $loaded;
     }
 
-    $out = strtr($text, $dict);
+    $out = strtr(str_replace('&#039;', "'", $text), $dict);
 
     // Dynamic numeric/date/count patterns (American English conventions)
     static $monthNames = [
