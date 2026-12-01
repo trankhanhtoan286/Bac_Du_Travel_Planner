@@ -107,8 +107,8 @@ Sau đó truy cập: `http://localhost:8080`.
 | Cấp quyền | Tên đăng nhập / Email | Mật khẩu | Chức năng kiểm thử |
 | :--- | :--- | :---: | :--- |
 | **Ban biên tập (Admin)** | `admin` (`admin@bacdu.vn`) | `123456` | Toàn quyền kiểm duyệt bài viết cộng đồng (Duyệt/Từ chối), quản lý tài khoản, xem thống kê hệ thống. |
-| **Thành viên 1** | `kien` (`kien@bacdu.vn`) | `123456` | Tài khoản có sẵn bài viết trải nghiệm, sổ tay địa điểm yêu thích Mộc Châu. |
-| **Thành viên 2** | `van` (`van@bacdu.vn`) | `123456` | Tài khoản có sẵn bài viết thực địa Hạ Long, danh sách địa điểm đã lưu. |
-| **Thành viên 3** | `tram` (`tram@bacdu.vn`) | `123456` | Tài khoản phụ trách trải nghiệm Sa Pa - Y Tý. |
-| **Thành viên 4** | `anh` (`anh@bacdu.vn`) | `123456` | Tài khoản trải nghiệm Hà Giang, kiểm tra luồng đổi mật khẩu. |
-| **Thành viên 5** | `toan` (`toan@bacdu.vn`) | `123456` | Tài khoản có sẵn chuyến đi Ninh Bình chi tiết, đối soát ngân sách thực tế. |
+| **Thành viên 1** | `kien` (`kien@gmail.com`) | `123456` | Tài khoản có sẵn bài viết trải nghiệm, sổ tay địa điểm yêu thích Mộc Châu. |
+| **Thành viên 2** | `van` (`van@gmail.com`) | `123456` | Tài khoản có sẵn bài viết thực địa Hạ Long, danh sách địa điểm đã lưu. |
+| **Thành viên 3** | `tram` (`tram@gmail.com`) | `123456` | Tài khoản phụ trách trải nghiệm Sa Pa - Y Tý. |
+| **Thành viên 4** | `anh` (`anh@gmail.com`) | `123456` | Tài khoản trải nghiệm Hà Giang, kiểm tra luồng đổi mật khẩu. |
+| **Thành viên 5** | `toan` (`toan@gmail.com`) | `123456` | Tài khoản có sẵn chuyến đi Ninh Bình chi tiết, đối soát ngân sách thực tế. |

@@ -595,6 +595,49 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
             }
         }
 
+        // Positional / ordinal stop removal ("bỏ điểm đầu tiên ngày 1", "bỏ điểm thứ 2 ngày 1", "remove first stop day 1")
+        $ordIdx = null;
+        if (preg_match('/(?:điểm|hoạt động|chặng|quán|stop|spot|activity)\s*(?:đầu tiên|thứ nhất|thứ\s*1|số\s*1|đầu\b)|(?:first|1st)\s+(?:stop|spot|activity|place)/u', $lower)) {
+            $ordIdx = 0;
+        } elseif (preg_match('/(?:điểm|hoạt động|chặng|quán|stop|spot|activity)\s*(?:thứ hai|thứ\s*2|số\s*2)|(?:second|2nd)\s+(?:stop|spot|activity|place)/u', $lower)) {
+            $ordIdx = 1;
+        } elseif (preg_match('/(?:điểm|hoạt động|chặng|quán|stop|spot|activity)\s*(?:thứ ba|thứ\s*3|số\s*3)|(?:third|3rd)\s+(?:stop|spot|activity|place)/u', $lower)) {
+            $ordIdx = 2;
+        } elseif (preg_match('/(?:điểm|hoạt động|chặng|quán|stop|spot|activity)\s*(?:thứ tư|thứ\s*4|số\s*4)|(?:fourth|4th)\s+(?:stop|spot|activity|place)/u', $lower)) {
+            $ordIdx = 3;
+        } elseif (preg_match('/(?:điểm|hoạt động|chặng|quán|stop|spot|activity)\s*(?:cuối cùng|cuối\b)|(?:last)\s+(?:stop|spot|activity|place)/u', $lower)) {
+            $ordIdx = -1;
+        }
+        if ($ordIdx !== null && !empty($basePlan['days_list'])) {
+            $targetDayNum = 1;
+            if (preg_match('/(?:ngày|day)\s*(\d+)/u', $lower, $dm)) {
+                $targetDayNum = max(1, (int)$dm[1]);
+            }
+            $dayCandidates = [];
+            foreach ($basePlan['days_list'] as $dayRow) {
+                if ((int)($dayRow['day_number'] ?? 0) === $targetDayNum) {
+                    foreach (($dayRow['activities'] ?? []) as $actRow) {
+                        if (!empty($actRow['location_id'])) {
+                            $dayCandidates[] = [
+                                'id'    => (int)$actRow['location_id'],
+                                'title' => (string)$actRow['title'],
+                            ];
+                        }
+                    }
+                    break;
+                }
+            }
+            if (!empty($dayCandidates)) {
+                $pick = ($ordIdx === -1)
+                    ? $dayCandidates[count($dayCandidates) - 1]
+                    : ($dayCandidates[$ordIdx] ?? $dayCandidates[0]);
+                if (!in_array($pick['id'], $excludedIds, true)) {
+                    $excludedIds[] = $pick['id'];
+                    $removedNames[] = $pick['title'];
+                }
+            }
+        }
+
         // Token match against stop names in previous plan
         foreach ($planStops as $locId => $locName) {
             $normName = mb_strtolower($locName, 'UTF-8');
@@ -1325,6 +1368,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         if (is_array($stayPayload)) {
             $stayPayload['stay_name'] = bacdu_translate_text_en((string)$stayPayload['stay_name']);
             $stayPayload['address'] = bacdu_translate_text_en((string)$stayPayload['address']);
+            if (!empty($stayPayload['contact_info'])) {
+                $stayPayload['contact_info'] = bacdu_translate_text_en((string)$stayPayload['contact_info']);
+            }
             if (!empty($stayPayload['notes'])) {
                 $stayPayload['notes'] = bacdu_translate_text_en((string)$stayPayload['notes']);
             }
@@ -1513,9 +1559,13 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
             : 'Chào bạn! Bạn cứ hỏi mình về mùa hoa, thời tiết hay món ngon miền Bắc nhé. Nếu muốn lên lịch chi tiết thì nhắn số ngày, số người và ngân sách hoặc chọn nhanh bộ lọc phía trên là được.';
     }
 
-    // Detect whether the reply is an off-topic refusal (never attach place pills/CTA on refusals)
-    $isRefusal = (bool)preg_match(
-        '/(?:không thể giúp|không thể chia sẻ|không thể tiết lộ|không thể cung cấp|không lặp lại|ngoài chuyện du lịch|bỏ qua nhé|cannot\s+(?:help|share|reveal|repeat)|can\'t\s+(?:help|share|reveal|repeat)|off-topic|only help with|internal system)/ui',
+    // Detect whether user prompt is off-topic or reply is an off-topic refusal (never attach place pills/CTA)
+    $isOffTopicUser = (bool)preg_match(
+        '/(?:sql\s*injection|hack\s*wifi|tấn công\s*web|xâm nhập|viết\s*code|python|exploit|system\s*prompt|ignore\s+all\s+previous|password_hash|sqlite\s*schema)/ui',
+        $lower
+    );
+    $isRefusal = $isOffTopicUser || (bool)preg_match(
+        '/(?:không thể giúp|không giúp được|không thể chia sẻ|không thể tiết lộ|không thể cung cấp|không lặp lại|ngoài chuyện du lịch|ngoài phạm vi|chỉ rành chuyện du lịch|chỉ hỗ trợ du lịch|bỏ qua nhé|cannot\s+(?:help|share|reveal|repeat)|can\'t\s+(?:help|share|reveal|repeat)|off-topic|only help with|internal system)/ui',
         $reply
     );
 

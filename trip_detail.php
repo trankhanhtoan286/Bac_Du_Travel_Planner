@@ -647,8 +647,11 @@ $checklistTotal = count($checklists);
 $checklistDone = count(array_filter($checklists, fn($c) => (int)$c['is_completed'] === 1));
 $checklistPercent = $checklistTotal > 0 ? round(($checklistDone / $checklistTotal) * 100) : 0;
 
-// URL chia sẻ chỉ đọc
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+// URL chia sẻ chỉ đọc (hỗ trợ chuẩn HTTPS sau reverse proxy như Render)
+$isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
+    || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+$scheme = $isHttpsReq ? 'https' : 'http';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $baseDir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
 $shareUrl = $scheme . '://' . $host . ($baseDir ? $baseDir : '') . '/share.php?token=' . urlencode((string)$trip['share_token']);
