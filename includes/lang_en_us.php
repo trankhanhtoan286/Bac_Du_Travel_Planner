@@ -1049,6 +1049,10 @@ return [
     'Tắt liên kết chia sẻ (Chuyển về Riêng tư)' => 'Disable Share Link (Switch to Private)',
     'Lịch trình mẫu' => 'Sample Itineraries',
     'người / phòng/đêm' => 'person / room/night',
+    'Tham quan' => 'Attractions',
+    'THAM QUAN' => 'ATTRACTIONS',
+    'Xem ngay' => 'Explore',
+    'MK: ' => 'PW: ',
 
     // === Province & Sub-region Names (clean ASCII English for EN mode) ===
     'Hà Giang' => 'Ha Giang',

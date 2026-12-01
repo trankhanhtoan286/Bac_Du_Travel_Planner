@@ -98,7 +98,7 @@ function bacdu_t_db(string $text): string
  */
 function bacdu_translate_text_en(string $text): string
 {
-    if ($text === '' || !preg_match('/[À-ỹà-ỹđĐ]|(?:\d+\s*N\s*\d+\s*Đ)|\bT\d{1,2}\b/u', $text)) {
+    if ($text === '' || !preg_match('/[À-ỹà-ỹđĐ]|(?:\d+\s*N\s*\d+\s*Đ)|\bT\d{1,2}\b|\b(?:Tham quan|THAM QUAN|Xem ngay|MK:\s*\d+|\d+\s+Sao)\b|^\s*Xem\s*$/u', $text)) {
         return $text;
     }
 
@@ -204,6 +204,7 @@ function bacdu_translate_text_en(string $text): string
     $out = preg_replace('/\/\s*người\b/u', '/person', $out) ?? $out;
     $out = preg_replace('/\/\s*đêm\b/u', '/night', $out) ?? $out;
     $out = preg_replace('/\/\s*phòng\b/u', '/room', $out) ?? $out;
+    $out = preg_replace('/^(\s*)Xem(\s*)$/u', '$1View$2', $out) ?? $out;
 
     return $out;
 }
