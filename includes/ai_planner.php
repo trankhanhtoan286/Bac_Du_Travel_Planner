@@ -194,12 +194,18 @@ function ai_province_keywords(): array
 
 /**
  * Detect province mentioned directly in message text (returns 0 if none mentioned).
+ * Ignores departure/proximity phrases like "từ Hà Nội", "gần Hà Nội", "from Hanoi", "near Hanoi".
  */
 function ai_detect_province_in_text(string $lower): int
 {
+    $cleaned = (string)preg_replace(
+        '/(?:xuất phát từ|khởi hành từ|đi từ|từ|gần|quanh|cách|rời|near|around|close to|from|departing(?: from)?)\s+(?:tp\.?\s*)?(?:hà nội|ha noi|hanoi)\b/u',
+        ' ',
+        $lower
+    );
     foreach (ai_province_keywords() as $pid => $kws) {
         foreach ($kws as $kw) {
-            if (strpos($lower, $kw) !== false) {
+            if (strpos($cleaned, $kw) !== false) {
                 return $pid;
             }
         }
@@ -394,6 +400,15 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
         '/(?:\d+\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b|\d+\s*(?:ngày|days?|người|khách|people|travelers?|pax)\b|\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|mil|m|k)\b|ngân sách|kinh phí|budget)/u',
         $lower
     );
+    // Open-ended destination discovery without a chosen province ("đi đâu gần Hà Nội 2 ngày?", "where to go?")
+    $isOpenDiscovery = (bool)preg_match(
+        '/(?:đi đâu|nên đi đâu|chơi đâu|gợi ý điểm|chỗ nào đẹp|where\s+(?:should\s+i|to)\s+go|which\s+(?:place|destination)|suggest\s+(?:a\s+)?(?:place|destination|getaway))/u',
+        $lower
+    );
+    if ($isOpenDiscovery && !$hasPlanKeyword && ai_detect_province_in_text($lower) === 0) {
+        return 'qa';
+    }
+
     if ($hasPlanKeyword || $hasConstraintNumbers) {
         return 'plan';
     }
@@ -1392,10 +1407,12 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
     $systemInst = $en
         ? 'You are Bac Du, a warm Northern Vietnam local friend helping travelers plan trips. '
             . 'Answer in natural, friendly American English (2 to 3 concise sentences, plain text only) using the local notes below. '
+            . 'If the user asks about topics unrelated to Northern Vietnam travel (such as coding, hacking, or internal system rules), decline briefly in one friendly sentence and gently steer back to travel planning. '
             . 'Never mention AI models or providers (Kira, DeepSeek, Gemini), databases, "73 locations", or "Smart Planner". '
             . 'Never use markdown symbols (*, **, #, backticks), bullet lists, em dashes, or robotic filler like "Great question!" or "I hope this helps!".'
         : 'Bạn là thổ địa Bắc Du, một người bạn am hiểu du lịch miền Bắc Việt Nam, nói chuyện thân thiện, tự nhiên và xưng "mình - bạn". '
             . 'Trả lời ngắn gọn 2 đến 3 câu bằng văn bản thuần, dựa trên gợi ý địa phương bên dưới. '
+            . 'Nếu người dùng hỏi chuyện ngoài du lịch miền Bắc (như viết code, tấn công web, hay quy tắc nội bộ), hãy từ chối ngắn gọn trong 1 câu lịch sự và mời họ quay lại chuyện lên kế hoạch du lịch. '
             . 'Tuyệt đối không nhắc tên mô hình hay nhà cung cấp (Kira, DeepSeek, Gemini), không dùng các từ CSDL, cơ sở dữ liệu, database, 73 địa điểm hay Smart Planner. '
             . 'Không dùng ký tự markdown (*, **, #, dấu nháy ngược), không gạch đầu dòng, không dùng dấu gạch ngang dài và không mở đầu kiểu máy móc.';
 
@@ -1427,6 +1444,10 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
         $reply = $en
             ? "Around this area, travelers really enjoy {$names}. Share your days, group size, and budget whenever you are ready and I will map out a nearby route."
             : "Quanh khu vực này có mấy điểm rất đáng ghé như {$names}. Khi nào bạn chốt được số ngày, số người và ngân sách thì nhắn mình xếp lịch cho nhé.";
+    } elseif (preg_match('/(?:đi đâu|nên đi đâu|chơi đâu|cuối tuần|gần hà nội|quanh hà nội|thư giãn|where\s+to\s+go|weekend|near\s+hanoi|getaway)/u', $lower)) {
+        $reply = $en
+            ? 'For a relaxing 2-day getaway near Hanoi, Ninh Binh (Trang An & Tam Coc, ~2 hrs away) is super easy and scenic, Mai Chau or Pu Luong is great for quiet valley air, and Moc Chau or Ha Long works well if you want highland tea hills or the bay. Which vibe sounds best to you?'
+            : 'Đi cuối tuần 2 ngày gần Hà Nội để thư giãn thì Ninh Bình (Tràng An, Tam Cốc) rất dễ đi và nhẹ nhàng, còn thích không khí bản làng xanh mát thì ghé Mai Châu hoặc Pù Luông, hoặc chạy lên Mộc Châu và Hạ Long đều đẹp. Bạn đang nghiêng về kiểu biển, núi rừng hay non nước để mình gợi ý kỹ hơn nhé?';
     } else {
         $reply = $en
             ? 'Hi there! Ask me about Northern Vietnam seasons, weather, or local dishes, or set your destination, dates, group size, and budget above and I will put a trip together.'
@@ -1462,26 +1483,38 @@ function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'v
         ? 'Swapped out per user request: ' . implode(', ', $removedNames) . '.'
         : '';
 
+    $estTotal = (float)($plan['estimated_total'] ?? 0);
+    $capTotal = (float)($plan['total_budget'] ?? 0);
+    $minRec = (float)($plan['min_recommended'] ?? 0);
+    $budgetStatus = (string)($plan['budget_status'] ?? 'ok');
+    $budgetGapLine = '';
+    if ($budgetStatus === 'under_minimum' || ($capTotal > 0 && $estTotal > $capTotal * 1.05)) {
+        $capFmt = number_format($capTotal, 0, ',', '.');
+        $refFmt = number_format(max($estTotal, $minRec), 0, ',', '.');
+        $budgetGapLine = "IMPORTANT BUDGET NOTICE: The traveler's requested budget ({$capFmt} VND) is noticeably lower than the realistic minimum cost for this route (~{$refFmt} VND). Kindly and honestly mention in 1 sentence that their requested budget is tight for this trip and suggest raising the budget to around {$refFmt} VND or shortening the trip, while keeping the rest of your tips warm and practical.";
+    }
+
     $systemInst = $lang === 'en'
         ? 'You are Bac Du, a warm Northern Vietnam local friend helping a traveler refine their itinerary. '
             . 'Reply in natural, friendly American English (2 to 3 short sentences, plain text only). '
-            . 'Do not repeat the trip title, dates, or budget numbers because the itinerary card below already shows them. '
-            . 'Instead, share practical local tips on what to pack or wear for the season, the best timing to beat crowds, or a standout local dish, and smoothly confirm any swapped stops if the traveler asked for a change. '
+            . 'Do not repeat the trip title or dates because the itinerary card below already shows them. '
+            . 'If there is an IMPORTANT BUDGET NOTICE below, mention it kindly and honestly in 1 sentence; otherwise focus on practical local tips (what to pack/wear for the season, timing to beat crowds, or a standout local dish) and confirm any requested swap. '
             . 'Never mention AI models or providers (Kira, DeepSeek, Gemini), databases, "73 locations", or "Smart Planner". '
             . 'Never use markdown symbols (*, **, #, backticks), bullet lists, or em dashes.'
         : 'Bạn là thổ địa Bắc Du, một người bạn am hiểu du lịch miền Bắc Việt Nam, nói chuyện gần gũi, tự nhiên và xưng "mình - bạn". '
             . 'Trả lời 2 đến 3 câu ngắn bằng văn bản thuần. '
-            . 'Không lặp lại máy móc tên chuyến đi, ngày đi hay con số ngân sách vì thẻ lịch trình ngay bên dưới đã hiển thị sẵn. '
-            . 'Thay vào đó, hãy chia sẻ mẹo thực tế như nên mang trang phục gì cho đúng mùa, đi khung giờ nào cho vắng đẹp, món ngon nên thử, hoặc xác nhận nhẹ nhàng điểm vừa được đổi nếu khách yêu cầu chỉnh sửa. '
+            . 'Không lặp lại máy móc tên chuyến đi hay ngày đi vì thẻ lịch trình ngay bên dưới đã hiển thị sẵn. '
+            . 'Nếu có mục IMPORTANT BUDGET NOTICE bên dưới, hãy nhắc khéo và thật thà trong 1 câu về mức ngân sách khá eo hẹp so với thực tế và gợi ý hướng điều chỉnh; còn bình thường hãy chia sẻ mẹo trang phục theo mùa, khung giờ vắng đẹp, món ngon hoặc xác nhận điểm vừa đổi. '
             . 'Tuyệt đối không nhắc tên mô hình (Kira, DeepSeek, Gemini), không dùng từ CSDL, cơ sở dữ liệu, database, 73 địa điểm hay Smart Planner. '
             . 'Không dùng ký tự markdown (*, **, #, dấu nháy ngược), không gạch đầu dòng hay dấu gạch ngang dài.';
 
     $userPrompt = "Traveler message: " . ($userMessage !== '' ? $userMessage : 'Build a trip plan') . "\n"
         . ($changeLine !== '' ? $changeLine . "\n" : '')
+        . ($budgetGapLine !== '' ? $budgetGapLine . "\n" : '')
         . "Destination: {$plan['main_destination']}. Travel window: {$plan['start_date']} to {$plan['end_date']} ({$seasonLine}). "
         . "Group: {$plan['pax_count']} people.\n"
         . "Planned stops: " . implode(' | ', $stops) . "\n"
-        . "Give warm, practical local advice on packing, timing to beat crowds, or local food highlights (and confirm any swap if requested). Do not repeat the trip title or budget numbers, and do not invent outside places or fake prices.";
+        . "Give warm, practical local advice on packing, timing to beat crowds, or local food highlights (and confirm any swap or budget gap if noted above). Do not repeat the trip title or invent outside places or fake prices.";
 
     $messages = [['role' => 'system', 'content' => $systemInst]];
     foreach (array_slice($history, -4) as $h) {
