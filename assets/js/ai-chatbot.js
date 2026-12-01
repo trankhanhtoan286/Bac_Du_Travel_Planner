@@ -177,10 +177,7 @@
   fab.id = 'bdAiFab';
   fab.setAttribute('aria-expanded', 'false');
   fab.setAttribute('aria-controls', 'bdAiPanel');
-  const lockIconHtml = !cfg.isLoggedIn
-    ? '<i class="bi bi-lock-fill bd-ai-fab-lock" aria-hidden="true"></i>'
-    : '';
-  fab.innerHTML = `<span class="bd-ai-fab-dot" aria-hidden="true"></span><i class="bi bi-stars" aria-hidden="true"></i><span>${esc(L.fabLabel)}</span>${lockIconHtml}`;
+  fab.innerHTML = `<span class="bd-ai-fab-dot" aria-hidden="true"></span><i class="bi bi-stars" aria-hidden="true"></i><span>${esc(L.fabLabel)}</span>`;
   document.body.appendChild(fab);
 
   const provOptionsHtml = (cfg.provinces || []).map((p) => (

@@ -46,7 +46,7 @@ if ($currentUser) {
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=15">
   <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=15">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=3">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=4">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];
@@ -101,11 +101,11 @@ if ($currentUser) {
           <?php if (!$currentUser && $currentPage === 'auth.php'): ?>
             <a class="nav-link text-nowrap" href="#login_identifier"
                onclick="event.preventDefault(); const el=document.getElementById('login_identifier')||document.querySelector('.auth-form-pane input'); if(el){el.focus();} if(window.showBacDuToast){window.showBacDuToast('warning', <?= json_attr(t('Vui lòng đăng nhập bên dưới để mở không gian <strong>Chuyến đi của tôi</strong>.', 'Please sign in below to open <strong>My Trips</strong>.')) ?>);}">
-              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi<i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập" aria-hidden="true"></i>
+              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi
             </a>
           <?php else: ?>
             <a class="nav-link text-nowrap <?= in_array($currentPage, ['trips.php', 'trip_detail.php'], true) ? 'active' : '' ?>" href="trips.php">
-              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi<?php if (!$currentUser): ?><i class="bi bi-lock-fill ms-1 opacity-50" style="font-size: 0.65rem;" title="Yêu cầu đăng nhập" aria-hidden="true"></i><?php endif; ?>
+              <i class="bi bi-luggage me-1" aria-hidden="true"></i>Chuyến đi của tôi
             </a>
           <?php endif; ?>
         </li>

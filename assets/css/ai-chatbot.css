@@ -44,13 +44,6 @@
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
 }
 
-.bd-ai-fab-lock {
-  font-size: 0.72rem;
-  color: #fbbf24;
-  opacity: 0.88;
-  margin-left: 0.08rem;
-}
-
 .bd-ai-panel {
   position: fixed;
   right: 22px;
