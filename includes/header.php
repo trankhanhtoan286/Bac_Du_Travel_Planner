@@ -30,7 +30,7 @@ if ($currentUser) {
 <html lang="<?= html_lang_attr() ?>">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0b1914">
   <title><?= e($pageTitle) ?></title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1914'/%3E%3Cpath d='M12 46L26 22l10 15 6-9 10 18H12z' fill='%23f59e0b'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%23fef3c7'/%3E%3C/svg%3E">
@@ -49,7 +49,7 @@ if ($currentUser) {
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=16">
   <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=16">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=8">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=9">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];

@@ -352,7 +352,7 @@
     <div class="bd-ai-messages" id="bdAiMessages" aria-live="polite"></div>
 
     <form class="bd-ai-composer" id="bdAiForm">
-      <input type="text" id="bdAiInput" name="message" maxlength="500" autocomplete="off" placeholder="${esc(L.placeholder)}" aria-label="${esc(L.placeholder)}">
+      <input type="text" id="bdAiInput" name="message" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="${esc(L.placeholder)}" aria-label="${esc(L.placeholder)}">
       <button type="submit" class="bd-ai-send-btn" aria-label="${esc(L.sendLabel)}">
         <i class="bi bi-send-fill" aria-hidden="true"></i>
       </button>
@@ -894,33 +894,161 @@
     elToggleFilter.setAttribute('aria-label', lbl);
   }
 
-  function syncMobileViewportHeight() {
-    if (!panel.classList.contains('is-open')) return;
-    if (window.innerWidth <= 575.98 && window.visualViewport) {
-      panel.style.height = `${Math.round(window.visualViewport.height)}px`;
-    } else {
-      panel.style.height = '';
+  let bodyLocked = false;
+  let lockedScrollY = 0;
+  let vpSyncRaf = 0;
+  let vpFallbackTimers = [];
+  let baselineVpHeight = 0;
+  let lastVpWidth = 0;
+  let lastSyncedVpHeight = 0;
+  let wasKeyboardOpen = false;
+
+  const isPhoneViewport = () => window.innerWidth <= 575.98;
+  const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches;
+
+  function clearVpFallbackTimers() {
+    while (vpFallbackTimers.length) {
+      clearTimeout(vpFallbackTimers.pop());
     }
   }
 
-  function openPanel(opts = {}) {
-    panel.classList.add('is-open');
+  function lockBodyScroll() {
+    if (bodyLocked) return;
+    lockedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    bodyLocked = true;
+    document.documentElement.classList.add('bd-ai-open');
     document.body.classList.add('bd-ai-open');
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+  }
+
+  function unlockBodyScroll() {
+    document.documentElement.classList.remove('bd-ai-open');
+    document.body.classList.remove('bd-ai-open');
+    if (!bodyLocked) return;
+    const restoreY = lockedScrollY;
+    bodyLocked = false;
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.width = '';
+    const prevScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, restoreY);
+    document.documentElement.style.scrollBehavior = prevScrollBehavior;
+  }
+
+  function clearPanelMobileStyles() {
+    panel.style.height = '';
+    panel.style.top = '';
+    panel.style.bottom = '';
+    panel.classList.remove('is-kb-open');
+    wasKeyboardOpen = false;
+    lastSyncedVpHeight = 0;
+  }
+
+  function syncMobileViewport() {
+    vpSyncRaf = 0;
+    if (!panel.classList.contains('is-open')) return;
+
+    if (!isPhoneViewport()) {
+      unlockBodyScroll();
+      clearPanelMobileStyles();
+      panel.setAttribute('aria-modal', 'false');
+      return;
+    }
+
+    lockBodyScroll();
+    panel.setAttribute('aria-modal', 'true');
+
+    const vv = window.visualViewport;
+    const vpWidth = Math.round(vv ? vv.width : window.innerWidth);
+    const vpHeight = Math.round(vv ? vv.height : window.innerHeight);
+    const vpOffsetTop = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+
+    if (!baselineVpHeight || Math.abs(vpWidth - lastVpWidth) > 40) {
+      baselineVpHeight = Math.max(window.innerHeight, vpHeight);
+    } else {
+      baselineVpHeight = Math.max(baselineVpHeight, window.innerHeight, vpHeight);
+    }
+    lastVpWidth = vpWidth;
+
+    const wasNearBottom = (elMessages.scrollHeight - elMessages.scrollTop - elMessages.clientHeight) <= 72;
+    const heightShrank = lastSyncedVpHeight > 0 && vpHeight < lastSyncedVpHeight - 20;
+
+    panel.style.top = `${vpOffsetTop}px`;
+    panel.style.height = `${vpHeight}px`;
+    panel.style.bottom = 'auto';
+
+    const kbOpen = (baselineVpHeight - vpHeight) > 110;
+    panel.classList.toggle('is-kb-open', kbOpen);
+
+    if (kbOpen && document.activeElement === elInput && elFilters && !elFilters.classList.contains('is-collapsed')) {
+      setFilterCollapsed(true);
+    }
+
+    if (kbOpen && (!wasKeyboardOpen || heightShrank || wasNearBottom || document.activeElement === elInput)) {
+      if (elFilters && elFilters.contains(document.activeElement) && typeof document.activeElement.scrollIntoView === 'function') {
+        document.activeElement.scrollIntoView({ block: 'nearest' });
+      } else {
+        scrollBottom();
+      }
+    }
+
+    if (bodyLocked && (window.scrollY || window.pageYOffset) !== 0) {
+      window.scrollTo(0, 0);
+    }
+
+    wasKeyboardOpen = kbOpen;
+    lastSyncedVpHeight = vpHeight;
+  }
+
+  function scheduleMobileViewportSync() {
+    if (!panel.classList.contains('is-open')) return;
+    if (vpSyncRaf) return;
+    vpSyncRaf = window.requestAnimationFrame(syncMobileViewport);
+  }
+
+  function scheduleDelayedViewportSync(delays) {
+    clearVpFallbackTimers();
+    scheduleMobileViewportSync();
+    delays.forEach((ms) => {
+      vpFallbackTimers.push(window.setTimeout(scheduleMobileViewportSync, ms));
+    });
+  }
+
+  function openPanel(opts = {}) {
+    const isPhone = isPhoneViewport();
+    const isTouch = isTouchDevice();
+
+    if (isPhone) {
+      baselineVpHeight = Math.max(window.innerHeight, window.visualViewport ? Math.round(window.visualViewport.height) : 0);
+      lastVpWidth = Math.round(window.visualViewport ? window.visualViewport.width : window.innerWidth);
+      lockBodyScroll();
+      panel.setAttribute('aria-modal', 'true');
+    } else {
+      document.body.classList.add('bd-ai-open');
+      panel.setAttribute('aria-modal', 'false');
+    }
+
+    panel.classList.add('is-open');
     fab.setAttribute('aria-expanded', 'true');
-    syncMobileViewportHeight();
+    syncMobileViewport();
 
     if (!isAuthenticated()) {
       renderLoginGate();
       const loginLink = elMessages.querySelector('.bd-ai-gate-btn--primary');
-      if (loginLink && !window.matchMedia('(pointer: coarse)').matches) loginLink.focus();
+      if (loginLink && !isTouch) loginLink.focus();
       return;
     }
 
     restoreFromSession(opts);
 
     // On phones (<= 575px), default the 5-filter drawer collapsed so greeting & messages get full room
-    const isPhone = window.innerWidth <= 575.98;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     if (isPhone && !opts.expandFilters) {
       setFilterCollapsed(true);
     }
@@ -947,11 +1075,20 @@
 
   function closePanel() {
     const focusWasInside = panel.contains(document.activeElement);
+    if (focusWasInside && document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    if (vpSyncRaf) {
+      window.cancelAnimationFrame(vpSyncRaf);
+      vpSyncRaf = 0;
+    }
+    clearVpFallbackTimers();
     panel.classList.remove('is-open');
-    panel.style.height = '';
-    document.body.classList.remove('bd-ai-open');
+    clearPanelMobileStyles();
+    panel.setAttribute('aria-modal', 'false');
+    unlockBodyScroll();
     fab.setAttribute('aria-expanded', 'false');
-    if (focusWasInside) fab.focus();
+    if (focusWasInside && !isTouchDevice()) fab.focus();
   }
 
   fab.addEventListener('click', () => {
@@ -963,15 +1100,28 @@
   elToggleFilter.addEventListener('click', () => {
     setFilterCollapsed(!elFilters.classList.contains('is-collapsed'));
   });
-  elInput.addEventListener('focus', () => {
-    if (window.innerWidth <= 575.98 && !elFilters.classList.contains('is-collapsed')) {
-      setFilterCollapsed(true);
-    }
-    setTimeout(syncMobileViewportHeight, 120);
+
+  [elInput, elPax, elBudget, elStartDate].forEach((field) => {
+    if (!field) return;
+    field.addEventListener('focus', () => {
+      if (!isPhoneViewport()) return;
+      scheduleDelayedViewportSync([60, 260]);
+    });
+    field.addEventListener('blur', () => {
+      if (!isPhoneViewport()) return;
+      scheduleDelayedViewportSync([80, 280]);
+    });
   });
+
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncMobileViewportHeight);
+    window.visualViewport.addEventListener('resize', scheduleMobileViewportSync);
+    window.visualViewport.addEventListener('scroll', scheduleMobileViewportSync);
   }
+  window.addEventListener('resize', scheduleMobileViewportSync);
+  window.addEventListener('orientationchange', () => {
+    baselineVpHeight = 0;
+    scheduleDelayedViewportSync([120, 320]);
+  });
 
   [elProv, elStartDate, elDays, elPax, elBudget].forEach((ctrl) => {
     if (!ctrl) return;
