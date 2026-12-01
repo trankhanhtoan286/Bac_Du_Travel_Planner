@@ -153,7 +153,8 @@
     fabLabel: 'Bac Du Assistant',
     title: 'Bac Du Assistant',
     subtitle: 'Tips · Budget · Dates · Group',
-    toggleFilter: 'Toggle trip filters',
+    toggleFilter: 'Collapse trip filters',
+    toggleFilterOpen: 'Expand trip filters',
     resetLabel: 'New conversation',
     closeLabel: 'Close Bac Du Assistant',
     provLabel: '01 · Destination',
@@ -208,7 +209,8 @@
     fabLabel: 'Trợ lý Bắc Du',
     title: 'Trợ lý Bắc Du',
     subtitle: 'Hỏi đáp · Ngân sách · Thời gian · Số người',
-    toggleFilter: 'Ẩn hoặc hiện bộ lọc chuyến đi',
+    toggleFilter: 'Thu gọn bộ lọc chuyến đi',
+    toggleFilterOpen: 'Mở rộng bộ lọc chuyến đi',
     resetLabel: 'Hội thoại mới',
     closeLabel: 'Đóng Trợ lý Bắc Du',
     provLabel: '01 · Điểm đến miền Bắc',
@@ -308,7 +310,7 @@
           <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
         </button>
         <button type="button" class="bd-ai-icon-btn" id="bdAiToggleFilter" title="${esc(L.toggleFilter)}" aria-label="${esc(L.toggleFilter)}" aria-expanded="true">
-          <i class="bi bi-sliders2" aria-hidden="true"></i>
+          <i class="bi bi-chevron-up bd-ai-chevron" aria-hidden="true"></i>
         </button>
         <button type="button" class="bd-ai-icon-btn" id="bdAiClose" title="${esc(L.closeLabel)}" aria-label="${esc(L.closeLabel)}">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -931,7 +933,10 @@
   elReset.addEventListener('click', resetConversation);
   elToggleFilter.addEventListener('click', () => {
     const collapsed = elFilters.classList.toggle('is-collapsed');
+    const lbl = collapsed ? L.toggleFilterOpen : L.toggleFilter;
     elToggleFilter.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    elToggleFilter.setAttribute('title', lbl);
+    elToggleFilter.setAttribute('aria-label', lbl);
   });
 
   [elProv, elStartDate, elDays, elPax, elBudget].forEach((ctrl) => {

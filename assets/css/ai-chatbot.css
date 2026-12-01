@@ -126,6 +126,15 @@
   outline-offset: 2px;
 }
 
+.bd-ai-chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+#bdAiToggleFilter[aria-expanded="false"] .bd-ai-chevron {
+  transform: rotate(180deg);
+}
+
 /* Collapsible 5-Constraint Filter Drawer */
 .bd-ai-filters {
   background: #efe9dc;
@@ -828,6 +837,7 @@
   .bd-ai-fab,
   .bd-ai-panel,
   .bd-ai-icon-btn,
+  .bd-ai-chevron,
   .bd-ai-field select,
   .bd-ai-field input,
   .bd-ai-chip,
