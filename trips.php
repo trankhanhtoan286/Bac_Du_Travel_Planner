@@ -4,6 +4,26 @@ require_once __DIR__ . '/includes/helpers.php';
 $user = require_login('trips.php');
 $pdo = get_db();
 
+// Hoàn tất lưu bản nháp lịch trình AI nếu khách vừa đăng nhập quay lại từ Chatbot
+if (isset($_GET['apply_ai_plan'])) {
+    $pendingToken = trim((string)$_GET['apply_ai_plan']);
+    $expectedToken = (string)($_SESSION['pending_ai_plan_token'] ?? '');
+    $sessionPlans = $_SESSION['ai_planner_plans'] ?? [];
+    if ($pendingToken !== '' && $expectedToken !== '' && hash_equals($expectedToken, $pendingToken) && isset($sessionPlans[$pendingToken])) {
+        require_once __DIR__ . '/includes/ai_planner.php';
+        try {
+            $newTripId = ai_save_plan_to_db($pdo, $sessionPlans[$pendingToken], (int)$user['id']);
+            unset($_SESSION['pending_ai_plan_token']);
+            set_flash('success', t('Đã lưu lịch trình AI thành chuyến đi cá nhân thành công!', 'Saved your AI itinerary to My Trips!'));
+            header('Location: trip_detail.php?id=' . $newTripId);
+            exit;
+        } catch (Throwable $err) {
+            error_log('apply_ai_plan error: ' . $err->getMessage());
+            set_flash('danger', t('Không thể lưu lịch trình AI lúc này.', 'Unable to save your AI itinerary right now.'));
+        }
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf()) {
         set_flash('danger', 'Phiên làm việc không hợp lệ.');
@@ -195,6 +215,9 @@ require_once __DIR__ . '/includes/header.php';
         <a href="templates.php" class="btn-cin-ghost py-2 px-3" data-key="m" data-palette-label="Chọn từ Lịch trình mẫu 12 tháng">
           <i class="bi bi-calendar2-range"></i> Chọn từ mẫu
         </a>
+        <button type="button" class="btn-cin-ghost py-2 px-3" style="border-color: rgba(245,158,11,0.55); color: #fbbf24;" onclick="window.BacDuAI && window.BacDuAI.open()" data-key="a" data-palette-label="Mở Trợ lý AI theo ngân sách">
+          <i class="bi bi-stars" aria-hidden="true"></i> Gợi ý AI theo ngân sách
+        </button>
         <button type="button" class="btn-cin-amber py-2 px-3" data-bs-toggle="modal" data-bs-target="#createTripModal" data-key="n" data-palette-label="Tạo chuyến đi mới từ đầu">
           <i class="bi bi-plus-circle"></i> Tạo chuyến đi mới
         </button>

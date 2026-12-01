@@ -2,6 +2,9 @@
 database/*.sqlite
 database/*_runtime.sqlite
 
+# Local API secrets
+config/secrets.local.php
+
 # User uploads
 uploads/*
 !uploads/.htaccess
