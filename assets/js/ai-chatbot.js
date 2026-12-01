@@ -1,7 +1,8 @@
 /**
- * BẮC DU AI TRAVEL ASSISTANT — HYBRID CHATBOT + 4-FILTER CONSTRAINT ENGINE
+ * BẮC DU AI TRAVEL ASSISTANT v2 — MULTI-TURN Q&A + 5-CONSTRAINT PLANNER + REFINE CHIPS
  * - Bilingual (Vietnamese / American English via document.documentElement.lang)
- * - 2-way sync between natural-language chat & 4 hard constraints (Province, Days, Pax, Budget + Style)
+ * - Smart Intent Routing: Free Q&A (grounded in DB) vs New Budget Plan vs Multi-Turn Plan Edits
+ * - 2-way sync across 5 constraints (Destination, Departure Date, Days, Pax, Max Budget + Style)
  * - Strict DOM XSS protection (textContent / escaped strings only)
  */
 (function () {
@@ -20,25 +21,41 @@
     return val.toLocaleString('vi-VN') + ' đ';
   };
 
+  // Compute upcoming Saturday as default departure date (YYYY-MM-DD)
+  const nextSaturdayIso = () => {
+    const d = new Date();
+    const diff = (6 - d.getDay() + 7) % 7 || 7;
+    d.setDate(d.getDate() + diff);
+    return d.toISOString().slice(0, 10);
+  };
+
   const L = isEn() ? {
     fabLabel: 'AI Trip Planner',
     title: 'Bac Du AI Assistant',
-    subtitle: 'Budget · Time · Group Size',
-    toggleFilter: 'Toggle 4-Constraint Filters',
+    subtitle: 'Q&A · Budget · Dates · Group',
+    toggleFilter: 'Toggle Trip Filters',
+    resetLabel: 'New Conversation',
     closeLabel: 'Close AI Assistant',
     provLabel: '01 · Destination',
-    daysLabel: '02 · Duration',
-    paxLabel: '03 · Travelers',
-    budgetLabel: '04 · Max Budget (VND)',
-    runBtn: 'Generate Budget Itinerary',
-    placeholder: 'e.g., 4 people to Moc Chau 2D1N budget 5M...',
+    dateLabel: '02 · Departure Date',
+    daysLabel: '03 · Duration',
+    paxLabel: '04 · Travelers',
+    budgetLabel: '05 · Max Budget (VND)',
+    runBtn: 'Build Budget Itinerary',
+    placeholder: 'Ask anything or plan (e.g., 4 people Moc Chau 2D1N 5M)...',
     sendLabel: 'Send message',
-    welcome: 'Hi! Pick your 4 constraints above or chat naturally (destination, days, group size, budget) — I will build a real Northern Vietnam itinerary that stays within your budget.',
+    welcome: 'Hi! Ask me about Northern Vietnam seasons, weather, or food — OR pick your constraints above to generate a budget-checked itinerary you can refine across turns.',
     prompts: [
+      'What blooms in Ha Giang in October?',
       '4 people to Moc Chau 2D1N, 5M VND, cloud hunting',
       '2 people Ninh Binh 2D1N, 3.5M VND, foodie',
-      '6 people Ha Giang 3D2N, 12M VND, budget-friendly',
     ],
+    refineChips: [
+      { label: 'Cheaper stay', msg: 'Change to a cheaper stay' },
+      { label: '+1 Day', msg: 'Add 1 day' },
+      { label: 'More foodie', msg: 'Prioritize local foodie spots' },
+    ],
+    qaPlanBtn: 'Build itinerary for this region',
     styles: [
       { id: 'balanced', label: 'Balanced' },
       { id: 'cloud', label: 'Cloud & Nature' },
@@ -47,8 +64,8 @@
       { id: 'budget', label: 'Budget' },
     ],
     daysOpts: [
-      { v: 1, t: '1 Day (Day Trip)' },
-      { v: 2, t: '2D1N (Weekend)' },
+      { v: 1, t: '1 Day' },
+      { v: 2, t: '2D1N' },
       { v: 3, t: '3D2N' },
       { v: 4, t: '4D3N' },
       { v: 5, t: '5D4N' },
@@ -62,31 +79,40 @@
     saveBtn: 'Save to My Trips (1-Click)',
     saveLoginBtn: 'Sign In to Save Trip',
     saving: 'Saving itinerary...',
-    thinking: 'Optimizing stops, schedule, and costs...',
-    errGeneric: 'Unable to reach AI planner right now. Please try again.',
+    thinking: 'Thinking & checking catalog data...',
+    errGeneric: 'Unable to reach AI assistant right now. Please try again.',
     modeKira: 'Kira AI + DB',
     modeGemini: 'Gemini AI + DB',
     modeCompat: 'AI + DB',
     modePhp: 'Smart DB Engine',
+    updatedTag: 'Updated',
   } : {
     fabLabel: 'Trợ lý AI Lập lịch',
     title: 'Trợ lý Bắc Du AI',
-    subtitle: 'Ngân sách · Thời gian · Số người',
-    toggleFilter: 'Ẩn / Hiện bộ lọc 4 ràng buộc',
+    subtitle: 'Hỏi đáp · Ngân sách · Ngày · Số người',
+    toggleFilter: 'Ẩn / Hiện bộ lọc 5 ràng buộc',
+    resetLabel: 'Hội thoại mới',
     closeLabel: 'Đóng Trợ lý AI',
     provLabel: '01 · Điểm đến miền Bắc',
-    daysLabel: '02 · Thời gian đi',
-    paxLabel: '03 · Số người',
-    budgetLabel: '04 · Ngân sách tối đa (VNĐ)',
+    dateLabel: '02 · Ngày khởi hành',
+    daysLabel: '03 · Thời gian',
+    paxLabel: '04 · Số người',
+    budgetLabel: '05 · Ngân sách tối đa (VNĐ)',
     runBtn: 'Gợi ý lịch trình theo bộ lọc',
-    placeholder: 'VD: 4 người đi Mộc Châu 2N1Đ ngân sách 5 triệu...',
+    placeholder: 'Hỏi tự do hoặc lập lịch (VD: Tháng 10 Hà Giang có gì đẹp?)...',
     sendLabel: 'Gửi yêu cầu',
-    welcome: 'Chào bạn! Hãy chọn nhanh 4 bộ lọc phía trên hoặc nhắn tự nhiên (điểm đến, số ngày, số người, số tiền) — mình sẽ xếp lịch trình từ 73 địa điểm thật sao cho không vượt ngân sách.',
+    welcome: 'Chào bạn! Bạn có thể hỏi đáp tự do về thời tiết, mùa hoa, quán ngon miền Bắc — hoặc chọn bộ lọc phía trên để mình xếp lịch trình chuẩn ngân sách và chỉnh sửa tiếp qua hội thoại.',
     prompts: [
+      'Tháng 10 Hà Giang có gì đẹp?',
       '4 người đi Mộc Châu 2N1Đ ngân sách 5 triệu, săn mây',
       '2 người đi Ninh Bình 2N1Đ tầm 3.5 triệu, thích ẩm thực',
-      '6 người đi Hà Giang 3N2Đ ngân sách 12 triệu, tiết kiệm',
     ],
+    refineChips: [
+      { label: 'Đổi chỗ ở rẻ hơn', msg: 'Đổi homestay rẻ hơn để tiết kiệm' },
+      { label: '+1 ngày', msg: 'Thêm 1 ngày' },
+      { label: 'Ưu tiên ẩm thực', msg: 'Ưu tiên ẩm thực đặc sản địa phương' },
+    ],
+    qaPlanBtn: 'Lập lịch trình cho khu vực này',
     styles: [
       { id: 'balanced', label: 'Cân bằng' },
       { id: 'cloud', label: 'Săn mây' },
@@ -95,11 +121,11 @@
       { id: 'budget', label: 'Tiết kiệm' },
     ],
     daysOpts: [
-      { v: 1, t: '1 Ngày (Đi về trong ngày)' },
-      { v: 2, t: '2 Ngày 1 Đêm' },
-      { v: 3, t: '3 Ngày 2 Đêm' },
-      { v: 4, t: '4 Ngày 3 Đêm' },
-      { v: 5, t: '5 Ngày 4 Đêm' },
+      { v: 1, t: '1 Ngày' },
+      { v: 2, t: '2N1Đ' },
+      { v: 3, t: '3N2Đ' },
+      { v: 4, t: '4N3Đ' },
+      { v: 5, t: '5N4Đ' },
     ],
     estLabel: 'Dự kiến',
     capLabel: 'Trần ngân sách',
@@ -110,18 +136,23 @@
     saveBtn: 'Lưu thành chuyến đi của tôi',
     saveLoginBtn: 'Đăng nhập để lưu chuyến đi',
     saving: 'Đang lưu chuyến đi...',
-    thinking: 'Đang cân đối địa điểm, khung giờ và chi phí...',
+    thinking: 'Đang tra cứu dữ liệu thực địa & cân đối chi phí...',
     errGeneric: 'Không thể kết nối Trợ lý AI lúc này. Vui lòng thử lại.',
     modeKira: 'Kira AI + CSDL',
     modeGemini: 'Gemini AI + CSDL',
     modeCompat: 'AI + CSDL',
     modePhp: 'Smart Planner CSDL',
+    updatedTag: 'Đã cập nhật',
   };
 
   let activeStyle = 'balanced';
   let isBusy = false;
 
-  // Build Floating Launcher Button
+  const getModeLabel = (mode) => (
+    mode === 'kira' ? L.modeKira : (mode === 'gemini' ? L.modeGemini : (mode === 'openai_compat' ? L.modeCompat : L.modePhp))
+  );
+
+  // Floating Launcher Button
   const fab = document.createElement('button');
   fab.type = 'button';
   fab.className = 'bd-ai-fab';
@@ -131,7 +162,6 @@
   fab.innerHTML = `<span class="bd-ai-fab-dot" aria-hidden="true"></span><i class="bi bi-stars" aria-hidden="true"></i><span>${esc(L.fabLabel)}</span>`;
   document.body.appendChild(fab);
 
-  // Build Panel
   const provOptionsHtml = (cfg.provinces || []).map((p) => (
     `<option value="${Number(p.id)}"${Number(p.id) === Number(cfg.defaultProvinceId || 0) ? ' selected' : ''}>${esc(p.name)}</option>`
   )).join('');
@@ -157,6 +187,9 @@
         <div class="bd-ai-subtitle">${esc(L.subtitle)}</div>
       </div>
       <div class="d-flex align-items-center gap-1">
+        <button type="button" class="bd-ai-icon-btn" id="bdAiReset" title="${esc(L.resetLabel)}" aria-label="${esc(L.resetLabel)}">
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+        </button>
         <button type="button" class="bd-ai-icon-btn" id="bdAiToggleFilter" title="${esc(L.toggleFilter)}" aria-label="${esc(L.toggleFilter)}" aria-expanded="true">
           <i class="bi bi-sliders2" aria-hidden="true"></i>
         </button>
@@ -173,6 +206,10 @@
           <select id="bdAiProv">${provOptionsHtml}</select>
         </div>
         <div class="bd-ai-field">
+          <label for="bdAiStartDate">${esc(L.dateLabel)}</label>
+          <input type="date" id="bdAiStartDate" value="${esc(nextSaturdayIso())}">
+        </div>
+        <div class="bd-ai-field">
           <label for="bdAiDays">${esc(L.daysLabel)}</label>
           <select id="bdAiDays">${daysOptionsHtml}</select>
         </div>
@@ -180,7 +217,7 @@
           <label for="bdAiPax">${esc(L.paxLabel)}</label>
           <input type="number" id="bdAiPax" min="1" max="20" value="2">
         </div>
-        <div class="bd-ai-field bd-ai-field-full">
+        <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
           <input type="number" id="bdAiBudget" min="200000" step="100000" value="4000000">
         </div>
@@ -196,7 +233,7 @@
     <div class="bd-ai-messages" id="bdAiMessages" aria-live="polite"></div>
 
     <form class="bd-ai-composer" id="bdAiForm">
-      <input type="text" id="bdAiInput" maxlength="400" autocomplete="off" placeholder="${esc(L.placeholder)}" aria-label="${esc(L.placeholder)}">
+      <input type="text" id="bdAiInput" maxlength="500" autocomplete="off" placeholder="${esc(L.placeholder)}" aria-label="${esc(L.placeholder)}">
       <button type="submit" class="bd-ai-send-btn" aria-label="${esc(L.sendLabel)}">
         <i class="bi bi-send-fill" aria-hidden="true"></i>
       </button>
@@ -205,9 +242,11 @@
   document.body.appendChild(panel);
 
   const elFilters = document.getElementById('bdAiFilters');
+  const elReset = document.getElementById('bdAiReset');
   const elToggleFilter = document.getElementById('bdAiToggleFilter');
   const elClose = document.getElementById('bdAiClose');
   const elProv = document.getElementById('bdAiProv');
+  const elStartDate = document.getElementById('bdAiStartDate');
   const elDays = document.getElementById('bdAiDays');
   const elPax = document.getElementById('bdAiPax');
   const elBudget = document.getElementById('bdAiBudget');
@@ -244,7 +283,7 @@
         b.type = 'button';
         b.className = 'bd-ai-prompt-pill';
         b.textContent = pr;
-        b.addEventListener('click', () => submitRequest(pr));
+        b.addEventListener('click', () => submitRequest(pr, false));
         wrap.appendChild(b);
       });
       div.appendChild(wrap);
@@ -258,6 +297,7 @@
   function syncFiltersFromResponse(pf) {
     if (!pf) return;
     if (pf.province_id && elProv) elProv.value = String(pf.province_id);
+    if (pf.start_date && elStartDate) elStartDate.value = String(pf.start_date);
     if (pf.days && elDays) elDays.value = String(pf.days);
     if (pf.pax_count && elPax) elPax.value = String(pf.pax_count);
     if (pf.total_budget && elBudget) elBudget.value = String(Math.round(pf.total_budget));
@@ -267,6 +307,48 @@
         c.classList.toggle('active', c.dataset.style === activeStyle);
       });
     }
+  }
+
+  function renderQaMessage(data) {
+    const div = document.createElement('div');
+    div.className = 'bd-ai-msg bd-ai-msg--bot';
+
+    const meta = document.createElement('div');
+    meta.className = 'bd-ai-qa-meta';
+    meta.innerHTML = `<span class="bd-ai-mode-badge" style="background:#0f261d;color:#fbbf24;">${esc(getModeLabel(data.mode))}</span>`;
+    div.appendChild(meta);
+
+    const p = document.createElement('div');
+    p.textContent = data.reply || '';
+    div.appendChild(p);
+
+    if (Array.isArray(data.related_locations) && data.related_locations.length > 0) {
+      const placesWrap = document.createElement('div');
+      placesWrap.className = 'bd-ai-qa-places';
+      data.related_locations.forEach((loc) => {
+        const a = document.createElement('a');
+        a.className = 'bd-ai-place-pill';
+        a.href = `location_detail.php?id=${Number(loc.id)}`;
+        a.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span>`;
+        placesWrap.appendChild(a);
+      });
+      div.appendChild(placesWrap);
+    }
+
+    if (data.suggested_province && Number(data.suggested_province) > 0) {
+      const cta = document.createElement('button');
+      cta.type = 'button';
+      cta.className = 'bd-ai-qa-plan-cta';
+      cta.innerHTML = `<i class="bi bi-magic" aria-hidden="true"></i><span>${esc(L.qaPlanBtn)}</span>`;
+      cta.addEventListener('click', () => {
+        if (elProv) elProv.value = String(data.suggested_province);
+        submitRequest('', true);
+      });
+      div.appendChild(cta);
+    }
+
+    elMessages.appendChild(div);
+    scrollBottom();
   }
 
   function renderPlanMessage(data) {
@@ -285,9 +367,8 @@
       const pct = Math.min(100, Math.max(0, Number(plan.budget_percent || 0)));
       const isWarn = plan.budget_status === 'under_minimum' || plan.budget_status === 'tight';
       const br = plan.breakdown || {};
-      const modeLabel = data.mode === 'kira'
-        ? L.modeKira
-        : (data.mode === 'gemini' ? L.modeGemini : (data.mode === 'openai_compat' ? L.modeCompat : L.modePhp));
+      const modeLabel = getModeLabel(data.mode);
+      const badgeExtra = data.intent === 'modify' ? ` · ${L.updatedTag}` : '';
 
       const daysHtml = (plan.days_list || []).map((day) => {
         const actsHtml = (day.activities || []).map((a) => {
@@ -307,7 +388,7 @@
       card.innerHTML = `
         <div class="bd-ai-plan-head">
           <strong>${esc(plan.title)}</strong>
-          <span class="bd-ai-mode-badge">${esc(modeLabel)}</span>
+          <span class="bd-ai-mode-badge">${esc(modeLabel + badgeExtra)}</span>
         </div>
         <div class="bd-ai-budget-box">
           <div class="bd-ai-budget-row">
@@ -335,6 +416,19 @@
       const saveBtn = card.querySelector('.bd-ai-save-btn');
       saveBtn.addEventListener('click', () => handleSavePlan(data.plan_token, saveBtn));
       div.appendChild(card);
+
+      // Multi-turn quick refinement chips
+      const refineRow = document.createElement('div');
+      refineRow.className = 'bd-ai-refine-row';
+      L.refineChips.forEach((rc) => {
+        const cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = 'bd-ai-refine-chip';
+        cb.textContent = rc.label;
+        cb.addEventListener('click', () => submitRequest(rc.msg, false));
+        refineRow.appendChild(cb);
+      });
+      div.appendChild(refineRow);
     }
 
     elMessages.appendChild(div);
@@ -380,15 +474,38 @@
     }
   }
 
-  async function submitRequest(customMessage) {
+  async function resetConversation() {
+    if (isBusy) return;
+    try {
+      const fd = new FormData();
+      fd.append('csrf_token', cfg.csrfToken || '');
+      fd.append('action', 'reset');
+      await fetch('api/ai_chat.php', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: fd,
+      });
+    } catch (e) {
+      // ignore network error on reset
+    }
+    elMessages.innerHTML = '';
+    appendBotText(L.welcome, true);
+  }
+
+  async function submitRequest(customMessage, forcePlan = false) {
     if (isBusy) return;
     isBusy = true;
 
     const msg = (customMessage !== undefined ? customMessage : elInput.value).trim();
     if (customMessage === undefined) elInput.value = '';
 
+    if (msg === '' && !forcePlan) {
+      isBusy = false;
+      return;
+    }
+
     const provText = elProv.options[elProv.selectedIndex] ? elProv.options[elProv.selectedIndex].text : '';
-    const displayUser = msg || `${provText} · ${elDays.value} ${isEn() ? 'days' : 'ngày'} · ${elPax.value} ${isEn() ? 'travelers' : 'người'} · ${fmtVnd(elBudget.value)}`;
+    const displayUser = msg || `${provText} · ${elStartDate.value || ''} · ${elDays.value} ${isEn() ? 'days' : 'ngày'} · ${elPax.value} ${isEn() ? 'travelers' : 'người'} · ${fmtVnd(elBudget.value)}`;
     appendUserMsg(displayUser);
 
     const loadingEl = appendBotText(L.thinking, false);
@@ -396,8 +513,11 @@
     try {
       const fd = new FormData();
       fd.append('csrf_token', cfg.csrfToken || '');
+      fd.append('action', 'chat');
+      fd.append('force_plan', forcePlan ? '1' : '0');
       fd.append('message', msg);
       fd.append('province_id', elProv.value || '0');
+      fd.append('start_date', elStartDate.value || '');
       fd.append('days', elDays.value || '2');
       fd.append('pax_count', elPax.value || '2');
       fd.append('total_budget', elBudget.value || '4000000');
@@ -415,8 +535,13 @@
         appendBotText(data.message || L.errGeneric, false);
         return;
       }
-      syncFiltersFromResponse(data.parsed_filters);
-      renderPlanMessage(data);
+
+      if (data.intent === 'qa') {
+        renderQaMessage(data);
+      } else {
+        syncFiltersFromResponse(data.parsed_filters);
+        renderPlanMessage(data);
+      }
     } catch (e) {
       loadingEl.remove();
       appendBotText(L.errGeneric, false);
@@ -427,6 +552,7 @@
 
   function openPanel(opts = {}) {
     if (opts.provinceId && elProv) elProv.value = String(opts.provinceId);
+    if (opts.startDate && elStartDate) elStartDate.value = String(opts.startDate);
     if (opts.days && elDays) elDays.value = String(opts.days);
     if (opts.pax && elPax) elPax.value = String(opts.pax);
     if (opts.budget && elBudget) elBudget.value = String(opts.budget);
@@ -436,7 +562,7 @@
       appendBotText(L.welcome, true);
     }
     if (opts.autoRun) {
-      submitRequest(opts.message || '');
+      submitRequest(opts.message || '', true);
     } else {
       elInput.focus();
     }
@@ -452,6 +578,7 @@
     else openPanel();
   });
   elClose.addEventListener('click', closePanel);
+  elReset.addEventListener('click', resetConversation);
   elToggleFilter.addEventListener('click', () => {
     const collapsed = elFilters.classList.toggle('is-collapsed');
     elToggleFilter.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -466,10 +593,10 @@
     });
   });
 
-  elRunFilter.addEventListener('click', () => submitRequest(''));
+  elRunFilter.addEventListener('click', () => submitRequest('', true));
   elForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    submitRequest();
+    submitRequest(undefined, false);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -478,5 +605,5 @@
     }
   });
 
-  window.BacDuAI = { open: openPanel, close: closePanel };
+  window.BacDuAI = { open: openPanel, close: closePanel, reset: resetConversation };
 })();

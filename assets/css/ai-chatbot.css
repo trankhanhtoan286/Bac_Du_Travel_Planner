@@ -479,6 +479,90 @@
   background: #143628;
 }
 
+/* Q&A Related Location Pills & Multi-turn Follow-up Chips */
+.bd-ai-qa-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.bd-ai-qa-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.bd-ai-place-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 81, 50, 0.24);
+  background: #f0f7f3;
+  color: #0f5132;
+  font-size: 0.71rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bd-ai-place-pill:hover {
+  background: #dcfce7;
+  border-color: #15803d;
+  color: #0b1914;
+}
+
+.bd-ai-qa-plan-cta {
+  margin-top: 0.48rem;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bd-ai-qa-plan-cta:hover {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.bd-ai-refine-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.bd-ai-refine-chip {
+  border: 1px solid rgba(20, 34, 27, 0.18);
+  background: #f7f3ea;
+  color: #1f362b;
+  border-radius: 999px;
+  padding: 0.18rem 0.52rem;
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bd-ai-refine-chip:hover {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
 @media (max-width: 520px) {
   .bd-ai-fab {
     right: 14px;
