@@ -67,9 +67,33 @@
   </div>
 </footer>
 
+<?php
+$aiProvincesRaw = [];
+try {
+    $aiPdo = get_db();
+    $aiProvincesRaw = $aiPdo->query('SELECT id, name FROM provinces WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
+} catch (Throwable $ignore) {
+    $aiProvincesRaw = [];
+}
+$aiProvincesOut = array_map(static function (array $p): array {
+    return [
+        'id'   => (int)$p['id'],
+        'name' => is_en() ? bacdu_translate_text_en((string)$p['name']) : (string)$p['name'],
+    ];
+}, $aiProvincesRaw);
+$aiDefaultProv = (int)($_GET['province_id'] ?? ($location['province_id'] ?? ($template['province_id'] ?? ($trip['province_id'] ?? 0))));
+$aiConfigPayload = [
+    'csrfToken'         => csrf_token(),
+    'isLoggedIn'        => is_logged_in(),
+    'defaultProvinceId' => $aiDefaultProv,
+    'provinces'         => $aiProvincesOut,
+];
+?>
+<script>window.BACDU_AI_CONFIG = <?= json_script($aiConfigPayload) ?>;</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="assets/js/app.js?v=16"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
+<script src="assets/js/ai-chatbot.js?v=1"></script>
 </body>
 </html>

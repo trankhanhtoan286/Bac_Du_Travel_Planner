@@ -976,4 +976,7 @@ return [
     'Tài khoản Quản trị viên (Admin) được bảo vệ cấp hệ thống, không thể đặt lại mật khẩu qua biểu mẫu công khai.' => 'Administrator accounts are system-protected and cannot be reset via the public form.',
     'Thông tin Username, Email hoặc Số điện thoại hồ sơ chưa khớp hoặc tài khoản chưa đăng ký số điện thoại khôi phục.' => 'Username, email, or profile phone number did not match, or no recovery phone is set.',
     'Ngày lịch trình không hợp lệ hoặc không thuộc chuyến đi này.' => 'Invalid trip day or it does not belong to this trip.',
+    'Gợi ý AI theo ngân sách' => 'AI Budget Planner',
+    'Hỏi AI theo bộ lọc' => 'Ask AI with Filters',
+    'Mở Trợ lý AI theo ngân sách' => 'Open AI Budget Planner',
 ];

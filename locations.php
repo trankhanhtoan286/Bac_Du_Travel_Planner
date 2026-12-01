@@ -167,13 +167,21 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- DẢI PHÂN BỔ ĐỊA ĐIỂM THEO 8 KHU VỰC MIỀN BẮC -->
     <div class="pt-3 mt-3 border-top">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <span class="cin-eyebrow mb-0" style="color: var(--cin-jade);">CHỌN NHANH THEO 8 KHU VỰC MIỀN BẮC (THAM QUAN · ĂN UỐNG · LƯU TRÚ)</span>
-        <?php if ($provinceId > 0 || $type !== ''): ?>
-          <a href="locations.php" class="font-monospace small fw-bold" style="color: var(--cin-amber); font-size: 0.74rem;">
-            <i class="bi bi-x-circle me-1"></i>Xem lại toàn miền Bắc
-          </a>
-        <?php endif; ?>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button"
+                  class="btn-cin-amber py-1 px-2"
+                  style="font-size: 0.72rem;"
+                  onclick="window.BacDuAI && window.BacDuAI.open({ provinceId: <?= (int)$provinceId ?>, autoRun: <?= $provinceId > 0 ? 'true' : 'false' ?> })">
+            <i class="bi bi-stars" aria-hidden="true"></i> Hỏi AI theo bộ lọc
+          </button>
+          <?php if ($provinceId > 0 || $type !== ''): ?>
+            <a href="locations.php" class="font-monospace small fw-bold" style="color: var(--cin-amber); font-size: 0.74rem;">
+              <i class="bi bi-x-circle me-1"></i>Xem lại toàn miền Bắc
+            </a>
+          <?php endif; ?>
+        </div>
       </div>
       <div class="row g-2">
         <?php foreach ($provinces as $provItem): ?>
