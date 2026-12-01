@@ -3,8 +3,8 @@ require_once __DIR__ . '/includes/helpers.php';
 
 $pdo = get_db();
 $monthsCatalog = get_months_catalog();
-// Mặc định gợi ý Tháng 2 (mùa hoa mận Mộc Châu theo kịch bản Demo mục 5) hoặc tháng người dùng chọn trên trang chủ
-$selectedMonth = isset($_GET['month']) ? max(1, min(12, (int)$_GET['month'])) : 2;
+// Tự động chọn theo tháng hiện tại (giờ Việt Nam) hoặc tháng người dùng chọn trên trang chủ
+$selectedMonth = isset($_GET['month']) ? max(1, min(12, (int)$_GET['month'])) : (int)date('n');
 $monthInfo = $monthsCatalog[$selectedMonth];
 
 // Lấy danh sách tỉnh/thành miền Bắc cho bộ lọc nhanh

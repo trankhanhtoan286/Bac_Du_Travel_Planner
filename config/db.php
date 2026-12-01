@@ -5,6 +5,10 @@
  * Tích hợp cơ chế tự động đồng bộ SQLite dự phòng nếu dịch vụ MySQL chưa được bật trong XAMPP Control Panel.
  */
 
+if (function_exists('date_default_timezone_set')) {
+    date_default_timezone_set('Asia/Ho_Chi_Minh');
+}
+
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     if (session_status() === PHP_SESSION_NONE) {
         ini_set('session.use_strict_mode', '1');

@@ -83,7 +83,7 @@ $aiProvincesOut = array_map(static function (array $p): array {
     ];
 }, $aiProvincesRaw);
 $aiDefaultProv = (int)($_GET['province_id'] ?? ($location['province_id'] ?? ($template['province_id'] ?? ($trip['province_id'] ?? 0))));
-$aiRawMonth = (int)($_GET['month'] ?? 0);
+$aiRawMonth = (int)($_GET['month'] ?? ($selectedMonth ?? 0));
 $aiCurrentMonth = ($aiRawMonth >= 1 && $aiRawMonth <= 12) ? $aiRawMonth : (int)date('n');
 $aiCurrentScript = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 $aiRawCurrentUrl = $aiCurrentScript === 'auth.php'
