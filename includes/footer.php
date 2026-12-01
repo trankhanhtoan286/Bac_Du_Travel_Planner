@@ -68,6 +68,7 @@
 </footer>
 
 <?php
+$aiCurrentUser = current_user();
 $aiProvincesRaw = [];
 try {
     $aiPdo = get_db();
@@ -82,9 +83,16 @@ $aiProvincesOut = array_map(static function (array $p): array {
     ];
 }, $aiProvincesRaw);
 $aiDefaultProv = (int)($_GET['province_id'] ?? ($location['province_id'] ?? ($template['province_id'] ?? ($trip['province_id'] ?? 0))));
+$aiCurrentScript = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+$aiRawCurrentUrl = $aiCurrentScript === 'auth.php'
+    ? 'index.php'
+    : $aiCurrentScript . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '');
 $aiConfigPayload = [
     'csrfToken'         => csrf_token(),
     'isLoggedIn'        => is_logged_in(),
+    'userId'            => $aiCurrentUser ? (int)$aiCurrentUser['id'] : 0,
+    'userName'          => $aiCurrentUser ? (string)$aiCurrentUser['full_name'] : '',
+    'currentUrl'        => safe_redirect_path($aiRawCurrentUrl, 'index.php'),
     'defaultProvinceId' => $aiDefaultProv,
     'provinces'         => $aiProvincesOut,
 ];
@@ -94,6 +102,6 @@ $aiConfigPayload = [
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="assets/js/app.js?v=16"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=3"></script>
+<script src="assets/js/ai-chatbot.js?v=4"></script>
 </body>
 </html>

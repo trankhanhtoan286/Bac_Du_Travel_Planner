@@ -46,7 +46,7 @@ if ($currentUser) {
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=15">
   <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=15">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=2">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=3">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];
@@ -130,7 +130,7 @@ if ($currentUser) {
           <a href="<?= e(lang_switch_url('en')) ?>"
              class="cin-lang-btn <?= is_en() ? 'active' : '' ?>"
              <?= is_en() ? 'aria-current="true"' : '' ?>
-             title="English (United States)">US</a>
+             title="English (US)">EN</a>
         </div>
         <?php if ($currentUser): ?>
           <a href="favorites.php" class="btn-cin-ghost py-1 px-2 position-relative text-nowrap d-inline-flex align-items-center gap-1" title="Sổ tay tọa độ yêu thích" aria-label="Sổ tay tọa độ yêu thích">
