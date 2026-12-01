@@ -34,6 +34,121 @@
   const STORAGE_KEY = userId > 0 ? `bacdu_ai_hist_u${userId}_${isEn() ? 'en' : 'vi'}` : '';
   const MAX_TURNS = 16;
 
+  const SHORT_PROVINCES = isEn() ? {
+    1: 'Moc Chau', 2: 'Ha Giang', 3: 'Sa Pa', 4: 'Ninh Binh',
+    5: 'Ha Long', 6: 'Cao Bang', 7: 'Hanoi', 8: 'Pu Luong',
+  } : {
+    1: 'Mộc Châu', 2: 'Hà Giang', 3: 'Sa Pa', 4: 'Ninh Bình',
+    5: 'Hạ Long', 6: 'Cao Bằng', 7: 'Hà Nội', 8: 'Pù Luông',
+  };
+
+  const SEASON_STARTERS = {
+    1:  { pid: 1, viQ: 'Tháng 1 đi Mộc Châu có gì đẹp?', enQ: 'What is worth seeing in Moc Chau in Jan?', viP: '2 người đi Mộc Châu 2N1Đ tầm 4 triệu', enP: '2 travelers, Moc Chau 2D1N, 4M VND' },
+    2:  { pid: 1, viQ: 'Tháng 2 Mộc Châu có hoa mận chưa?', enQ: 'Are plum blossoms blooming in Moc Chau in Feb?', viP: '2 người đi Mộc Châu 2N1Đ tầm 4 triệu', enP: '2 travelers, Moc Chau 2D1N, 4M VND' },
+    3:  { pid: 4, viQ: 'Tháng 3 đi Ninh Bình mùa xuân đẹp không?', enQ: 'What is best in Ninh Binh in March?', viP: '2 người đi Ninh Bình 2N1Đ tầm 3.5 triệu', enP: '2 travelers, Ninh Binh 2D1N, 3.5M VND' },
+    4:  { pid: 3, viQ: 'Tháng 4 đi Sa Pa có gì hay?', enQ: 'What is worth seeing in Sa Pa in April?', viP: '2 người đi Sa Pa 3N2Đ tầm 6 triệu', enP: '2 travelers, Sa Pa 3D2N, 6M VND' },
+    5:  { pid: 4, viQ: 'Tháng 5 Tam Cốc lúa chín chưa?', enQ: 'Is Tam Coc golden rice ready in May?', viP: '2 người đi Ninh Bình 2N1Đ tầm 3.5 triệu', enP: '2 travelers, Ninh Binh 2D1N, 3.5M VND' },
+    6:  { pid: 5, viQ: 'Tháng 6 đi Hạ Long hay Cô Tô đẹp hơn?', enQ: 'Ha Long or Co To in June?', viP: '2 người đi Hạ Long 2N1Đ tầm 5 triệu', enP: '2 travelers, Ha Long 2D1N, 5M VND' },
+    7:  { pid: 5, viQ: 'Tháng 7 đi biển Hạ Long cần lưu ý gì?', enQ: 'Tips for visiting Ha Long Bay in July?', viP: '2 người đi Hạ Long 2N1Đ tầm 5 triệu', enP: '2 travelers, Ha Long 2D1N, 5M VND' },
+    8:  { pid: 8, viQ: 'Tháng 8 đi Pù Luông có mát không?', enQ: 'Is Pu Luong nice and cool in August?', viP: '2 người đi Pù Luông 2N1Đ tầm 4 triệu', enP: '2 travelers, Pu Luong 2D1N, 4M VND' },
+    9:  { pid: 3, viQ: 'Tháng 9 Sa Pa mùa lúa chín có gì đẹp?', enQ: 'Best golden rice spots in Sa Pa in Sep?', viP: '2 người đi Sa Pa 3N2Đ tầm 6 triệu', enP: '2 travelers, Sa Pa 3D2N, 6M VND' },
+    10: { pid: 2, viQ: 'Tháng 10 đi Hà Giang có gì đẹp?', enQ: 'What is worth seeing in Ha Giang in Oct?', viP: '2 người đi Hà Giang 3N2Đ tầm 6 triệu', enP: '2 travelers, Ha Giang 3D2N, 6M VND' },
+    11: { pid: 1, viQ: 'Tháng 11 săn mây Tà Xùa thế nào?', enQ: 'How is Ta Xua cloud hunting in Nov?', viP: '2 người đi Tà Xùa 2N1Đ tầm 4 triệu', enP: '2 travelers, Ta Xua 2D1N, 4M VND' },
+    12: { pid: 3, viQ: 'Tháng 12 đi Sa Pa săn mây có lạnh lắm không?', enQ: 'What is Sa Pa like in December?', viP: '2 người đi Sa Pa 2N1Đ tầm 5 triệu', enP: '2 travelers, Sa Pa 2D1N, 5M VND' },
+  };
+
+  function buildStarterPrompts() {
+    const curMonth = Math.min(12, Math.max(1, Number(cfg.currentMonth || (new Date().getMonth() + 1))));
+    const season = SEASON_STARTERS[curMonth] || SEASON_STARTERS[10];
+    const pageProvId = Number(cfg.defaultProvinceId || 0);
+    const pageProvShort = pageProvId > 0 ? (SHORT_PROVINCES[pageProvId] || '') : '';
+
+    if (isEn()) {
+      const q1 = pageProvShort
+        ? `What is worth seeing in ${pageProvShort} this month?`
+        : season.enQ;
+      const q2 = '2-day weekend getaway near Hanoi?';
+      const q3 = pageProvShort
+        ? `2 travelers, ${pageProvShort} 2D1N, 4.5M VND`
+        : season.enP;
+      return [q1, q2, q3];
+    }
+
+    const q1 = pageProvShort
+      ? `${pageProvShort} tháng ${curMonth} có gì đẹp và ăn gì ngon?`
+      : season.viQ;
+    const q2 = 'Cuối tuần 2 ngày đi đâu gần Hà Nội?';
+    const q3 = pageProvShort
+      ? `2 người đi ${pageProvShort} 2N1Đ tầm 4.5 triệu`
+      : season.viP;
+    return [q1, q2, q3];
+  }
+
+  function buildRefineChips(plan) {
+    if (!plan || typeof plan !== 'object') return [];
+    const days = Math.max(1, Number(plan.days || 2));
+    const nights = Math.max(0, Number(plan.nights ?? (days - 1)));
+    const style = String(plan.style || 'balanced');
+    const budgetStatus = String(plan.budget_status || 'ok');
+    const minRec = Number(plan.min_recommended || 0);
+    const chips = [];
+
+    if (budgetStatus === 'under_minimum' && minRec > 0) {
+      const mil = Math.max(1, Math.round((minRec / 1000000) * 10) / 10);
+      chips.push(isEn()
+        ? { label: `Raise budget to ${mil}M`, msg: `Increase budget to ${mil} million VND` }
+        : { label: `Tăng ngân sách lên ${mil}tr`, msg: `Tăng ngân sách lên ${mil} triệu` });
+    } else if (nights > 0) {
+      chips.push(isEn()
+        ? { label: 'Cheaper stay', msg: 'Change to a cheaper stay' }
+        : { label: 'Ở tiết kiệm hơn', msg: 'Đổi homestay rẻ hơn để tiết kiệm' });
+    }
+
+    if (days < 5) {
+      chips.push(isEn()
+        ? { label: '+1 Day', msg: 'Add 1 day' }
+        : { label: '+1 ngày', msg: 'Thêm 1 ngày' });
+    } else {
+      chips.push(isEn()
+        ? { label: '-1 Day', msg: 'Remove 1 day' }
+        : { label: 'Rút gọn -1 ngày', msg: 'Bớt 1 ngày cho gọn hơn' });
+    }
+
+    if (style !== 'food') {
+      chips.push(isEn()
+        ? { label: 'Foodie focus', msg: 'Prioritize local food spots' }
+        : { label: 'Ưu tiên ăn ngon', msg: 'Ưu tiên ẩm thực đặc sản địa phương' });
+    } else {
+      chips.push(isEn()
+        ? { label: 'More relaxed', msg: 'Make it a more relaxed pace' }
+        : { label: 'Lịch nhẹ nhàng hơn', msg: 'Đổi sang lịch nghỉ dưỡng nhẹ nhàng hơn' });
+    }
+
+    if (chips.length < 3) {
+      if (days >= 3 && !chips.some((c) => c.label.includes('-1'))) {
+        chips.push(isEn()
+          ? { label: '-1 Day', msg: 'Remove 1 day' }
+          : { label: 'Rút gọn -1 ngày', msg: 'Bớt 1 ngày cho gọn hơn' });
+      } else if (style !== 'cloud') {
+        chips.push(isEn()
+          ? { label: 'Nature & views', msg: 'Prioritize cloud hunting and scenic viewpoints' }
+          : { label: 'Thiên nhiên & săn mây', msg: 'Ưu tiên săn mây và cảnh đẹp thiên nhiên' });
+      } else {
+        chips.push(isEn()
+          ? { label: 'More relaxed', msg: 'Make it a more relaxed pace' }
+          : { label: 'Lịch nhẹ nhàng hơn', msg: 'Đổi sang lịch nghỉ dưỡng nhẹ nhàng hơn' });
+      }
+    }
+
+    return chips.slice(0, 3);
+  }
+
+  function setInteractiveDisabled(disabled) {
+    panel.querySelectorAll('.bd-ai-prompt-pill, .bd-ai-refine-chip, .bd-ai-qa-plan-cta, .bd-ai-send-btn, .bd-ai-run-btn').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+  }
+
   const L = isEn() ? {
     fabLabel: 'Bac Du Assistant',
     title: 'Bac Du Assistant',
@@ -52,17 +167,9 @@
     welcome: userName
       ? `Hi ${userName}! Planning a trip up North? Ask about seasons, weather, or local eats, or pick your filters above for a budget-friendly itinerary.`
       : 'Hi there! Planning a trip up North? Ask about seasons, weather, or local eats, or pick your filters above for a budget-friendly itinerary.',
-    prompts: [
-      'What is worth seeing in Ha Giang in October?',
-      '4 travelers to Moc Chau 2D1N, 5M VND, cloud hunting',
-      '2 travelers to Ninh Binh 2D1N, 3.5M VND, local food',
-    ],
-    refineChips: [
-      { label: 'Cheaper stay', msg: 'Change to a cheaper stay' },
-      { label: '+1 Day', msg: 'Add 1 day' },
-      { label: 'More local eats', msg: 'Prioritize local food spots' },
-    ],
+    prompts: buildStarterPrompts(),
     qaPlanBtn: 'Build itinerary for this region',
+    qaPlanNamed: (name) => `Plan a ${name} trip`,
     styles: [
       { id: 'balanced', label: 'Balanced' },
       { id: 'cloud', label: 'Cloud & Nature' },
@@ -115,17 +222,9 @@
     welcome: userName
       ? `Chào ${userName}! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.`
       : 'Chào bạn! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.',
-    prompts: [
-      'Tháng 10 đi Hà Giang có gì đẹp?',
-      '4 người đi Mộc Châu 2N1Đ tầm 5 triệu, săn mây',
-      '2 người đi Ninh Bình 2N1Đ tầm 3.5 triệu, ăn ngon',
-    ],
-    refineChips: [
-      { label: 'Đổi chỗ ở mềm giá hơn', msg: 'Đổi homestay rẻ hơn để tiết kiệm' },
-      { label: '+1 ngày', msg: 'Thêm 1 ngày' },
-      { label: 'Thêm quán ngon địa phương', msg: 'Ưu tiên ẩm thực đặc sản địa phương' },
-    ],
+    prompts: buildStarterPrompts(),
     qaPlanBtn: 'Lập lịch trình cho khu vực này',
+    qaPlanNamed: (name) => `Lập lịch trình ${name}`,
     styles: [
       { id: 'balanced', label: 'Cân bằng' },
       { id: 'cloud', label: 'Săn mây' },
@@ -457,20 +556,25 @@
         const a = document.createElement('a');
         a.className = 'bd-ai-place-pill';
         a.href = `location_detail.php?id=${Number(loc.id)}`;
-        a.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span>`;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span><i class="bi bi-arrow-up-right bd-ai-pill-ext" aria-hidden="true"></i>`;
         placesWrap.appendChild(a);
       });
       div.appendChild(placesWrap);
     }
 
-    if (data.suggested_province && Number(data.suggested_province) > 0) {
+    const sugProvId = Number(data.suggested_province || 0);
+    if (sugProvId > 0) {
+      const sugProvName = String(data.suggested_province_name || SHORT_PROVINCES[sugProvId] || '').trim();
+      const ctaLabel = sugProvName ? L.qaPlanNamed(sugProvName) : L.qaPlanBtn;
       const cta = document.createElement('button');
       cta.type = 'button';
       cta.className = 'bd-ai-qa-plan-cta';
-      cta.innerHTML = `<i class="bi bi-magic" aria-hidden="true"></i><span>${esc(L.qaPlanBtn)}</span>`;
+      cta.innerHTML = `<i class="bi bi-magic" aria-hidden="true"></i><span>${esc(ctaLabel)}</span>`;
       cta.addEventListener('click', () => {
         if (elProv) {
-          elProv.value = String(data.suggested_province);
+          elProv.value = String(sugProvId);
           writeStorage();
         }
         submitRequest('', true);
@@ -485,7 +589,8 @@
       pushTurn('qa', {
         reply: data.reply || '',
         related_locations: Array.isArray(data.related_locations) ? data.related_locations : [],
-        suggested_province: Number(data.suggested_province || 0),
+        suggested_province: sugProvId,
+        suggested_province_name: String(data.suggested_province_name || SHORT_PROVINCES[sugProvId] || ''),
       });
     }
   }
@@ -513,7 +618,7 @@
       const daysHtml = (plan.days_list || []).map((day) => {
         const actsHtml = (day.activities || []).map((a) => {
           const titlePart = a.location_id
-            ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(a.location_id)}">${esc(a.title)}</a>`
+            ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(a.location_id)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>`
             : `<span>${esc(a.title)}</span>`;
           return `
             <div class="bd-ai-act-row">
@@ -557,18 +662,24 @@
       saveBtn.addEventListener('click', () => handleSavePlan(data.plan_token, saveBtn));
       div.appendChild(card);
 
-      // Multi-turn quick refinement chips
-      const refineRow = document.createElement('div');
-      refineRow.className = 'bd-ai-refine-row';
-      L.refineChips.forEach((rc) => {
-        const cb = document.createElement('button');
-        cb.type = 'button';
-        cb.className = 'bd-ai-refine-chip';
-        cb.textContent = rc.label;
-        cb.addEventListener('click', () => submitRequest(rc.msg, false));
-        refineRow.appendChild(cb);
-      });
-      div.appendChild(refineRow);
+      // Remove stale refine chips from older plan cards so only the latest itinerary displays active chips
+      elMessages.querySelectorAll('.bd-ai-refine-row').forEach((oldRow) => oldRow.remove());
+
+      // Dynamic context-aware multi-turn quick refinement chips
+      const dynamicChips = buildRefineChips(plan);
+      if (dynamicChips.length > 0) {
+        const refineRow = document.createElement('div');
+        refineRow.className = 'bd-ai-refine-row';
+        dynamicChips.forEach((rc) => {
+          const cb = document.createElement('button');
+          cb.type = 'button';
+          cb.className = 'bd-ai-refine-chip';
+          cb.textContent = rc.label;
+          cb.addEventListener('click', () => submitRequest(rc.msg, false));
+          refineRow.appendChild(cb);
+        });
+        div.appendChild(refineRow);
+      }
     }
 
     elMessages.appendChild(div);
@@ -703,12 +814,14 @@
     }
     if (isBusy) return;
     isBusy = true;
+    setInteractiveDisabled(true);
 
     const msg = (customMessage !== undefined ? customMessage : elInput.value).trim();
     if (customMessage === undefined) elInput.value = '';
 
     if (msg === '' && !forcePlan) {
       isBusy = false;
+      setInteractiveDisabled(false);
       return;
     }
 
@@ -766,6 +879,7 @@
       appendBotText(L.errGeneric, false, true);
     } finally {
       isBusy = false;
+      setInteractiveDisabled(false);
     }
   }
 

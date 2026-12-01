@@ -83,6 +83,8 @@ $aiProvincesOut = array_map(static function (array $p): array {
     ];
 }, $aiProvincesRaw);
 $aiDefaultProv = (int)($_GET['province_id'] ?? ($location['province_id'] ?? ($template['province_id'] ?? ($trip['province_id'] ?? 0))));
+$aiRawMonth = (int)($_GET['month'] ?? 0);
+$aiCurrentMonth = ($aiRawMonth >= 1 && $aiRawMonth <= 12) ? $aiRawMonth : (int)date('n');
 $aiCurrentScript = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 $aiRawCurrentUrl = $aiCurrentScript === 'auth.php'
     ? 'index.php'
@@ -94,6 +96,7 @@ $aiConfigPayload = [
     'userName'          => $aiCurrentUser ? (string)$aiCurrentUser['full_name'] : '',
     'currentUrl'        => safe_redirect_path($aiRawCurrentUrl, 'index.php'),
     'defaultProvinceId' => $aiDefaultProv,
+    'currentMonth'      => $aiCurrentMonth,
     'provinces'         => $aiProvincesOut,
 ];
 ?>
@@ -102,6 +105,6 @@ $aiConfigPayload = [
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="assets/js/app.js?v=16"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=5"></script>
+<script src="assets/js/ai-chatbot.js?v=6"></script>
 </body>
 </html>

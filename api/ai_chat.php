@@ -95,15 +95,16 @@ try {
         }
 
         echo json_encode([
-            'ok'                 => true,
-            'intent'             => 'qa',
-            'mode'               => $qa['mode'],
-            'reply'              => $qa['reply'],
-            'related_locations'  => $qa['related_locations'],
-            'suggested_province' => $qa['suggested_province'],
-            'plan'               => null,
-            'plan_token'         => null,
-            'is_logged_in'       => is_logged_in(),
+            'ok'                      => true,
+            'intent'                  => 'qa',
+            'mode'                    => $qa['mode'],
+            'reply'                   => $qa['reply'],
+            'related_locations'       => $qa['related_locations'],
+            'suggested_province'      => $qa['suggested_province'],
+            'suggested_province_name' => $qa['suggested_province_name'] ?? '',
+            'plan'                    => null,
+            'plan_token'              => null,
+            'is_logged_in'            => is_logged_in(),
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

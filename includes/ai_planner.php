@@ -383,7 +383,7 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
     // Explicit modify signals when a previous plan exists in session
     if ($lastPlan !== null) {
         $hasModifyVerb = (bool)preg_match(
-            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*ngày|bớt\s+\d+\s*ngày|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*day|fewer|increase|reduce|change\s+to)(?:\b|$)/u',
+            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*ngày|bớt\s+\d+\s*ngày|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*day|cut\s+\d+\s*day|fewer|increase|reduce|prioritize|change\s+to|make\s+it)(?:\b|$)/u',
             $lower
         );
         if ($hasModifyVerb) {
@@ -1304,11 +1304,38 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         ];
     }
 
+    if ($en && function_exists('bacdu_translate_text_en')) {
+        foreach ($planDays as &$dayItem) {
+            if (!empty($dayItem['activities']) && is_array($dayItem['activities'])) {
+                foreach ($dayItem['activities'] as &$actItem) {
+                    if (!empty($actItem['title'])) {
+                        $actItem['title'] = bacdu_translate_text_en((string)$actItem['title']);
+                    }
+                    if (!empty($actItem['description'])) {
+                        $actItem['description'] = bacdu_translate_text_en((string)$actItem['description']);
+                    }
+                    if (!empty($actItem['notes'])) {
+                        $actItem['notes'] = bacdu_translate_text_en((string)$actItem['notes']);
+                    }
+                }
+                unset($actItem);
+            }
+        }
+        unset($dayItem);
+        if (is_array($stayPayload)) {
+            $stayPayload['stay_name'] = bacdu_translate_text_en((string)$stayPayload['stay_name']);
+            $stayPayload['address'] = bacdu_translate_text_en((string)$stayPayload['address']);
+            if (!empty($stayPayload['notes'])) {
+                $stayPayload['notes'] = bacdu_translate_text_en((string)$stayPayload['notes']);
+            }
+        }
+    }
+
     return [
         'title'             => $title,
         'province_id'       => $provinceId,
         'subregion_hint'    => $subregionHint,
-        'province_name'     => $province['name'],
+        'province_name'     => ($en && function_exists('bacdu_translate_text_en')) ? bacdu_translate_text_en((string)$province['name']) : $province['name'],
         'main_destination'  => $shortPlace,
         'start_date'        => $startDate,
         'end_date'          => $endDate,
@@ -1338,6 +1365,27 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 }
 
 /**
+ * Short display label for a Northern province (used on Q&A CTA buttons and chips).
+ */
+function ai_short_province_label(int $provinceId, bool $en): string
+{
+    $map = [
+        1 => ['vi' => 'Mộc Châu – Tà Xùa', 'en' => 'Moc Chau – Ta Xua'],
+        2 => ['vi' => 'Hà Giang', 'en' => 'Ha Giang'],
+        3 => ['vi' => 'Sa Pa', 'en' => 'Sa Pa'],
+        4 => ['vi' => 'Ninh Bình', 'en' => 'Ninh Binh'],
+        5 => ['vi' => 'Hạ Long', 'en' => 'Ha Long'],
+        6 => ['vi' => 'Cao Bằng', 'en' => 'Cao Bang'],
+        7 => ['vi' => 'Hà Nội', 'en' => 'Hanoi'],
+        8 => ['vi' => 'Pù Luông – Mai Châu', 'en' => 'Pu Luong – Mai Chau'],
+    ];
+    if (!isset($map[$provinceId])) {
+        return '';
+    }
+    return $en ? $map[$provinceId]['en'] : $map[$provinceId]['vi'];
+}
+
+/**
  * Grounded Q&A handler: answers travel questions using real DB locations & 12-month catalog + chat history.
  */
 function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contextProvinceId, string $lang = 'vi'): array
@@ -1345,9 +1393,10 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
     $en = ($lang === 'en');
     $lower = mb_strtolower($userMessage, 'UTF-8');
 
-    // Find relevant province (explicitly mentioned > active UI filter)
+    // Only lock onto a province before calling LLM if explicitly mentioned in the user message.
+    // Do NOT blindly attach the default filter province (e.g., Moc Chau #1) to off-topic or open discovery prompts.
     $detectedProv = ai_detect_province_in_text($lower);
-    $targetProv = $detectedProv > 0 ? $detectedProv : $contextProvinceId;
+    $targetProv = $detectedProv;
 
     // Detect month mentioned in question
     $monthNum = 0;
@@ -1368,6 +1417,32 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
         }
     }
 
+    $fetchProvinceLocations = static function (int $pid) use ($pdo, $en): array {
+        $stmt = $pdo->prepare("
+            SELECT id, name, location_type, ref_price, price_unit, short_desc, seasonal_note, signature_dishes
+            FROM locations
+            WHERE province_id = ? AND status = 'active'
+            ORDER BY id ASC
+            LIMIT 8
+        ");
+        $stmt->execute([$pid]);
+        $rels = [];
+        $ctx = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $locName = ($en && function_exists('bacdu_translate_text_en'))
+                ? bacdu_translate_text_en((string)$row['name'])
+                : (string)$row['name'];
+            $rels[] = [
+                'id'   => (int)$row['id'],
+                'name' => $locName,
+                'type' => $row['location_type'],
+            ];
+            $extra = mb_substr((string)($row['signature_dishes'] ?: ($row['seasonal_note'] ?: $row['short_desc'])), 0, 90, 'UTF-8');
+            $ctx[] = "{$locName} (" . format_vnd($row['ref_price'], true) . "): {$extra}";
+        }
+        return [$rels, $ctx];
+    };
+
     // Gather grounded DB facts
     $monthsCat = get_months_catalog();
     $monthFact = '';
@@ -1379,23 +1454,7 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
     $relatedLocations = [];
     $locContextLines = [];
     if ($targetProv > 0) {
-        $stmt = $pdo->prepare("
-            SELECT id, name, location_type, ref_price, price_unit, short_desc, seasonal_note, signature_dishes
-            FROM locations
-            WHERE province_id = ? AND status = 'active'
-            ORDER BY id ASC
-            LIMIT 8
-        ");
-        $stmt->execute([$targetProv]);
-        foreach ($stmt->fetchAll() as $row) {
-            $relatedLocations[] = [
-                'id'   => (int)$row['id'],
-                'name' => $row['name'],
-                'type' => $row['location_type'],
-            ];
-            $extra = mb_substr((string)($row['signature_dishes'] ?: ($row['seasonal_note'] ?: $row['short_desc'])), 0, 90, 'UTF-8');
-            $locContextLines[] = "{$row['name']} (" . format_vnd($row['ref_price'], true) . "): {$extra}";
-        }
+        [$relatedLocations, $locContextLines] = $fetchProvinceLocations($targetProv);
     } else {
         $seasonSummary = [];
         foreach ($monthsCat as $mIdx => $mc) {
@@ -1454,11 +1513,30 @@ function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contex
             : 'Chào bạn! Bạn cứ hỏi mình về mùa hoa, thời tiết hay món ngon miền Bắc nhé. Nếu muốn lên lịch chi tiết thì nhắn số ngày, số người và ngân sách hoặc chọn nhanh bộ lọc phía trên là được.';
     }
 
+    // Detect whether the reply is an off-topic refusal (never attach place pills/CTA on refusals)
+    $isRefusal = (bool)preg_match(
+        '/(?:không thể giúp|không thể chia sẻ|không thể tiết lộ|không thể cung cấp|không lặp lại|ngoài chuyện du lịch|bỏ qua nhé|cannot\s+(?:help|share|reveal|repeat)|can\'t\s+(?:help|share|reveal|repeat)|off-topic|only help with|internal system)/ui',
+        $reply
+    );
+
+    if ($isRefusal) {
+        $targetProv = 0;
+        $relatedLocations = [];
+    } elseif ($targetProv === 0) {
+        // If user asked an open discovery question ("2 ngày gần Hà Nội đi đâu?"), infer suggested province from the assistant's own recommendation
+        $replyProv = ai_detect_province_in_text(mb_strtolower($reply, 'UTF-8'));
+        if ($replyProv > 0) {
+            $targetProv = $replyProv;
+            [$relatedLocations] = $fetchProvinceLocations($targetProv);
+        }
+    }
+
     return [
-        'mode'                => $llm['mode'],
-        'reply'               => $reply,
-        'related_locations'   => array_slice($relatedLocations, 0, 5),
-        'suggested_province'  => $targetProv,
+        'mode'                    => $llm['mode'],
+        'reply'                   => $reply,
+        'related_locations'       => array_slice($relatedLocations, 0, 5),
+        'suggested_province'      => $targetProv,
+        'suggested_province_name' => $targetProv > 0 ? ai_short_province_label($targetProv, $en) : '',
     ];
 }
 
