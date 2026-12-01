@@ -5,9 +5,10 @@
 
 .bd-ai-fab {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: calc(22px + env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
   z-index: 1055;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -148,7 +149,8 @@
 
 .bd-ai-filter-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
   gap: 0.45rem 0.55rem;
 }
 
@@ -259,8 +261,10 @@
 /* Messages Stream */
 .bd-ai-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 0.85rem;
   display: flex;
   flex-direction: column;
@@ -819,17 +823,85 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575.98px) {
+  body.bd-ai-open {
+    overflow: hidden;
+  }
+  body.bd-ai-open .bd-ai-fab {
+    display: none;
+  }
   .bd-ai-fab {
-    right: 14px;
-    bottom: 14px;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
     padding: 0.62rem 0.95rem;
   }
   .bd-ai-panel {
-    right: 12px;
-    bottom: 68px;
-    width: calc(100vw - 24px);
-    height: min(76vh, 620px);
+    inset: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    overscroll-behavior: contain;
+  }
+  .bd-ai-header {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+    padding-left: calc(0.9rem + env(safe-area-inset-left));
+    padding-right: calc(0.9rem + env(safe-area-inset-right));
+  }
+  .bd-ai-icon-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 0.96rem;
+  }
+  .bd-ai-filters {
+    max-height: 46dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bd-ai-field select,
+  .bd-ai-field input,
+  .bd-ai-composer input {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+  .bd-ai-chip {
+    min-height: 36px;
+    padding: 0.32rem 0.72rem;
+    font-size: 0.76rem;
+  }
+  .bd-ai-run-btn,
+  .bd-ai-save-btn {
+    min-height: 44px;
+    font-size: 0.84rem;
+  }
+  .bd-ai-prompt-pill,
+  .bd-ai-refine-chip,
+  .bd-ai-place-pill,
+  .bd-ai-qa-plan-cta {
+    min-height: 36px;
+    padding: 0.36rem 0.68rem;
+    font-size: 0.76rem;
+  }
+  .bd-ai-days {
+    max-height: none;
+    overflow-y: visible;
+  }
+  .bd-ai-composer {
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+    padding-left: calc(0.75rem + env(safe-area-inset-left));
+    padding-right: calc(0.75rem + env(safe-area-inset-right));
+  }
+  .bd-ai-send-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

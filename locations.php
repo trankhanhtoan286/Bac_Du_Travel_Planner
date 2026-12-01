@@ -265,8 +265,8 @@ require_once __DIR__ . '/includes/header.php';
                   <input type="hidden" name="action" value="toggle">
                   <input type="hidden" name="location_id" value="<?= (int)$loc['id'] ?>">
                   <input type="hidden" name="redirect" value="<?= e($_SERVER['REQUEST_URI'] ?? 'locations.php') ?>">
-                  <button type="submit" title="<?= $isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích' ?>">
-                    <i class="bi <?= $isFav ? 'bi-heart-fill text-danger' : 'bi-heart' ?>"></i>
+                  <button type="submit" title="<?= $isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích' ?>" aria-label="<?= $isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích' ?> <?= e($loc['name']) ?>">
+                    <i class="bi <?= $isFav ? 'bi-heart-fill text-danger' : 'bi-heart' ?>" aria-hidden="true"></i>
                   </button>
                 </form>
               </div>

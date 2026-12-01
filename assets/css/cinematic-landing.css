@@ -775,71 +775,122 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
 }
 
 @media (max-width: 991px) {
-  .scene-arrival {
-    --length: 175;
+  body.cinematic-home::before,
+  body.cinematic-home::after {
+    display: none;
+  }
+  .arrival-mist-video {
+    display: none !important;
+  }
+  .scene-arrival,
+  .scene-chronicle,
+  .scene-departure {
+    min-height: auto !important;
+    --length: 100 !important;
   }
   .scene-arrival > .frame {
-    padding: 68px 4.5vw calc(14px + var(--safe-bottom)) !important;
+    position: relative !important;
+    height: auto !important;
+    min-height: calc(100svh - 60px);
+    overflow: visible !important;
+    justify-content: flex-start;
+    padding: 1.5rem 1rem 2.25rem !important;
+  }
+  .scene-chronicle > .frame,
+  .scene-departure > .frame {
+    position: relative !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 2.75rem 1rem !important;
+  }
+  .cin-main [data-scene][data-flow] > .frame {
+    padding: 2.75rem 1rem;
   }
   .arrival-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.7rem;
+    gap: 1rem;
   }
   .arrival-meta-bar {
-    font-size: 0.62rem;
-    padding: 0.18rem 0.5rem;
-    margin-bottom: 0.35rem;
+    font-size: 0.66rem;
+    padding: 0.22rem 0.55rem;
+    margin-bottom: 0.45rem;
     gap: 0.35rem;
   }
   .cin-display-h1 {
-    font-size: clamp(1.55rem, 5.4vw, 2.2rem);
-    line-height: 1.04;
-    margin-bottom: 0.35rem;
+    font-size: clamp(1.65rem, 6.2vw, 2.25rem);
+    line-height: 1.12;
+    margin-bottom: 0.45rem;
+  }
+  .cin-display-h2 {
+    font-size: clamp(1.45rem, 5.2vw, 2.4rem);
   }
   .arrival-subcopy {
-    font-size: 0.78rem;
-    line-height: 1.38;
-    margin-bottom: 0.55rem;
+    font-size: 0.88rem;
+    line-height: 1.48;
+    margin-bottom: 0.75rem;
   }
   .arrival-cta-row {
-    gap: 0.45rem;
+    gap: 0.5rem;
   }
   .arrival-cta-row .btn-cin-amber,
   .arrival-cta-row .btn-cin-ghost {
-    padding: 0.42rem 0.72rem;
-    font-size: 0.76rem;
-    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0.6rem 0.95rem;
+    font-size: 0.85rem;
+    gap: 0.4rem;
   }
   .dispatch-console {
-    padding: 0.65rem 0.85rem;
+    padding: 0.9rem 0.95rem;
+    background: rgba(16, 36, 28, 0.94);
   }
   .dispatch-header {
-    padding-bottom: 0.35rem;
-    margin-bottom: 0.4rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.55rem;
   }
   .dispatch-title {
-    font-size: 0.84rem;
+    font-size: 0.9rem;
   }
   .dispatch-stamp {
-    font-size: 0.6rem;
-    padding: 0.12rem 0.4rem;
+    font-size: 0.64rem;
+    padding: 0.14rem 0.45rem;
   }
   .dispatch-console .form-label {
-    font-size: 0.66rem;
-    margin-bottom: 0.12rem;
+    font-size: 0.74rem;
+    margin-bottom: 0.2rem;
   }
   .dispatch-console .form-select {
-    font-size: 0.78rem;
-    padding: 0.3rem 1.6rem 0.3rem 0.5rem;
+    font-size: 16px;
+    min-height: 44px;
+    padding: 0.45rem 2rem 0.45rem 0.65rem;
   }
   .dispatch-console .btn-cin-ink {
-    padding: 0.42rem 0.8rem !important;
-    font-size: 0.8rem;
+    min-height: 44px;
+    padding: 0.6rem 0.9rem !important;
+    font-size: 0.88rem;
   }
   .dispatch-hot-strip {
-    margin-top: 0.4rem;
-    padding-top: 0.35rem;
-    font-size: 0.72rem;
+    margin-top: 0.55rem;
+    padding-top: 0.45rem;
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .chronicle-rail-viewport {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.5rem;
+  }
+  .chronicle-track {
+    transform: none !important;
+    padding: 0.25rem 0.25rem 0.5rem;
+    gap: 0.85rem;
+  }
+  .chronicle-step-card {
+    width: min(82vw, 300px);
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
   }
 }
 
@@ -925,8 +976,9 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
 
 .almanac-months-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.65rem;
+  min-width: 0;
 }
 
 .almanac-month-cell {
@@ -934,6 +986,8 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
   padding: 0.85rem 0.9rem;
   background: var(--cin-paper-card);
   border: 1px solid rgba(20, 34, 27, 0.18);
@@ -1012,16 +1066,23 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
 
 @media (max-width: 991px) {
   .almanac-interactive-deck {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .almanac-months-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 575px) {
   .almanac-months-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .almanac-month-cell {
+    padding: 0.68rem 0.72rem;
+  }
+  .almanac-month-cell .m-name {
+    font-size: 0.95rem;
   }
 }
 
@@ -1474,7 +1535,7 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
   margin: 0 auto 0.85rem;
 }
 
-@media (max-height: 700px) {
+@media (max-height: 700px) and (min-width: 768px) {
   .km0-compass-mini {
     width: 52px;
     height: 52px;
@@ -1489,7 +1550,7 @@ body.cinematic-home .navbar-bacdu .btn-bacdu {
 body.cinematic-home .footer-bacdu {
   background: #07110d;
   border-top: 1px solid var(--cin-brass);
-  padding-bottom: 3.5rem;
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {

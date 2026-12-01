@@ -774,20 +774,20 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
       <!-- 3. ANTI-DOUBLE-COUNT BUDGET RECONCILIATION BRIDGE -->
       <div class="col-lg-5 border-start-lg ps-lg-3">
-        <div class="d-flex justify-content-between align-items-baseline mb-1">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-1 mb-1">
           <span class="cin-eyebrow text-dark">Đối soát ngân sách (Chống cộng trùng)</span>
           <span class="font-monospace small text-muted"><?= count($accommodationsList) ?> lưu trú · <?= count($transportsList) ?> xe</span>
         </div>
-        <div class="row g-2 text-end font-monospace">
-          <div class="col-4">
+        <div class="row g-2 text-start text-sm-end font-monospace">
+          <div class="col-6 col-sm-4">
             <div class="text-muted" style="font-size:0.68rem;">Ngân sách trần</div>
             <div class="fw-bold text-dark num-col"><?= format_vnd($budgetSummary['total_budget']) ?></div>
           </div>
-          <div class="col-4">
+          <div class="col-6 col-sm-4">
             <div class="text-muted" style="font-size:0.68rem;">Dự toán liên kết</div>
             <div class="fw-bold text-primary num-col"><?= format_vnd($budgetSummary['total_estimated']) ?></div>
           </div>
-          <div class="col-4">
+          <div class="col-12 col-sm-4">
             <div class="text-muted" style="font-size:0.68rem;">Thực chi / Còn lại</div>
             <div class="fw-bold <?= $budgetSummary['remaining_vs_actual'] >= 0 ? 'text-success' : 'text-danger' ?> num-col">
               <?= format_vnd($budgetSummary['total_actual']) ?>
@@ -798,7 +798,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <div class="budget-bridge-fill-actual" style="width: <?= $actPct ?>%"></div>
           <div class="budget-bridge-fill-est" style="width: <?= $estPct ?>%"></div>
         </div>
-        <div class="d-flex justify-content-between small font-monospace text-muted" style="font-size:0.7rem;">
+        <div class="d-flex flex-wrap justify-content-between gap-1 small font-monospace text-muted" style="font-size:0.7rem;">
           <span>Còn lại so với thực chi: <strong class="<?= $budgetSummary['remaining_vs_actual'] >= 0 ? 'text-success' : 'text-danger' ?>"><?= format_vnd($budgetSummary['remaining_vs_actual']) ?></strong></span>
           <span>Checklist: <strong><?= $checklistDone ?>/<?= $checklistTotal ?></strong> (<?= $checklistPercent ?>%)</span>
         </div>
@@ -904,7 +904,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                             </span>
                           <?php endif; ?>
                         </div>
-                        <div class="d-flex align-items-center gap-1">
+                        <div class="d-flex flex-wrap align-items-center gap-1">
                           <span class="price-mono small me-1"><?= format_vnd($act['estimated_cost'], true) ?></span>
                           <!-- UC07.11: Sắp xếp thứ tự hoạt động Lên / Xuống -->
                           <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="m-0 d-inline">
@@ -912,27 +912,27 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                             <input type="hidden" name="action" value="reorder_activity">
                             <input type="hidden" name="activity_id" value="<?= (int)$act['id'] ?>">
                             <input type="hidden" name="direction" value="up">
-                            <button type="submit" class="btn btn-sm btn-light border py-0 px-1" title="Chuyển lên"><i class="bi bi-arrow-up"></i></button>
+                            <button type="submit" class="btn btn-sm btn-light border py-1 px-2" title="Chuyển lên" aria-label="Chuyển lên"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
                           </form>
                           <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="m-0 d-inline">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="reorder_activity">
                             <input type="hidden" name="activity_id" value="<?= (int)$act['id'] ?>">
                             <input type="hidden" name="direction" value="down">
-                            <button type="submit" class="btn btn-sm btn-light border py-0 px-1" title="Chuyển xuống"><i class="bi bi-arrow-down"></i></button>
+                            <button type="submit" class="btn btn-sm btn-light border py-1 px-2" title="Chuyển xuống" aria-label="Chuyển xuống"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
                           </form>
-                          <button type="button" class="btn-cin-outline py-0 px-2"
+                          <button type="button" class="btn-cin-outline py-1 px-2"
                                   title="Chỉnh sửa hoạt động"
                                   aria-label="Chỉnh sửa hoạt động"
                                   onclick='editActivityModal(<?= json_attr($act) ?>)'>
-                            <i class="bi bi-pencil"></i>
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
                           </button>
                           <!-- UC07.10: Xóa hoạt động -->
                           <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="m-0 d-inline" onsubmit="return confirm('Xóa hoạt động này?');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="delete_activity">
                             <input type="hidden" name="activity_id" value="<?= (int)$act['id'] ?>">
-                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-1 py-0 px-2" title="Xóa hoạt động"><i class="bi bi-trash"></i></button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-1 py-1 px-2" title="Xóa hoạt động" aria-label="Xóa hoạt động"><i class="bi bi-trash" aria-hidden="true"></i></button>
                           </form>
                         </div>
                       </div>
@@ -973,7 +973,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
       <!-- CỘT PHẢI TAB 1: BẢN ĐỒ LEAFLET ĐIỂM DỪNG THEO NGÀY -->
       <div class="col-lg-5">
-        <div class="cin-map-frame sticky-top" style="top: 86px; z-index: 10;">
+        <div class="cin-map-frame sticky-lg-top" style="top: 86px; z-index: 10;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
               <span class="cin-eyebrow text-dark">Tọa độ thực địa</span>

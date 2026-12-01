@@ -75,12 +75,16 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--bd-bg);
   color: var(--bd-text);
   line-height: 1.6;
-  overflow-x: hidden;
 }
 
 h1, h2, h3, h4, h5, h6, .font-serif-title {
@@ -98,16 +102,14 @@ h1, h2, h3, h4, h5, h6, .font-serif-title {
 
 a {
   text-decoration: none;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: color 0.16s ease, opacity 0.16s ease;
 }
 
 /* Navbar ngang Premium */
 .navbar-bacdu {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-  padding: 0.7rem 0;
+  background: rgba(11, 25, 20, 0.97);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.16);
+  padding: 0.55rem 0;
   z-index: 1030;
 }
 
@@ -428,8 +430,174 @@ a {
   outline-offset: 2px;
 }
 
-button, a, [role="button"], .btn {
+button, a, input, select, textarea, label, [role="button"], .btn, .almanac-month-cell, .bd-ai-chip {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(245, 158, 11, 0.18);
+}
+
+.btn-cin-amber:active,
+.btn-cin-ink:active,
+.btn-cin-ghost:active,
+.btn-cin-outline:active,
+.bd-ai-fab:active,
+.almanac-month-cell:active,
+.bd-ai-chip:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   MOBILE & BUDGET VIETNAMESE SMARTPHONE OPTIMIZATION (360px / 375px / 390px)
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .navbar-bacdu .navbar-toggler {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .navbar-bacdu .navbar-collapse {
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.5rem;
+  }
+  .navbar-bacdu .nav-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 0.85rem !important;
+    font-size: 0.92rem;
+  }
+  .cin-lang-switch {
+    gap: 4px;
+    padding: 3px;
+  }
+  .cin-lang-btn {
+    min-width: 40px;
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+  .cin-account-name {
+    max-width: 118px;
+  }
+  .cin-account-menu {
+    position: static !important;
+    width: 100%;
+    min-width: 0 !important;
+    right: auto !important;
+    left: auto !important;
+    margin-top: 0.5rem !important;
+    box-shadow: none !important;
+  }
+  .cin-account-item {
+    min-height: 44px;
+  }
+  .app-kbd-badge {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Prevent iOS Safari auto-zoom on every text/select/date/number input */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea,
+  .form-control,
+  .form-select {
+    font-size: 16px !important;
+  }
+
+  .leaflet-map-box {
+    height: clamp(230px, 38svh, 280px) !important;
+  }
+
+  /* Clear fixed #bdAiFab and iPhone/Android gesture bar at page bottom */
+  .footer-bacdu {
+    padding-top: 2.5rem;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    margin-top: 3rem;
+  }
+
+  /* Prevent badge & card footer horizontal overflow on 360px phones */
+  .slip-tag {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .field-slip-footer,
+  .loc-coord-strip,
+  .app-calm-callout,
+  .app-shift-eyebrow {
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+  }
+  .field-slip-fav button,
+  .card-fav-overlay button {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .btn-cin-amber,
+  .btn-cin-ink,
+  .btn-cin-ghost,
+  .btn-cin-outline {
+    min-height: 40px;
+  }
+  .route-strip-nodes,
+  .cin-palette-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Budget Android GPU & Battery Saver (Samsung A, Redmi, OPPO Mali/Adreno) */
+@media (max-width: 991.98px), (pointer: coarse) {
+  .dispatch-console,
+  .cin-flash-banner,
+  .auth-demo-card,
+  .auth-poster-pill,
+  .hero-planner-box,
+  .slip-tag {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .vn-dish-seal {
+    filter: none;
+  }
+  .field-slip,
+  .journal-slip {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 360px;
+  }
+}
+
+/* Touch map unlock button */
+.bd-map-touch-toggle {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 450;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(11, 25, 20, 0.88);
+  color: #f6eee0;
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0.32rem 0.78rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 4px 12px rgba(11, 25, 20, 0.25);
+  cursor: pointer;
+}
+
+.bd-map-touch-toggle.is-unlocked {
+  background: #d97706;
+  color: #0b1914;
+  border-color: #fbbf24;
 }
 
 [id] {

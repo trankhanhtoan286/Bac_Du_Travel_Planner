@@ -885,18 +885,45 @@
     }
   }
 
+  function setFilterCollapsed(collapsed) {
+    if (!elFilters || !elToggleFilter) return;
+    elFilters.classList.toggle('is-collapsed', collapsed);
+    const lbl = collapsed ? L.toggleFilterOpen : L.toggleFilter;
+    elToggleFilter.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    elToggleFilter.setAttribute('title', lbl);
+    elToggleFilter.setAttribute('aria-label', lbl);
+  }
+
+  function syncMobileViewportHeight() {
+    if (!panel.classList.contains('is-open')) return;
+    if (window.innerWidth <= 575.98 && window.visualViewport) {
+      panel.style.height = `${Math.round(window.visualViewport.height)}px`;
+    } else {
+      panel.style.height = '';
+    }
+  }
+
   function openPanel(opts = {}) {
     panel.classList.add('is-open');
+    document.body.classList.add('bd-ai-open');
     fab.setAttribute('aria-expanded', 'true');
+    syncMobileViewportHeight();
 
     if (!isAuthenticated()) {
       renderLoginGate();
       const loginLink = elMessages.querySelector('.bd-ai-gate-btn--primary');
-      if (loginLink) loginLink.focus();
+      if (loginLink && !window.matchMedia('(pointer: coarse)').matches) loginLink.focus();
       return;
     }
 
     restoreFromSession(opts);
+
+    // On phones (<= 575px), default the 5-filter drawer collapsed so greeting & messages get full room
+    const isPhone = window.innerWidth <= 575.98;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    if (isPhone && !opts.expandFilters) {
+      setFilterCollapsed(true);
+    }
 
     if (opts.provinceId && elProv) elProv.value = String(opts.provinceId);
     if (opts.startDate && elStartDate) elStartDate.value = String(opts.startDate);
@@ -913,7 +940,7 @@
 
     if (opts.autoRun) {
       submitRequest(opts.message || '', true);
-    } else {
+    } else if (!isTouch && !isPhone) {
       elInput.focus();
     }
   }
@@ -921,6 +948,8 @@
   function closePanel() {
     const focusWasInside = panel.contains(document.activeElement);
     panel.classList.remove('is-open');
+    panel.style.height = '';
+    document.body.classList.remove('bd-ai-open');
     fab.setAttribute('aria-expanded', 'false');
     if (focusWasInside) fab.focus();
   }
@@ -932,12 +961,17 @@
   elClose.addEventListener('click', closePanel);
   elReset.addEventListener('click', resetConversation);
   elToggleFilter.addEventListener('click', () => {
-    const collapsed = elFilters.classList.toggle('is-collapsed');
-    const lbl = collapsed ? L.toggleFilterOpen : L.toggleFilter;
-    elToggleFilter.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    elToggleFilter.setAttribute('title', lbl);
-    elToggleFilter.setAttribute('aria-label', lbl);
+    setFilterCollapsed(!elFilters.classList.contains('is-collapsed'));
   });
+  elInput.addEventListener('focus', () => {
+    if (window.innerWidth <= 575.98 && !elFilters.classList.contains('is-collapsed')) {
+      setFilterCollapsed(true);
+    }
+    setTimeout(syncMobileViewportHeight, 120);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncMobileViewportHeight);
+  }
 
   [elProv, elStartDate, elDays, elPax, elBudget].forEach((ctrl) => {
     if (!ctrl) return;

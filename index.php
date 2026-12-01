@@ -92,12 +92,12 @@ require_once __DIR__ . '/includes/header.php';
        ======================================================================== -->
   <section class="scene-arrival" data-scene="arrival" data-still="0.45">
     <div class="frame">
-      <!-- Layered Atmospheric Backdrop (Graded by kit/grade.js) -->
+      <!-- Layered Atmospheric Backdrop (Graded by kit/grade.js on desktop) -->
       <div class="arrival-backdrop" aria-hidden="true">
         <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg"
-             alt="" class="arrival-plate-img" data-grade>
-        <video class="arrival-mist-video" src="assets/kit/grade-assets/fog.mp4"
-               poster="assets/kit/grade-assets/fog.jpg" muted playsinline loop autoplay preload="metadata" data-grade></video>
+             alt="" class="arrival-plate-img" fetchpriority="high" decoding="async" data-grade>
+        <video class="arrival-mist-video" data-src="assets/kit/grade-assets/fog.mp4"
+               poster="assets/kit/grade-assets/fog.jpg" muted playsinline loop preload="none" data-grade></video>
         <div class="arrival-sun-shaft"></div>
 
         <!-- Lead Actor State 1 & 2: The Northern Almanac Compass Rose -->
@@ -171,7 +171,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endforeach; ?>
               </select>
             </div>
-            <div class="col-7">
+            <div class="col-12 col-sm-7">
               <label for="quickProvSelect" class="form-label">2. Điểm đến miền Bắc</label>
               <select id="quickProvSelect" name="province_id" class="form-select">
                 <option value="">Tất cả điểm đến</option>
@@ -180,7 +180,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endforeach; ?>
               </select>
             </div>
-            <div class="col-5">
+            <div class="col-12 col-sm-5">
               <label for="quickDurSelect" class="form-label">3. Thời lượng</label>
               <select id="quickDurSelect" name="duration" class="form-select">
                 <option value="">Mọi thời lượng</option>
@@ -698,43 +698,57 @@ require_once __DIR__ . '/includes/header.php';
   import { typeFx } from './assets/kit/type-fx.js';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lenis = reduced || typeof Lenis === 'undefined' ? null : new Lenis({ autoRaf: false, lerp: 0.1 });
-  const reel = createReel({ lenis });
+  const isMobileTouch = matchMedia('(max-width: 991px), (pointer: coarse)').matches;
+  const isLowMemory = Boolean(navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+  const liteMode = reduced || isMobileTouch || isLowMemory;
 
-  // 1. Cast the Page's Font Face into Type-FX
+  // Load 850 KB atmospheric mist video only on desktop high-bandwidth devices
+  const mistVideo = document.querySelector('.arrival-mist-video');
+  if (mistVideo && !liteMode && !saveData && mistVideo.dataset.src) {
+    mistVideo.src = mistVideo.dataset.src;
+    mistVideo.play().catch(() => {});
+  }
+
+  const lenis = (liteMode || typeof Lenis === 'undefined') ? null : new Lenis({ autoRaf: false, lerp: 0.1 });
+  const reel = createReel({ lenis, reducedMotion: liteMode });
+
+  // 1. Cast the Page's Font Face into Type-FX (skip expensive blur-resolve on mobile/budget phones)
   typeFx.defaults({ font: 'inherit', weight: 'inherit' });
 
-  const heroBlur = typeFx(document.querySelector('#heroBlurTitle'), 'blur-resolve', { by: 'word' });
-  const manifestoFill = typeFx(document.querySelector('#chronicleManifesto'), 'read-fill', { by: 'word' });
-  const finalSlit = typeFx(document.querySelector('#finalSlitTitle'), 'slit-scan');
+  const heroBlur = liteMode ? { p: 1 } : typeFx(document.querySelector('#heroBlurTitle'), 'blur-resolve', { by: 'word' });
+  const manifestoFill = liteMode ? { p: 1 } : typeFx(document.querySelector('#chronicleManifesto'), 'read-fill', { by: 'word' });
+  const finalSlit = liteMode ? { p: 1 } : typeFx(document.querySelector('#finalSlitTitle'), 'slit-scan');
 
-  // 2. Apply the Researched Colour Grade ("The Vertical Ray of the Sun" — Mark Lee Ping-bin)
-  const gradeSpec = {
-    ground: '#0b1914',
-    ink: '#f4efe4',
-    accent: '#d97706',
-    palette: [
-      '#0b1914', '#10241c', '#12241c', '#164e3a', '#226b50',
-      '#f4efe4', '#eae1cf', '#efe8d8', '#fbf8f1', '#14221b',
-      '#4a5d52', '#d97706', '#f59e0b', '#5c3404', '#8b7e6a'
-    ]
-  };
-  const grade = createGrade({ clock: reel, spec: gradeSpec, tier: 'lite' });
-  applyLook(grade.look, {
-    contrast: 1.12,
-    saturation: 1.16,
-    temperature: 0.16,
-    tint: -0.06,
-    lift: 0.02,
-    split: 0.35,
-    shadows: '#0e291f',
-    highlights: '#f7dfb9',
-    grain: 0.025,
-    vignette: 0.18,
-    halation: 0.14,
-    halationColor: '#e08b3e',
-    bloom: 0.12
-  });
+  // 2. Apply the Researched Colour Grade only on desktop GPUs (avoid SVG feGaussianBlur + 60Hz loop on phones)
+  if (!liteMode) {
+    const gradeSpec = {
+      ground: '#0b1914',
+      ink: '#f4efe4',
+      accent: '#d97706',
+      palette: [
+        '#0b1914', '#10241c', '#12241c', '#164e3a', '#226b50',
+        '#f4efe4', '#eae1cf', '#efe8d8', '#fbf8f1', '#14221b',
+        '#4a5d52', '#d97706', '#f59e0b', '#5c3404', '#8b7e6a'
+      ]
+    };
+    const grade = createGrade({ clock: reel, spec: gradeSpec, tier: 'lite' });
+    applyLook(grade.look, {
+      contrast: 1.12,
+      saturation: 1.16,
+      temperature: 0.16,
+      tint: -0.06,
+      lift: 0.02,
+      split: 0.35,
+      shadows: '#0e291f',
+      highlights: '#f7dfb9',
+      grain: 0.025,
+      vignette: 0.18,
+      halation: 0.14,
+      halationColor: '#e08b3e',
+      bloom: 0.12
+    });
+  }
 
   // 3. Opening Titles (Intro)
   if (!matchMedia('(max-width: 991px)').matches) {
@@ -790,29 +804,34 @@ require_once __DIR__ . '/includes/header.php';
   const hudLat = document.getElementById('hudLatCode');
 
   reel.onFrame((f) => {
+    if (liteMode) return;
     if (needleEl) needleEl.setAttribute('transform', `rotate(${heroState.rot.toFixed(1)} 120 120)`);
     if (stageEl) stageEl.style.transform = `translate(-50%, -50%) scale(${heroState.scale.toFixed(3)})`;
     if (routeLine) routeLine.setAttribute('x2', routeProg.x2.toFixed(1));
     if (km0Needle) km0Needle.setAttribute('transform', `rotate(${km0State.rot.toFixed(1)} 50 50)`);
 
-    document.documentElement.style.setProperty('--page-prog', f.progress.toFixed(3));
-    if (hudScene && f.scene) {
-      hudScene.textContent = `SC.0${f.scene.index + 1}`;
-    }
-    if (hudLat) {
-      const deg = 20 + f.progress * 3;
-      const min = Math.floor((deg % 1) * 60);
-      hudLat.textContent = `${Math.floor(deg)}°${String(min).padStart(2, '0')}'N`;
+    if (innerWidth >= 992) {
+      document.documentElement.style.setProperty('--page-prog', f.progress.toFixed(3));
+      if (hudScene && f.scene) {
+        hudScene.textContent = `SC.0${f.scene.index + 1}`;
+      }
+      if (hudLat) {
+        const deg = 20 + f.progress * 3;
+        const min = Math.floor((deg % 1) * 60);
+        hudLat.textContent = `${Math.floor(deg)}°${String(min).padStart(2, '0')}'N`;
+      }
     }
   });
 
-  reel.start();
+  if (!liteMode) {
+    reel.start();
+  }
 
-  // Ensure keyboard focus inside any unpinned/mobile or flow section scrolls cleanly past sticky navbar
+  // Ensure keyboard focus inside flow sections scrolls cleanly past sticky navbar (never hijack chatbot/modals/touch)
   addEventListener('focusin', (e) => {
     const el = e.target;
     if (!el || !(el instanceof HTMLElement) || el.classList.contains('skip-film-link')) return;
-    if (el.closest('.navbar-bacdu')) return;
+    if (isMobileTouch || el.closest('.navbar-bacdu, #bdAiPanel, .modal, .cin-palette-backdrop')) return;
     const r = el.getBoundingClientRect();
     if (r.top < 78 || r.bottom > innerHeight - 16) {
       const targetY = Math.max(0, window.scrollY + r.top - Math.round(innerHeight * 0.35));

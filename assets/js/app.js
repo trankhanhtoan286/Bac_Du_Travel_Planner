@@ -42,11 +42,40 @@ window.BacDuMap = {
       this.mapInstance.remove();
     }
 
-    this.mapInstance = L.map(containerId, { scrollWheelZoom: false }).setView(defaultCenter, defaultZoom);
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    this.mapInstance = L.map(containerId, {
+      scrollWheelZoom: false,
+      dragging: !isTouch,
+      tap: false,
+      preferCanvas: true
+    }).setView(defaultCenter, defaultZoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Bắc Du'
     }).addTo(this.mapInstance);
+
+    if (isTouch) {
+      const en = BACDU_IS_EN();
+      const lockLbl = en ? 'Tap to drag map' : 'Chạm để kéo bản đồ';
+      const unlockLbl = en ? 'Lock map (scroll page)' : 'Khóa bản đồ để cuộn';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bd-map-touch-toggle';
+      btn.innerHTML = `<i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>${lockLbl}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const unlocked = btn.classList.toggle('is-unlocked');
+        if (unlocked) {
+          this.mapInstance.dragging.enable();
+          btn.querySelector('span').textContent = unlockLbl;
+        } else {
+          this.mapInstance.dragging.disable();
+          btn.querySelector('span').textContent = lockLbl;
+        }
+      });
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.appendChild(btn);
+    }
 
     this.markerLayer = L.layerGroup().addTo(this.mapInstance);
     this.renderMarkers('all');
@@ -122,9 +151,10 @@ window.BacDuMap = {
         </div>
       `;
 
-      const marker = L.marker([lat, lng], { icon: this.createCustomIcon(pt.type) }).bindPopup(popupHtml);
+      const maxPopW = Math.min(260, Math.max(200, window.innerWidth - 64));
+      const marker = L.marker([lat, lng], { icon: this.createCustomIcon(pt.type) }).bindPopup(popupHtml, { maxWidth: maxPopW });
       this.markerLayer.addLayer(marker);
-      if (filtered.length === 1) {
+      if (filtered.length === 1 && window.innerWidth >= 576) {
         marker.openPopup();
       }
     });

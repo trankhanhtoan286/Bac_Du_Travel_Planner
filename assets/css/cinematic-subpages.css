@@ -1125,7 +1125,7 @@ body.cinematic-app {
   border-radius: 3px !important;
   border: 1px solid rgba(20, 34, 27, 0.25) !important;
   background-color: #fff !important;
-  font-size: 0.88rem !important;
+  font-size: 0.88rem;
   color: var(--cin-ink) !important;
 }
 
@@ -1708,10 +1708,13 @@ body.cinematic-app {
   border: 0;
   background: transparent;
   color: #64766b;
-  padding: 0 0.85rem 0 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   transition: color 0.15s ease;
 }
 
@@ -1722,11 +1725,69 @@ body.cinematic-app {
 .auth-submit-btn {
   width: 100%;
   justify-content: center;
+  min-height: 44px;
   padding: 0.72rem 1.25rem;
   font-size: 0.92rem;
   font-weight: 700;
   border-radius: 5px;
   box-shadow: 0 6px 18px rgba(217, 119, 6, 0.24);
+}
+
+@media (max-width: 767.98px) {
+  .cin-subhero {
+    padding: 1.5rem 0 1.4rem;
+  }
+  .cin-subhero-title {
+    font-size: clamp(1.5rem, 5.6vw, 2.4rem);
+    line-height: 1.15;
+  }
+  .cin-dossier-hero-main {
+    padding: 1.15rem 1rem;
+  }
+  .app-view-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+  .app-view-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .app-view-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 40px;
+  }
+  .cin-toast-stack {
+    top: calc(64px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .cin-day-dossier {
+    padding: 0.9rem;
+  }
+  .cin-activity-slip {
+    padding: 0.78rem;
+  }
+  .timeline-container {
+    padding-left: 1.45rem;
+  }
+  .timeline-container::before {
+    left: 9px;
+  }
+  .timeline-dot {
+    width: 20px;
+    height: 20px;
+    left: -1.45rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .editorial-matrix-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -531,6 +531,7 @@ foreach ($allTemplates as $tplItem) {
       <!-- 3. SYSTEM INVENTORY LEDGER (TABULAR NUMBERS) -->
       <div class="col-lg-4 border-start-lg ps-lg-3">
         <span class="cin-eyebrow text-dark d-block mb-1">Chỉ số vận hành toàn hệ thống</span>
+        <div class="table-responsive">
         <table class="app-table">
           <tbody>
             <tr>
@@ -551,6 +552,7 @@ foreach ($allTemplates as $tplItem) {
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </section>
@@ -937,10 +939,10 @@ foreach ($allTemplates as $tplItem) {
           <span class="cin-day-badge me-2">KỊCH BẢN MẪU</span>
           <span class="fw-bold" style="font-family: var(--font-display); font-size: 1.2rem;">Quản lý Ngày và Hoạt động trong Lịch trình mẫu</span>
         </div>
-        <form action="admin.php" method="get" class="d-flex align-items-center gap-2 m-0">
+        <form action="admin.php" method="get" class="d-flex flex-wrap align-items-center gap-2 m-0 w-100 w-md-auto">
           <input type="hidden" name="tab" value="template_days">
           <label class="small fw-bold text-nowrap font-monospace">CHỌN MẪU:</label>
-          <select name="template_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          <select name="template_id" class="form-select form-select-sm flex-grow-1" style="min-width: 0; max-width: 100%;" onchange="this.form.submit()">
             <?php foreach ($allTemplates as $tplOpt): ?>
               <option value="<?= (int)$tplOpt['id'] ?>" <?= (int)$tplOpt['id'] === $selectedTplId ? 'selected' : '' ?>>
                 #<?= (int)$tplOpt['id'] ?> — <?= e($tplOpt['title']) ?> (<?= (int)$tplOpt['duration_days'] ?>N<?= (int)$tplOpt['duration_nights'] ?>Đ)

@@ -30,7 +30,7 @@ if ($currentUser) {
 <html lang="<?= html_lang_attr() ?>">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1914">
   <title><?= e($pageTitle) ?></title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1914'/%3E%3Cpath d='M12 46L26 22l10 15 6-9 10 18H12z' fill='%23f59e0b'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%23fef3c7'/%3E%3C/svg%3E">
@@ -39,14 +39,17 @@ if ($currentUser) {
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <?php $needsMap = in_array($currentPage, ['locations.php', 'location_detail.php', 'template_detail.php', 'trip_detail.php', 'share.php'], true); ?>
+  <?php if ($needsMap): ?>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="assets/css/style.css?v=17">
+  <?php endif; ?>
+  <link rel="stylesheet" href="assets/css/style.css?v=18">
   <?php if ($currentPage === 'index.php'): ?>
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=15">
-  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=15">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=7">
+  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=16">
+  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=16">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=8">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];
@@ -64,10 +67,10 @@ if ($currentUser) {
 <!-- Thanh điều hướng ngang Cinematic Lacquer (3-Zone Balanced Layout) -->
 <nav class="navbar navbar-expand-lg navbar-dark navbar-bacdu sticky-top" data-bs-theme="dark">
   <div class="container-xxl px-3 px-xl-4">
-    <a class="navbar-brand brand-logo text-nowrap me-lg-3" href="index.php">
-      <div>
-        <span class="d-block lh-1" style="font-family: var(--font-display, 'Playfair Display', serif); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em;"><?= e(APP_NAME) ?></span>
-        <small class="fw-semibold" style="font-family: var(--font-mono, monospace); font-size: 0.65rem; letter-spacing: 0.08em; color: #f59e0b;">Miền Bắc · 12 Tháng</small>
+    <a class="navbar-brand brand-logo text-nowrap me-lg-3 py-0" href="index.php">
+      <div class="d-flex flex-column">
+        <span class="d-block lh-1" style="font-family: var(--font-display, 'Playfair Display', serif); font-size: 1.38rem; font-weight: 700; letter-spacing: -0.01em;"><?= e(APP_NAME) ?></span>
+        <small class="fw-semibold d-none d-sm-block" style="font-family: var(--font-mono, monospace); font-size: 0.65rem; letter-spacing: 0.08em; color: #f59e0b;">Miền Bắc · 12 Tháng</small>
       </div>
     </a>
 
@@ -121,7 +124,7 @@ if ($currentUser) {
         <?php endif; ?>
       </ul>
 
-      <div class="d-flex align-items-center gap-2 flex-nowrap ms-lg-2">
+      <div class="d-flex align-items-center gap-2 flex-wrap flex-lg-nowrap pt-2 mt-2 mt-lg-0 pt-lg-0 border-top border-secondary border-opacity-25 border-lg-0 ms-lg-2">
         <div class="cin-lang-switch" role="group" aria-label="<?= e(t('Chọn ngôn ngữ', 'Language switcher')) ?>">
           <a href="<?= e(lang_switch_url('vi')) ?>"
              class="cin-lang-btn <?= !is_en() ? 'active' : '' ?>"
