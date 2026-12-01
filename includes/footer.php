@@ -94,6 +94,6 @@ $aiConfigPayload = [
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="assets/js/app.js?v=16"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=1"></script>
+<script src="assets/js/ai-chatbot.js?v=2"></script>
 </body>
 </html>

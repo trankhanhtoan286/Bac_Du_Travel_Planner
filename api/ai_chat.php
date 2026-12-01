@@ -55,12 +55,12 @@ try {
     $parsed = ai_parse_constraints($message, $input, $provinces);
     $plan = ai_build_constrained_plan($pdo, $parsed, $lang);
 
-    $geminiAdvice = ai_enhance_with_gemini($plan, $message, $lang);
-    $mode = $geminiAdvice !== null ? 'gemini' : 'smart_php';
+    $llm = ai_enhance_with_llm($plan, $message, $lang);
+    $mode = $llm['mode'];
 
-    if ($geminiAdvice !== null) {
-        $plan['ai_advice'] = $geminiAdvice;
-        $replyText = $geminiAdvice;
+    if ($llm['text'] !== null) {
+        $plan['ai_advice'] = $llm['text'];
+        $replyText = $llm['text'];
     } else {
         $replyText = $lang === 'en'
             ? "Here is an optimized {$plan['days']}D{$plan['nights']}N {$plan['main_destination']} itinerary for {$plan['pax_count']} travelers tailored to your " . format_vnd($plan['total_budget']) . " budget ({$plan['style_label']} style)."

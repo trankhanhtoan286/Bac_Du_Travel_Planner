@@ -64,7 +64,9 @@
     saving: 'Saving itinerary...',
     thinking: 'Optimizing stops, schedule, and costs...',
     errGeneric: 'Unable to reach AI planner right now. Please try again.',
+    modeKira: 'Kira AI + DB',
     modeGemini: 'Gemini AI + DB',
+    modeCompat: 'AI + DB',
     modePhp: 'Smart DB Engine',
   } : {
     fabLabel: 'Trợ lý AI Lập lịch',
@@ -110,7 +112,9 @@
     saving: 'Đang lưu chuyến đi...',
     thinking: 'Đang cân đối địa điểm, khung giờ và chi phí...',
     errGeneric: 'Không thể kết nối Trợ lý AI lúc này. Vui lòng thử lại.',
+    modeKira: 'Kira AI + CSDL',
     modeGemini: 'Gemini AI + CSDL',
+    modeCompat: 'AI + CSDL',
     modePhp: 'Smart Planner CSDL',
   };
 
@@ -281,7 +285,9 @@
       const pct = Math.min(100, Math.max(0, Number(plan.budget_percent || 0)));
       const isWarn = plan.budget_status === 'under_minimum' || plan.budget_status === 'tight';
       const br = plan.breakdown || {};
-      const modeLabel = data.mode === 'gemini' ? L.modeGemini : L.modePhp;
+      const modeLabel = data.mode === 'kira'
+        ? L.modeKira
+        : (data.mode === 'gemini' ? L.modeGemini : (data.mode === 'openai_compat' ? L.modeCompat : L.modePhp));
 
       const daysHtml = (plan.days_list || []).map((day) => {
         const actsHtml = (day.activities || []).map((a) => {

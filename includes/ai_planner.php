@@ -10,22 +10,69 @@
 require_once __DIR__ . '/helpers.php';
 
 /**
- * Resolve optional Gemini API key from environment or local gitignored secrets file.
+ * Resolve optional LLM provider config (Kira AI / OpenAI-compatible / Gemini)
+ * from environment variables or local gitignored config/secrets.local.php.
  */
-function ai_get_gemini_api_key(): string
+function ai_get_llm_config(): array
 {
-    $envKey = trim((string)(getenv('GEMINI_API_KEY') ?: ''));
-    if ($envKey !== '') {
-        return $envKey;
-    }
+    $local = [];
     $localFile = __DIR__ . '/../config/secrets.local.php';
     if (is_file($localFile)) {
-        $cfg = @include $localFile;
-        if (is_array($cfg) && !empty($cfg['GEMINI_API_KEY'])) {
-            return trim((string)$cfg['GEMINI_API_KEY']);
+        $loaded = @include $localFile;
+        if (is_array($loaded)) {
+            $local = $loaded;
         }
     }
-    return '';
+
+    $read = static function (string $name) use ($local): string {
+        $v = getenv($name);
+        if ($v !== false && trim((string)$v) !== '') {
+            return trim((string)$v);
+        }
+        return trim((string)($local[$name] ?? ''));
+    };
+
+    $aiKey = $read('AI_API_KEY');
+    $geminiKey = $read('GEMINI_API_KEY');
+    $baseUrl = rtrim($read('AI_API_BASE_URL'), '/');
+    $model = $read('AI_MODEL');
+
+    // Auto-detect Kira AI keys (kira_...) even if pasted into GEMINI_API_KEY
+    $effectiveKey = $aiKey !== '' ? $aiKey : $geminiKey;
+    if ($effectiveKey === '') {
+        return ['provider' => 'none', 'api_key' => '', 'base_url' => '', 'model' => ''];
+    }
+
+    if (str_starts_with($effectiveKey, 'kira_')) {
+        return [
+            'provider' => 'kira',
+            'api_key'  => $effectiveKey,
+            'base_url' => $baseUrl !== '' ? $baseUrl : 'https://kiraai.vn/api/v1',
+            'model'    => $model !== '' ? $model : 'deepseek-v4-flash-sale',
+        ];
+    }
+
+    if ($aiKey !== '' && $baseUrl !== '') {
+        return [
+            'provider' => 'openai_compat',
+            'api_key'  => $aiKey,
+            'base_url' => $baseUrl,
+            'model'    => $model !== '' ? $model : 'gpt-4o-mini',
+        ];
+    }
+
+    return [
+        'provider' => 'gemini',
+        'api_key'  => $effectiveKey,
+        'base_url' => 'https://generativelanguage.googleapis.com/v1beta',
+        'model'    => $model !== '' ? $model : 'gemini-2.5-flash',
+    ];
+}
+
+function ai_get_gemini_api_key(): string
+{
+    $cfg = ai_get_llm_config();
+    return $cfg['provider'] === 'gemini' ? $cfg['api_key'] : '';
 }
 
 /**
@@ -663,13 +710,14 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 }
 
 /**
- * Optional Gemini API call for natural-language advice grounded strictly in the PHP-constrained plan.
+ * Optional LLM advice grounded strictly in the PHP-constrained plan.
+ * Supports Kira AI / OpenAI-compatible chat completions and Google Gemini REST API.
  */
-function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang = 'vi'): ?string
+function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'vi'): array
 {
-    $apiKey = ai_get_gemini_api_key();
-    if ($apiKey === '' || !function_exists('curl_init')) {
-        return null;
+    $cfg = ai_get_llm_config();
+    if ($cfg['provider'] === 'none' || !function_exists('curl_init')) {
+        return ['mode' => 'smart_php', 'text' => null];
     }
 
     $stops = [];
@@ -678,28 +726,69 @@ function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang =
         $stops[] = $day['title'] . ': ' . implode(', ', $names);
     }
 
-    $langInst = $lang === 'en'
-        ? 'Reply in natural, concise American English (2-3 sentences max, plain text, no markdown bullets).'
-        : 'Trả lời bằng tiếng Việt tự nhiên, ngắn gọn (tối đa 2-3 câu, văn bản thuần không dùng markdown bullet).';
+    $systemInst = $lang === 'en'
+        ? 'You are Bac Du, a Northern Vietnam travel planner assistant. Reply in natural, concise American English (2-3 sentences max, plain text, no markdown bullets).'
+        : 'Bạn là trợ lý du lịch miền Bắc Việt Nam Bắc Du. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn (tối đa 2-3 câu, văn bản thuần, không dùng markdown hay ký tự *).';
 
-    $prompt = "You are Bac Du, a Northern Vietnam travel planner assistant. {$langInst}\n"
-        . "User request: " . ($userMessage !== '' ? $userMessage : 'Build a budget trip plan') . "\n"
+    $userPrompt = "User request: " . ($userMessage !== '' ? $userMessage : 'Build a budget trip plan') . "\n"
         . "Verified plan: {$plan['title']}. Dates: {$plan['start_date']} to {$plan['end_date']}. "
         . "Travelers: {$plan['pax_count']}. Budget cap: {$plan['total_budget']} VND. Estimated total: {$plan['estimated_total']} VND.\n"
         . "Itinerary: " . implode(' | ', $stops) . "\n"
-        . "Give practical clothing, timing, or local food advice for this exact plan without inventing fake prices or outside places.";
+        . "Give practical clothing, timing, transport, or local food advice for this exact plan without inventing fake prices or outside places.";
 
+    if ($cfg['provider'] === 'kira' || $cfg['provider'] === 'openai_compat') {
+        $payload = json_encode([
+            'model'       => $cfg['model'],
+            'messages'    => [
+                ['role' => 'system', 'content' => $systemInst],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+            'temperature' => 0.5,
+            'max_tokens'  => 1200,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $url = $cfg['base_url'] . '/chat/completions';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+                'Authorization: Bearer ' . $cfg['api_key'],
+            ],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 18,
+        ]);
+        $raw = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false || $httpCode !== 200) {
+            return ['mode' => 'smart_php', 'text' => null];
+        }
+        $decoded = json_decode($raw, true);
+        $text = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+        $text = trim((string)preg_replace('/<think>.*?<\/think>/is', '', $text));
+        if ($text !== '') {
+            return ['mode' => $cfg['provider'], 'text' => $text];
+        }
+        return ['mode' => 'smart_php', 'text' => null];
+    }
+
+    // Google Gemini REST API
     $payload = json_encode([
         'contents' => [
-            ['role' => 'user', 'parts' => [['text' => $prompt]]],
+            ['role' => 'user', 'parts' => [['text' => $systemInst . "\n" . $userPrompt]]],
         ],
         'generationConfig' => [
             'temperature'     => 0.5,
-            'maxOutputTokens' => 220,
+            'maxOutputTokens' => 260,
         ],
     ], JSON_UNESCAPED_UNICODE);
 
-    $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . rawurlencode($apiKey);
+    $url = $cfg['base_url'] . '/models/' . rawurlencode($cfg['model']) . ':generateContent?key=' . rawurlencode($cfg['api_key']);
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
@@ -707,18 +796,27 @@ function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang =
         CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT        => 9,
+        CURLOPT_TIMEOUT        => 12,
     ]);
     $raw = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 
     if ($raw === false || $httpCode !== 200) {
-        return null;
+        return ['mode' => 'smart_php', 'text' => null];
     }
     $decoded = json_decode($raw, true);
     $text = trim((string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? ''));
-    return $text !== '' ? $text : null;
+    if ($text !== '') {
+        return ['mode' => 'gemini', 'text' => $text];
+    }
+    return ['mode' => 'smart_php', 'text' => null];
+}
+
+function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang = 'vi'): ?string
+{
+    $res = ai_enhance_with_llm($plan, $userMessage, $lang);
+    return $res['text'];
 }
 
 /**
