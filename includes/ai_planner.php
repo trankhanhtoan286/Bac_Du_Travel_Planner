@@ -1,17 +1,16 @@
 <?php
 /**
- * Bắc Du AI Travel Planner & Constraint Engine
- * - Parses Vietnamese & English chat messages + 4-filter inputs (Province, Duration, Pax, Total Budget, Style).
- * - Builds realistic day-by-day itineraries grounded strictly in the 73 active catalog locations.
- * - Enforces hard budget (<= total_budget), group-size cost scaling, and non-overlapping schedules.
- * - Optionally enhances tips via Gemini API (GEMINI_API_KEY) with zero-failure Smart PHP Fallback.
+ * Bắc Du AI Travel Planner & Multi-Turn Conversational Engine (v2)
+ * - Intent classification: 'qa' (free Q&A grounded in DB), 'plan' (new constrained plan), 'modify' (multi-turn plan edits).
+ * - Hard constraints: Province, Start Date / Season, Duration, Pax Count, Max Total Budget, Style, Excluded Stops.
+ * - Multi-provider LLM: Kira AI (OpenAI-compatible, deepseek-v4-flash-sale), Generic OpenAI-compatible, Google Gemini,
+ *   plus zero-failure Smart PHP Fallback.
  */
 
 require_once __DIR__ . '/helpers.php';
 
 /**
- * Resolve optional LLM provider config (Kira AI / OpenAI-compatible / Gemini)
- * from environment variables or local gitignored config/secrets.local.php.
+ * Resolve optional LLM provider config from environment variables or gitignored config/secrets.local.php.
  */
 function ai_get_llm_config(): array
 {
@@ -37,7 +36,6 @@ function ai_get_llm_config(): array
     $baseUrl = rtrim($read('AI_API_BASE_URL'), '/');
     $model = $read('AI_MODEL');
 
-    // Auto-detect Kira AI keys (kira_...) even if pasted into GEMINI_API_KEY
     $effectiveKey = $aiKey !== '' ? $aiKey : $geminiKey;
     if ($effectiveKey === '') {
         return ['provider' => 'none', 'api_key' => '', 'base_url' => '', 'model' => ''];
@@ -76,6 +74,167 @@ function ai_get_gemini_api_key(): string
 }
 
 /**
+ * Shared low-level LLM call supporting Kira AI / OpenAI-compatible & Gemini APIs.
+ * $messages is an array of ['role' => 'system'|'user'|'assistant', 'content' => string].
+ */
+function ai_call_llm(array $messages, int $maxTokens = 2400, float $temperature = 0.5): array
+{
+    $cfg = ai_get_llm_config();
+    if ($cfg['provider'] === 'none' || !function_exists('curl_init')) {
+        return ['mode' => 'smart_php', 'text' => null];
+    }
+
+    if ($cfg['provider'] === 'kira' || $cfg['provider'] === 'openai_compat') {
+        $payload = json_encode([
+            'model'       => $cfg['model'],
+            'messages'    => $messages,
+            'temperature' => $temperature,
+            'max_tokens'  => $maxTokens,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $url = $cfg['base_url'] . '/chat/completions';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+                'Authorization: Bearer ' . $cfg['api_key'],
+            ],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 20,
+        ]);
+        $raw = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false || $httpCode !== 200) {
+            return ['mode' => 'smart_php', 'text' => null];
+        }
+        $decoded = json_decode($raw, true);
+        $text = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+        $text = trim((string)preg_replace('/<think>.*?<\/think>/is', '', $text));
+        if ($text !== '') {
+            return ['mode' => $cfg['provider'], 'text' => $text];
+        }
+        return ['mode' => 'smart_php', 'text' => null];
+    }
+
+    // Google Gemini REST API
+    $flatPrompt = [];
+    foreach ($messages as $m) {
+        $role = strtoupper((string)($m['role'] ?? 'user'));
+        $flatPrompt[] = "{$role}: " . (string)($m['content'] ?? '');
+    }
+    $payload = json_encode([
+        'contents' => [
+            ['role' => 'user', 'parts' => [['text' => implode("\n\n", $flatPrompt)]]],
+        ],
+        'generationConfig' => [
+            'temperature'     => $temperature,
+            'maxOutputTokens' => min(600, $maxTokens),
+        ],
+    ], JSON_UNESCAPED_UNICODE);
+
+    $url = $cfg['base_url'] . '/models/' . rawurlencode($cfg['model']) . ':generateContent?key=' . rawurlencode($cfg['api_key']);
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT        => 12,
+    ]);
+    $raw = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($raw === false || $httpCode !== 200) {
+        return ['mode' => 'smart_php', 'text' => null];
+    }
+    $decoded = json_decode($raw, true);
+    $text = trim((string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? ''));
+    if ($text !== '') {
+        return ['mode' => 'gemini', 'text' => $text];
+    }
+    return ['mode' => 'smart_php', 'text' => null];
+}
+
+/**
+ * Province keyword map reused across parser, intent classifier, and Q&A retrieval.
+ */
+function ai_province_keywords(): array
+{
+    return [
+        1 => ['mộc châu', 'moc chau', 'tà xùa', 'ta xua', 'sơn la', 'son la', 'bắc yên', 'bac yen'],
+        2 => ['hà giang', 'ha giang', 'đồng văn', 'dong van', 'mèo vạc', 'meo vac', 'lũng cú', 'lung cu', 'mã pì lèng', 'ma pi leng', 'nho quế', 'nho que'],
+        3 => ['sa pa', 'sapa', 'y tý', 'y ty', 'fansipan', 'lào cai', 'lao cai', 'mường hoa', 'muong hoa', 'cát cát', 'cat cat'],
+        4 => ['ninh bình', 'ninh binh', 'tràng an', 'trang an', 'tam cốc', 'tam coc', 'hang múa', 'hang mua', 'bái đính', 'bai dinh'],
+        5 => ['hạ long', 'ha long', 'cô tô', 'co to', 'quảng ninh', 'quang ninh', 'yên tử', 'yen tu', 'vân đồn', 'van don'],
+        6 => ['cao bằng', 'cao bang', 'bản giốc', 'ban gioc', 'pác bó', 'pac bo', 'trùng khánh', 'trung khanh', 'thang hen'],
+        7 => ['hà nội', 'ha noi', 'hanoi', 'phố cổ', 'hoàn kiếm', 'hoan kiem', 'ba vì', 'ba vi', 'tây hồ'],
+        8 => ['pù luông', 'pu luong', 'mai châu', 'mai chau', 'thanh hóa', 'thanh hoa', 'hòa bình', 'hoa binh', 'bản lác', 'ban lac'],
+    ];
+}
+
+/**
+ * Detect province mentioned directly in message text (returns 0 if none mentioned).
+ */
+function ai_detect_province_in_text(string $lower): int
+{
+    foreach (ai_province_keywords() as $pid => $kws) {
+        foreach ($kws as $kw) {
+            if (strpos($lower, $kw) !== false) {
+                return $pid;
+            }
+        }
+    }
+    return 0;
+}
+
+/**
+ * Classify user intent: 'plan', 'modify', or 'qa'.
+ */
+function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan): string
+{
+    if ($forcePlan || trim($message) === '') {
+        return 'plan';
+    }
+
+    $lower = mb_strtolower(trim($message), 'UTF-8');
+
+    // Explicit modify signals when a previous plan exists in session
+    if ($lastPlan !== null) {
+        $hasModifyVerb = (bool)preg_match(
+            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*ngày|bớt\s+\d+\s*ngày|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*day|fewer|increase|reduce|change\s+to)(?:\b|$)/u',
+            $lower
+        );
+        if ($hasModifyVerb) {
+            return 'modify';
+        }
+    }
+
+    // Explicit new plan triggers: duration, budget, pax, or "lập lịch / lên lịch / plan / itinerary"
+    $hasPlanKeyword = (bool)preg_match(
+        '/(?:lập lịch|lên lịch|gợi ý lịch|tạo lịch|xếp lịch|lịch trình|kế hoạch|tạo chuyến|plan\s+(?:a\s+)?trip|itinerary|build\s+a\s+plan)/u',
+        $lower
+    );
+    $hasConstraintNumbers = (bool)preg_match(
+        '/(?:\d+\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b|\d+\s*(?:ngày|days?|người|khách|people|travelers?|pax)\b|\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|mil|m|k)\b|ngân sách|kinh phí|budget)/u',
+        $lower
+    );
+    if ($hasPlanKeyword || $hasConstraintNumbers) {
+        return 'plan';
+    }
+
+    // Otherwise treat as natural Q&A (greetings, seasonal questions, packing, food tips, comparisons)
+    return 'qa';
+}
+
+/**
  * Compute exact total cost of a catalog location for a group ($pax) and number of nights.
  */
 function ai_calc_location_cost(array $loc, int $pax, int $nights = 1): float
@@ -99,42 +258,46 @@ function ai_calc_location_cost(array $loc, int $pax, int $nights = 1): float
 }
 
 /**
- * Parse natural language (Vietnamese & English) merged with explicit UI filter values.
+ * Parse natural language (Vietnamese & English) merged with explicit UI filter values
+ * and optional previous plan context for multi-turn modifications.
  */
-function ai_parse_constraints(string $message, array $filters, array $provinces): array
+function ai_parse_constraints(string $message, array $filters, array $provinces, ?array $basePlan = null, array $prevExcluded = []): array
 {
     $msg = trim($message);
     $lower = mb_strtolower($msg, 'UTF-8');
 
-    $provinceId = max(0, (int)($filters['province_id'] ?? 0));
-    $days = (int)($filters['days'] ?? 0);
-    $pax = (int)($filters['pax_count'] ?? 0);
-    $budget = (float)($filters['total_budget'] ?? 0);
-    $style = trim((string)($filters['style'] ?? 'balanced'));
-    $startDate = trim((string)($filters['start_date'] ?? ''));
+    $provinceId = $basePlan ? (int)$basePlan['province_id'] : max(0, (int)($filters['province_id'] ?? 0));
+    $days = $basePlan ? (int)$basePlan['days'] : (int)($filters['days'] ?? 0);
+    $pax = $basePlan ? (int)$basePlan['pax_count'] : (int)($filters['pax_count'] ?? 0);
+    $budget = $basePlan ? (float)$basePlan['total_budget'] : (float)($filters['total_budget'] ?? 0);
+    $style = $basePlan ? (string)$basePlan['style'] : trim((string)($filters['style'] ?? 'balanced'));
+    $startDate = $basePlan ? (string)$basePlan['start_date'] : trim((string)($filters['start_date'] ?? ''));
+    $excludedIds = $basePlan ? array_values(array_unique(array_map('intval', $prevExcluded))) : [];
 
-    // 1. Detect province from message (overrides filter if explicitly mentioned)
-    $provKeywords = [
-        1 => ['mộc châu', 'moc chau', 'tà xùa', 'ta xua', 'sơn la', 'son la', 'bắc yên', 'bac yen'],
-        2 => ['hà giang', 'ha giang', 'đồng văn', 'dong van', 'mèo vạc', 'meo vac', 'lũng cú', 'lung cu', 'mã pì lèng', 'ma pi leng', 'nho quế', 'nho que'],
-        3 => ['sa pa', 'sapa', 'y tý', 'y ty', 'fansipan', 'lào cai', 'lao cai', 'mường hoa', 'muong hoa', 'cát cát', 'cat cat'],
-        4 => ['ninh bình', 'ninh binh', 'tràng an', 'trang an', 'tam cốc', 'tam coc', 'hang múa', 'hang mua', 'bái đính', 'bai dinh'],
-        5 => ['hạ long', 'ha long', 'cô tô', 'co to', 'quảng ninh', 'quang ninh', 'yên tử', 'yen tu', 'vân đồn', 'van don'],
-        6 => ['cao bằng', 'cao bang', 'bản giốc', 'ban gioc', 'pác bó', 'pac bo', 'trùng khánh', 'trung khanh', 'thang hen'],
-        7 => ['hà nội', 'ha noi', 'hanoi', 'phố cổ', 'hoàn kiếm', 'hoan kiem', 'ba vì', 'ba vi', 'tây hồ'],
-        8 => ['pù luông', 'pu luong', 'mai châu', 'mai chau', 'thanh hóa', 'thanh hoa', 'hòa bình', 'hoa binh', 'bản lác', 'ban lac'],
-    ];
-    foreach ($provKeywords as $pid => $kws) {
-        foreach ($kws as $kw) {
-            if (strpos($lower, $kw) !== false) {
-                $provinceId = $pid;
-                break 2;
+    // Respect explicit non-empty start_date from UI filter if provided
+    if (!empty($filters['start_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$filters['start_date']) && !$basePlan) {
+        $startDate = (string)$filters['start_date'];
+    }
+
+    // 1. Detect province from message (skip if message is trying to remove a stop inside same province)
+    $isRemovalMsg = (bool)preg_match('/(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|remove|drop|skip)/u', $lower);
+    $detectedProv = ai_detect_province_in_text($lower);
+    if ($detectedProv > 0 && (!$basePlan || !$isRemovalMsg || $detectedProv !== (int)$basePlan['province_id'])) {
+        // Only switch province on modify if user isn't just removing a landmark inside current province
+        if (!$basePlan || !preg_match('/(?:bỏ|xóa|xoá|không đi|ko đi|remove|drop|skip)\s/u', $lower)) {
+            if ($basePlan && $detectedProv !== (int)$basePlan['province_id']) {
+                $excludedIds = [];
             }
+            $provinceId = $detectedProv;
         }
     }
 
-    // 2. Detect duration (days)
-    if (preg_match('/(\d+)\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b/u', $lower, $m)) {
+    // 2. Detect relative day changes ("thêm 1 ngày", "bớt 1 ngày", "add 1 day") or absolute days
+    if ($basePlan && preg_match('/(?:thêm|tăng|add)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
+        $days = (int)$basePlan['days'] + (int)$m[1];
+    } elseif ($basePlan && preg_match('/(?:bớt|giảm|cut|remove)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
+        $days = (int)$basePlan['days'] - (int)$m[1];
+    } elseif (preg_match('/(\d+)\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b/u', $lower, $m)) {
         $days = (int)$m[1];
     } elseif (preg_match('/(\d+)\s*(?:ngày|days?|ngay)\b/u', $lower, $m)) {
         $days = (int)$m[1];
@@ -157,7 +320,7 @@ function ai_parse_constraints(string $message, array $filters, array $provinces)
         $pax = 4;
     }
 
-    // 4. Detect budget (VND) - supports "5tr", "4tr5", "5.5 triệu", "5 triệu 5", "5000k", "5.000.000", "$200"
+    // 4. Detect budget (VND)
     $parsedBudget = null;
     if (preg_match('/(\d+)\s*(?:triệu|tr|m)\s*(\d)\b/u', $lower, $m)) {
         $parsedBudget = ((float)$m[1] + ((float)$m[2] / 10.0)) * 1000000;
@@ -179,42 +342,96 @@ function ai_parse_constraints(string $message, array $filters, array $provinces)
         $budget = $isPerPerson ? ($parsedBudget * $effectivePax) : $parsedBudget;
     }
 
-    // 5. Detect style/vibe
+    // 5. Detect style/vibe (check explicit styles before thrift keywords; do not confuse noun "budget 5m" with thrift style)
     if (preg_match('/(?:săn mây|cloud|đèo|trek|phượt|khám phá|adventure|checkin|check-in)/u', $lower)) {
         $style = 'cloud';
-    } elseif (preg_match('/(?:ẩm thực|ăn uống|đặc sản|quán ngon|food|culinary|eat)/u', $lower)) {
+    } elseif (preg_match('/(?:ẩm thực|ăn uống|đặc sản|quán ngon|food|foodie|culinary|eat)/u', $lower)) {
         $style = 'food';
     } elseif (preg_match('/(?:nghỉ dưỡng|resort|relax|thư giãn|chill|gia đình|family)/u', $lower)) {
         $style = 'relax';
-    } elseif (preg_match('/(?:tiết kiệm|giá rẻ|sinh viên|budget|cheap|low cost)/u', $lower)) {
+    } elseif (preg_match('/(?:rẻ hơn|tiết kiệm|giá rẻ|sinh viên|cheap|cheaper|low cost|budget[\-\s]friendly|homestay rẻ|chỗ ở rẻ)/u', $lower)) {
         $style = 'budget';
     }
     if (!in_array($style, ['balanced', 'cloud', 'food', 'relax', 'budget'], true)) {
         $style = 'balanced';
     }
 
-    // 6. Detect month or explicit start_date
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
-        if (preg_match('/tháng\s*(1[0-2]|[1-9])\b/u', $lower, $m)) {
-            $mNum = (int)$m[1];
-            $yr = (int)date('Y');
-            if ($mNum < (int)date('n')) {
-                $yr++;
+    // 6. Detect explicit YYYY-MM-DD or dd/mm/yyyy or month in message
+    if (preg_match('/\b(20\d{2}-\d{2}-\d{2})\b/', $msg, $m)) {
+        $startDate = $m[1];
+    } elseif (preg_match('/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\b/', $msg, $m)) {
+        $dd = max(1, min(31, (int)$m[1]));
+        $mm = max(1, min(12, (int)$m[2]));
+        $yy = !empty($m[3]) ? (int)$m[3] : (int)date('Y');
+        if (checkdate($mm, $dd, $yy)) {
+            $startDate = sprintf('%04d-%02d-%02d', $yy, $mm, $dd);
+        }
+    } elseif (preg_match('/tháng\s*(1[0-2]|[1-9])\b/u', $lower, $m)) {
+        $mNum = (int)$m[1];
+        $yr = (int)date('Y');
+        if ($mNum < (int)date('n')) {
+            $yr++;
+        }
+        $startDate = sprintf('%04d-%02d-10', $yr, $mNum);
+    } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+        $startDate = date('Y-m-d', strtotime('next saturday'));
+    }
+
+    // 7. Detect stops to remove/swap from previous plan ("bỏ Bái Đính", "không đi Hang Múa", "remove ...")
+    $removedNames = [];
+    if ($basePlan && $isRemovalMsg) {
+        $planStops = [];
+        foreach (($basePlan['days_list'] ?? []) as $day) {
+            foreach (($day['activities'] ?? []) as $act) {
+                if (!empty($act['location_id'])) {
+                    $planStops[(int)$act['location_id']] = (string)$act['title'];
+                }
             }
-            $startDate = sprintf('%04d-%02d-10', $yr, $mNum);
-        } else {
-            // Default to upcoming Saturday
-            $startDate = date('Y-m-d', strtotime('next saturday'));
+        }
+        if (!empty($basePlan['accommodation']['location_id'])) {
+            $planStops[(int)$basePlan['accommodation']['location_id']] = (string)$basePlan['accommodation']['stay_name'];
+        }
+
+        // Also match if user asks for cheaper/different stay
+        $wantsDiffStay = (bool)preg_match('/(?:đổi|thay|bỏ).*(?:homestay|khách sạn|lưu trú|chỗ ở|resort|stay|hotel)|(?:cheaper|different)\s+(?:stay|hotel|homestay)/u', $lower);
+        if ($wantsDiffStay && !empty($basePlan['accommodation']['location_id'])) {
+            $aid = (int)$basePlan['accommodation']['location_id'];
+            if (!in_array($aid, $excludedIds, true)) {
+                $excludedIds[] = $aid;
+                $removedNames[] = (string)$basePlan['accommodation']['stay_name'];
+            }
+        }
+
+        // Token match against stop names in previous plan
+        foreach ($planStops as $locId => $locName) {
+            $normName = mb_strtolower($locName, 'UTF-8');
+            // Check direct containment OR any distinctive 2-word phrase from location name
+            $matched = (strpos($lower, $normName) !== false);
+            if (!$matched) {
+                $words = preg_split('/[\s\-\(\),·:]+/u', $normName, -1, PREG_SPLIT_NO_EMPTY);
+                $stopWords = ['chùa', 'đền', 'hang', 'hồ', 'đèo', 'bản', 'đồi', 'thác', 'nhà', 'hàng', 'quán', 'khu', 'du', 'lịch', 'sinh', 'thái', 'vịnh', 'đảo', 'phố', 'homestay', 'resort', 'hotel', 'khách', 'sạn', 'cà', 'phê', 'nhận', 'phòng'];
+                $meaningful = array_values(array_filter($words, static fn($w) => mb_strlen($w, 'UTF-8') >= 2 && !in_array($w, $stopWords, true)));
+                for ($i = 0; $i < count($meaningful) - 1; $i++) {
+                    $bigram = $meaningful[$i] . ' ' . $meaningful[$i + 1];
+                    if (strpos($lower, $bigram) !== false) {
+                        $matched = true;
+                        break;
+                    }
+                }
+            }
+            if ($matched && !in_array($locId, $excludedIds, true)) {
+                $excludedIds[] = $locId;
+                $removedNames[] = $locName;
+            }
         }
     }
 
-    // Normalize bounds & pick smart default province if none specified
+    // Normalize bounds & smart default province
     $days = max(1, min(5, $days > 0 ? $days : 2));
     $pax = max(1, min(20, $pax > 0 ? $pax : 2));
 
     $validIds = array_map(static fn($p) => (int)$p['id'], $provinces);
     if (!in_array($provinceId, $validIds, true)) {
-        // Choose seasonal province based on start month
         $month = (int)date('n', strtotime($startDate));
         $seasonalDefault = [
             1 => 1, 2 => 1, 3 => 2, 4 => 8, 5 => 4, 6 => 5,
@@ -223,20 +440,21 @@ function ai_parse_constraints(string $message, array $filters, array $provinces)
         $provinceId = $seasonalDefault[$month] ?? ($validIds[0] ?? 1);
     }
 
-    // Default sensible budget if user left budget at 0
     if ($budget <= 0) {
         $budget = $pax * $days * 1200000;
     }
     $budget = max(200000, min(500000000, round($budget)));
 
     return [
-        'province_id'  => $provinceId,
-        'days'         => $days,
-        'nights'       => max(0, $days - 1),
-        'pax_count'    => $pax,
-        'total_budget' => $budget,
-        'start_date'   => $startDate,
-        'style'        => $style,
+        'province_id'          => $provinceId,
+        'days'                 => $days,
+        'nights'               => max(0, $days - 1),
+        'pax_count'            => $pax,
+        'total_budget'         => $budget,
+        'start_date'           => $startDate,
+        'style'                => $style,
+        'exclude_location_ids' => $excludedIds,
+        'removed_names'        => $removedNames,
     ];
 }
 
@@ -290,6 +508,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $totalBudget = (float)$req['total_budget'];
     $startDate = $req['start_date'];
     $style = $req['style'] ?? 'balanced';
+    $excludedIds = array_map('intval', $req['exclude_location_ids'] ?? []);
 
     $stmtProv = $pdo->prepare('SELECT * FROM provinces WHERE id = ? LIMIT 1');
     $stmtProv->execute([$provinceId]);
@@ -311,19 +530,30 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $attractions = [];
     $foods = [];
     $stays = [];
+    $fallbackStays = [];
     foreach ($allLocs as $loc) {
+        $lid = (int)$loc['id'];
         $loc['_score'] = ai_score_location($loc, $style);
         $loc['_group_cost'] = ai_calc_location_cost($loc, $pax, 1);
-        if ($loc['location_type'] === 'attraction') {
+        $isExcluded = in_array($lid, $excludedIds, true);
+
+        if ($loc['location_type'] === 'stay') {
+            $fallbackStays[] = $loc;
+            if (!$isExcluded) {
+                $stays[] = $loc;
+            }
+        } elseif ($isExcluded) {
+            continue;
+        } elseif ($loc['location_type'] === 'attraction') {
             $attractions[] = $loc;
         } elseif ($loc['location_type'] === 'food') {
             $foods[] = $loc;
-        } elseif ($loc['location_type'] === 'stay') {
-            $stays[] = $loc;
         }
     }
+    if (empty($stays)) {
+        $stays = $fallbackStays;
+    }
 
-    // Sort attractions/foods by style score (tie-break: cheaper first for tight budgets)
     $cmpAttr = static function (array $a, array $b) use ($style): int {
         if ($style === 'budget') {
             $pCmp = $a['_group_cost'] <=> $b['_group_cost'];
@@ -336,11 +566,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     };
     usort($attractions, $cmpAttr);
     usort($foods, $cmpAttr);
-
-    // Sort stays cheapest-first so we can pick the highest quality that still fits budget
     usort($stays, static fn(array $a, array $b): int => $a['_group_cost'] <=> $b['_group_cost']);
 
-    // 1. Reserve transport/contingency (Hanoi local = smaller; mountain/island = realistic estimate)
+    // 1. Reserve transport/contingency
     $isHanoi = ($provinceId === 7);
     $idealTransport = $isHanoi ? ($pax * 120000) : ($pax * 350000);
     $transportReserve = min($idealTransport, round($totalBudget * 0.18));
@@ -350,7 +578,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $selectedStay = null;
     $stayCostTotal = 0.0;
     $budgetStatus = 'ok';
-    $budgetNote = '';
     $minRecommendedBudget = 0.0;
 
     if ($nights > 0 && !empty($stays)) {
@@ -365,7 +592,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         }
 
         if (!empty($fittingStays)) {
-            // Pick best stay within allowance (or cheapest fitting stay if allowance is tighter)
             $chosen = $fittingStays[0];
             foreach ($fittingStays as $fs) {
                 if ($style === 'budget') {
@@ -380,7 +606,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             $stayCostTotal = (float)$chosen['_stay_total'];
             $runningTotal += $stayCostTotal;
         } else {
-            // Even the cheapest catalog stay exceeds budget -> check without transport reserve
             $cheapest = $stays[0];
             $cheapestTotal = ai_calc_location_cost($cheapest, $pax, $nights);
             if ($cheapestTotal <= $totalBudget) {
@@ -390,7 +615,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 $transportReserve = max(0.0, min($transportReserve, $totalBudget - $runningTotal));
                 $budgetStatus = 'tight';
             } else {
-                // Catalog stay exceeds total budget: use budget-capped homestay allowance & warn clearly
                 $budgetStatus = 'under_minimum';
                 $cheapestFood = !empty($foods) ? $foods[0]['_group_cost'] : ($pax * 100000);
                 $minRecommendedBudget = round($cheapestTotal + ($cheapestFood * $days) + $idealTransport);
@@ -404,7 +628,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         }
     }
 
-    // Reserve transport inside running total so activities cannot push grand total over budget
     if ($runningTotal + $transportReserve > $totalBudget) {
         $transportReserve = max(0.0, $totalBudget - $runningTotal);
     }
@@ -417,7 +640,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $usedFoodIdx = 0;
 
     $pickAttraction = static function (float $remaining) use ($attractions, &$usedAttrIds): ?array {
-        // First pass: unused attraction that fits remaining budget
         foreach ($attractions as $a) {
             $aid = (int)$a['id'];
             if (!in_array($aid, $usedAttrIds, true) && $a['_group_cost'] <= $remaining) {
@@ -425,7 +647,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 return $a;
             }
         }
-        // Second pass: unused free attraction
         foreach ($attractions as $a) {
             $aid = (int)$a['id'];
             if (!in_array($aid, $usedAttrIds, true) && $a['_group_cost'] <= 0) {
@@ -433,7 +654,6 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 return $a;
             }
         }
-        // Third pass: revisit a free attraction if multi-day exceeds catalog count
         foreach ($attractions as $a) {
             if ($a['_group_cost'] <= 0) {
                 return $a;
@@ -467,7 +687,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $acts = [];
         $sort = 1;
 
-        // Morning attraction (08:00 - 10:45)
+        // Morning attraction
         $rem = max(0.0, $totalBudget - $runningTotal);
         $morn = $pickAttraction($rem);
         if ($morn) {
@@ -490,7 +710,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             ];
         }
 
-        // Lunch (11:30 - 13:00)
+        // Lunch
         $rem = max(0.0, $totalBudget - $runningTotal);
         $lunch = $pickFood($rem);
         if ($lunch) {
@@ -519,13 +739,13 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 'start_time'     => '11:30',
                 'end_time'       => '13:00',
                 'estimated_cost' => $mealEst,
-                'description'    => $en ? 'Affordable local eateries calibrated to keep your total under budget.' : 'Quán địa phương giá hợp lý để đảm bảo tổng chi nằm gọn trong ngân sách trần.',
+                'description'    => $en ? 'Affordable local eateries calibrated to stay under budget.' : 'Quán địa phương giá hợp lý để đảm bảo tổng chi nằm gọn trong ngân sách trần.',
                 'notes'          => '',
                 'sort_order'     => $sort++,
             ];
         }
 
-        // Day 1 Check-in (14:00 - 14:30, cost 0 here because stay is in accommodations)
+        // Day 1 Check-in
         if ($d === 1 && $selectedStay) {
             $stayTitle = ($en ? 'Check-in: ' : 'Nhận phòng: ') . $selectedStay['name'];
             if (!empty($selectedStay['_is_budget_capped'])) {
@@ -546,7 +766,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             ];
         }
 
-        // Afternoon attraction (14:45 - 17:30)
+        // Afternoon attraction
         $rem = max(0.0, $totalBudget - $runningTotal);
         $aft = $pickAttraction($rem);
         if ($aft) {
@@ -566,7 +786,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             ];
         }
 
-        // Dinner (18:30 - 20:00) on overnight nights
+        // Dinner
         if ($d < $days || $days === 1) {
             $rem = max(0.0, $totalBudget - $runningTotal);
             $din = $pickFood($rem);
@@ -620,8 +840,8 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 
         $shortDest = get_location_short_badge($province['name']);
         $dayTitle = $en
-            ? "Day {$d}: Explore {$shortDest}"
-            : "Ngày {$d}: Khám phá {$shortDest}";
+            ? "Day {$d} (" . format_date_vn($dayDate) . "): Explore {$shortDest}"
+            : "Ngày {$d} (" . format_date_vn($dayDate) . "): Khám phá {$shortDest}";
 
         $planDays[] = [
             'day_number' => $d,
@@ -710,107 +930,159 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
 }
 
 /**
- * Optional LLM advice grounded strictly in the PHP-constrained plan.
- * Supports Kira AI / OpenAI-compatible chat completions and Google Gemini REST API.
+ * Grounded Q&A handler: answers travel questions using real DB locations & 12-month catalog + chat history.
  */
-function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'vi'): array
+function ai_answer_qa(PDO $pdo, string $userMessage, array $history, int $contextProvinceId, string $lang = 'vi'): array
 {
-    $cfg = ai_get_llm_config();
-    if ($cfg['provider'] === 'none' || !function_exists('curl_init')) {
-        return ['mode' => 'smart_php', 'text' => null];
+    $en = ($lang === 'en');
+    $lower = mb_strtolower($userMessage, 'UTF-8');
+
+    // Find relevant province (explicitly mentioned > active UI filter)
+    $detectedProv = ai_detect_province_in_text($lower);
+    $targetProv = $detectedProv > 0 ? $detectedProv : $contextProvinceId;
+
+    // Detect month mentioned in question
+    $monthNum = 0;
+    if (preg_match('/tháng\s*(1[0-2]|[1-9])\b/u', $lower, $m)) {
+        $monthNum = (int)$m[1];
+    } else {
+        $enMonths = [
+            'january' => 1, 'jan' => 1, 'february' => 2, 'feb' => 2, 'march' => 3, 'mar' => 3,
+            'april' => 4, 'apr' => 4, 'may' => 5, 'june' => 6, 'jun' => 6,
+            'july' => 7, 'jul' => 7, 'august' => 8, 'aug' => 8, 'september' => 9, 'sep' => 9,
+            'october' => 10, 'oct' => 10, 'november' => 11, 'nov' => 11, 'december' => 12, 'dec' => 12,
+        ];
+        foreach ($enMonths as $k => $v) {
+            if (preg_match('/\b' . $k . '\b/i', $lower)) {
+                $monthNum = $v;
+                break;
+            }
+        }
     }
 
+    // Gather grounded DB facts
+    $monthsCat = get_months_catalog();
+    $monthFact = '';
+    if ($monthNum > 0 && isset($monthsCat[$monthNum])) {
+        $mc = $monthsCat[$monthNum];
+        $monthFact = "Seasonal almanac for {$mc['name']} ({$mc['season']}): {$mc['tag']}. Top destinations: {$mc['highlight']}.";
+    }
+
+    $relatedLocations = [];
+    $locContextLines = [];
+    if ($targetProv > 0) {
+        $stmt = $pdo->prepare("
+            SELECT id, name, location_type, ref_price, price_unit, short_desc, seasonal_note, signature_dishes
+            FROM locations
+            WHERE province_id = ? AND status = 'active'
+            ORDER BY id ASC
+            LIMIT 8
+        ");
+        $stmt->execute([$targetProv]);
+        foreach ($stmt->fetchAll() as $row) {
+            $relatedLocations[] = [
+                'id'   => (int)$row['id'],
+                'name' => $row['name'],
+                'type' => $row['location_type'],
+            ];
+            $extra = mb_substr((string)($row['signature_dishes'] ?: ($row['seasonal_note'] ?: $row['short_desc'])), 0, 90, 'UTF-8');
+            $locContextLines[] = "{$row['name']} (" . format_vnd($row['ref_price'], true) . "): {$extra}";
+        }
+    } else {
+        $seasonSummary = [];
+        foreach ($monthsCat as $mIdx => $mc) {
+            $seasonSummary[] = "T{$mIdx}: {$mc['tag']}";
+        }
+        $monthFact = ($monthFact !== '' ? $monthFact . "\n" : '') . '12-month guide: ' . implode('; ', $seasonSummary);
+    }
+
+    $systemInst = $en
+        ? 'You are Bac Du, a Northern Vietnam travel assistant. Answer concisely (2-3 sentences, plain text, no markdown/asterisks) using the catalog facts below.'
+        : 'Bạn là trợ lý du lịch miền Bắc Bắc Du. Trả lời tự nhiên, ngắn gọn (2-3 câu, văn bản thuần, không dùng markdown hay dấu *) dựa trên dữ liệu dưới đây.';
+
+    $contextBlock = "Catalog:\n"
+        . ($monthFact !== '' ? $monthFact . "\n" : '')
+        . (!empty($locContextLines) ? implode("\n", array_slice($locContextLines, 0, 5)) : '');
+
+    $messages = [
+        ['role' => 'system', 'content' => $systemInst . "\n" . $contextBlock],
+    ];
+    foreach (array_slice($history, -6) as $h) {
+        if (!empty($h['role']) && !empty($h['content'])) {
+            $messages[] = ['role' => $h['role'], 'content' => (string)$h['content']];
+        }
+    }
+    $messages[] = ['role' => 'user', 'content' => $userMessage];
+
+    $llm = ai_call_llm($messages, 2400, 0.55);
+
+    if ($llm['text'] !== null) {
+        $reply = $llm['text'];
+    } elseif ($monthNum > 0 && isset($monthsCat[$monthNum])) {
+        $mc = $monthsCat[$monthNum];
+        $reply = $en
+            ? "In {$mc['name']} ({$mc['season']}), Northern Vietnam shines with {$mc['tag']}. Top picks include {$mc['highlight']}. Let me know your group size and budget to build a custom itinerary!"
+            : "Vào {$mc['name']} ({$mc['season']}), miền Bắc nổi bật với {$mc['tag']}. Tâm điểm gợi ý gồm: {$mc['highlight']}. Bạn muốn mình lập lịch trình chi tiết theo ngân sách cho cung nào?";
+    } elseif (!empty($relatedLocations)) {
+        $names = implode(', ', array_map(static fn($x) => $x['name'], array_slice($relatedLocations, 0, 4)));
+        $reply = $en
+            ? "Top verified spots in this region include {$names}. Share your duration, travelers, and budget cap and I will map out a complete day-by-day trip!"
+            : "Một số tọa độ thực địa nổi bật tại khu vực này gồm: {$names}. Bạn có thể nhắn số ngày, số người và ngân sách (hoặc bấm bộ lọc phía trên) để mình xếp lịch trình chuẩn chi phí ngay nhé!";
+    } else {
+        $reply = $en
+            ? 'Hi! Ask me anything about Northern Vietnam seasons, destinations, or food — or pick your 4 constraints above (destination, start date, travelers, max budget) for a tailored itinerary.'
+            : 'Chào bạn! Bạn có thể hỏi mình bất cứ điều gì về mùa hoa, thời tiết, món ngon miền Bắc — hoặc chọn nhanh bộ lọc phía trên (điểm đến, ngày đi, số người, ngân sách) để mình xếp lịch trình chi tiết nhé.';
+    }
+
+    return [
+        'mode'                => $llm['mode'],
+        'reply'               => $reply,
+        'related_locations'   => array_slice($relatedLocations, 0, 5),
+        'suggested_province'  => $targetProv,
+    ];
+}
+
+/**
+ * LLM enhancement for generated/modified plans (includes seasonal catalog & chat history).
+ */
+function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'vi', array $history = [], array $removedNames = []): array
+{
     $stops = [];
     foreach ($plan['days_list'] as $day) {
         $names = array_map(static fn($a) => $a['start_time'] . ' ' . $a['title'], $day['activities']);
         $stops[] = $day['title'] . ': ' . implode(', ', $names);
     }
 
+    $monthIdx = (int)date('n', strtotime($plan['start_date']));
+    $monthsCat = get_months_catalog();
+    $seasonLine = isset($monthsCat[$monthIdx])
+        ? "{$monthsCat[$monthIdx]['name']} ({$monthsCat[$monthIdx]['season']} — {$monthsCat[$monthIdx]['tag']})"
+        : '';
+
+    $changeLine = !empty($removedNames)
+        ? 'Updated per user request — excluded/swapped: ' . implode(', ', $removedNames) . '.'
+        : '';
+
     $systemInst = $lang === 'en'
-        ? 'You are Bac Du, a Northern Vietnam travel planner assistant. Reply in natural, concise American English (2-3 sentences max, plain text, no markdown bullets).'
+        ? 'You are Bac Du, a Northern Vietnam travel planner assistant. Reply in natural, concise American English (2-3 sentences max, plain text, no markdown bullets or asterisks).'
         : 'Bạn là trợ lý du lịch miền Bắc Việt Nam Bắc Du. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn (tối đa 2-3 câu, văn bản thuần, không dùng markdown hay ký tự *).';
 
     $userPrompt = "User request: " . ($userMessage !== '' ? $userMessage : 'Build a budget trip plan') . "\n"
-        . "Verified plan: {$plan['title']}. Dates: {$plan['start_date']} to {$plan['end_date']}. "
+        . ($changeLine !== '' ? $changeLine . "\n" : '')
+        . "Verified plan: {$plan['title']}. Dates: {$plan['start_date']} to {$plan['end_date']} ({$seasonLine}). "
         . "Travelers: {$plan['pax_count']}. Budget cap: {$plan['total_budget']} VND. Estimated total: {$plan['estimated_total']} VND.\n"
         . "Itinerary: " . implode(' | ', $stops) . "\n"
-        . "Give practical clothing, timing, transport, or local food advice for this exact plan without inventing fake prices or outside places.";
+        . "Briefly confirm any adjustments made and give practical clothing, timing, transport, or local food advice for this exact plan without inventing fake prices or outside places.";
 
-    if ($cfg['provider'] === 'kira' || $cfg['provider'] === 'openai_compat') {
-        $payload = json_encode([
-            'model'       => $cfg['model'],
-            'messages'    => [
-                ['role' => 'system', 'content' => $systemInst],
-                ['role' => 'user', 'content' => $userPrompt],
-            ],
-            'temperature' => 0.5,
-            'max_tokens'  => 1200,
-        ], JSON_UNESCAPED_UNICODE);
-
-        $url = $cfg['base_url'] . '/chat/completions';
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $payload,
-            CURLOPT_HTTPHEADER     => [
-                'Content-Type: application/json',
-                'Accept: application/json',
-                'Authorization: Bearer ' . $cfg['api_key'],
-            ],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT        => 18,
-        ]);
-        $raw = curl_exec($ch);
-        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($raw === false || $httpCode !== 200) {
-            return ['mode' => 'smart_php', 'text' => null];
+    $messages = [['role' => 'system', 'content' => $systemInst]];
+    foreach (array_slice($history, -4) as $h) {
+        if (!empty($h['role']) && !empty($h['content'])) {
+            $messages[] = ['role' => $h['role'], 'content' => (string)$h['content']];
         }
-        $decoded = json_decode($raw, true);
-        $text = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
-        $text = trim((string)preg_replace('/<think>.*?<\/think>/is', '', $text));
-        if ($text !== '') {
-            return ['mode' => $cfg['provider'], 'text' => $text];
-        }
-        return ['mode' => 'smart_php', 'text' => null];
     }
+    $messages[] = ['role' => 'user', 'content' => $userPrompt];
 
-    // Google Gemini REST API
-    $payload = json_encode([
-        'contents' => [
-            ['role' => 'user', 'parts' => [['text' => $systemInst . "\n" . $userPrompt]]],
-        ],
-        'generationConfig' => [
-            'temperature'     => 0.5,
-            'maxOutputTokens' => 260,
-        ],
-    ], JSON_UNESCAPED_UNICODE);
-
-    $url = $cfg['base_url'] . '/models/' . rawurlencode($cfg['model']) . ':generateContent?key=' . rawurlencode($cfg['api_key']);
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $payload,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT        => 12,
-    ]);
-    $raw = curl_exec($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($raw === false || $httpCode !== 200) {
-        return ['mode' => 'smart_php', 'text' => null];
-    }
-    $decoded = json_decode($raw, true);
-    $text = trim((string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? ''));
-    if ($text !== '') {
-        return ['mode' => 'gemini', 'text' => $text];
-    }
-    return ['mode' => 'smart_php', 'text' => null];
+    return ai_call_llm($messages, 2400, 0.5);
 }
 
 function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang = 'vi'): ?string
@@ -866,7 +1138,6 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
             ) VALUES (?, ?, ?, ?, 0, ?, ?, NULL, ?, ?)
         ');
 
-        // Insert days, activities & linked expenses (zero double-counting)
         foreach ($plan['days_list'] as $day) {
             $insDay->execute([
                 $tripId,
@@ -915,7 +1186,6 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
             }
         }
 
-        // Insert lodging & linked accommodation expense
         if (!empty($plan['accommodation'])) {
             $acc = $plan['accommodation'];
             $insAcc = $pdo->prepare('
@@ -956,7 +1226,6 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
             }
         }
 
-        // Insert transport/contingency reserve expense
         $transportAmt = (float)($plan['breakdown']['transport'] ?? 0);
         if ($transportAmt > 0) {
             $insExp->execute([
@@ -971,7 +1240,6 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
             ]);
         }
 
-        // Starter checklist tailored to Northern Vietnam trip
         $defaultItems = [
             ['CCCD / Giấy phép lái xe & Tiền mặt dự phòng', 'documents'],
             ['Áo khoác gió / Trang phục phù hợp thời tiết miền Bắc', 'clothing'],
