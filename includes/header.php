@@ -43,7 +43,7 @@ if ($currentUser) {
   <?php if ($needsMap): ?>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/style.css?v=18">
+  <link rel="stylesheet" href="assets/css/style.css?v=19">
   <?php if ($currentPage === 'index.php'): ?>
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>

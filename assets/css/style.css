@@ -524,8 +524,9 @@ button, a, input, select, textarea, label, [role="button"], .btn, .almanac-month
   /* Prevent badge & card footer horizontal overflow on 360px phones */
   .slip-tag {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal !important;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
   .field-slip-footer,
   .loc-coord-strip,
