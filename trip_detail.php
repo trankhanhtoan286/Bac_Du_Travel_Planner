@@ -993,7 +993,11 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
           <div class="field-spec-box mb-0">
             <div class="fw-bold text-dark mb-1"><i class="bi bi-compass text-success me-1"></i>Hướng dẫn bản đồ:</div>
-            Nhấp vào bất kỳ điểm dừng nào trên bản đồ để mở <strong>Google Maps</strong> hoặc <strong>Chỉ đường</strong> trực tiếp.
+            <?php if (is_en()): ?>
+              Click any stop on the map to open <strong>Google Maps</strong> or get <strong>Directions</strong> directly.
+            <?php else: ?>
+              Nhấp vào bất kỳ điểm dừng nào trên bản đồ để mở <strong>Google Maps</strong> hoặc <strong>Chỉ đường</strong> trực tiếp.
+            <?php endif; ?>
           </div>
         </div>
       </div>
@@ -1008,8 +1012,13 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
       <div class="d-flex align-items-center gap-2">
         <i class="bi bi-shield-check fs-4 text-warning"></i>
         <div class="small">
-          <strong class="text-warning">Quy tắc chống tính trùng ngân sách (Mục 4.9 Đặc tả):</strong>
-          Bảng <strong>Khoản chi</strong> dưới đây là nguồn duy nhất dùng để tính Tổng dự toán và Tổng thực tế đã chi của chuyến đi. Chi phí của Hoạt động, Lưu trú hoặc Phương tiện được liên kết trực tiếp vào khoản chi tương ứng, tuyệt đối không cộng chồng giá tham khảo hai lần.
+          <?php if (is_en()): ?>
+            <strong class="text-warning">Anti-Double-Counting Budget Rule (Spec Sec. 4.9):</strong>
+            The <strong>Expense</strong> table below is the single source of truth for calculating your Total Estimate and Total Actual Spend. Activity, Lodging, and Transport costs link directly here so reference prices are never counted twice.
+          <?php else: ?>
+            <strong class="text-warning">Quy tắc chống tính trùng ngân sách (Mục 4.9 Đặc tả):</strong>
+            Bảng <strong>Khoản chi</strong> dưới đây là nguồn duy nhất dùng để tính Tổng dự toán và Tổng thực tế đã chi của chuyến đi. Chi phí của Hoạt động, Lưu trú hoặc Phương tiện được liên kết trực tiếp vào khoản chi tương ứng, tuyệt đối không cộng chồng giá tham khảo hai lần.
+          <?php endif; ?>
         </div>
       </div>
     </div>

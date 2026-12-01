@@ -295,7 +295,7 @@ require_once __DIR__ . '/includes/header.php';
 
               <?php if (!empty($tr['template_title'])): ?>
                 <div class="small text-success fw-semibold font-monospace mb-1" style="font-size:0.72rem;">
-                  <i class="bi bi-magic me-1"></i>GỐC MẪU: <?= e(mb_strimwidth($tr['template_title'], 0, 36, '...')) ?>
+                  <i class="bi bi-magic me-1"></i>GỐC MẪU: <?= e(mb_strimwidth(bacdu_t_db($tr['template_title']), 0, 36, '...')) ?>
                 </div>
               <?php else: ?>
                 <div class="small text-muted font-monospace mb-1" style="font-size:0.72rem;">

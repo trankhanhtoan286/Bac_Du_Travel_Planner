@@ -1,0 +1,230 @@
+<?php
+
+return [
+    // users.bio
+    'Quản trị viên và Ban biên tập nội dung lịch trình du lịch miền Bắc theo 12 tháng.' => 'Administrator and Editorial Team curating 12-month Northern Vietnam travel itineraries.',
+    'Yêu những cung đường đèo Tây Bắc, săn mây Tà Xùa và mùa hoa mận Mộc Châu.' => 'Lover of Northwest Vietnam mountain passes, cloud hunting in Ta Xua, and Moc Chau plum blossom season.',
+    'Đam mê nhiếp ảnh phong cảnh Đông - Tây Bắc và trải nghiệm văn hóa bản địa.' => 'Passionate about Northeast and Northwest landscape photography and local cultural experiences.',
+    'Người con vùng cao Tây Bắc, thích chia sẻ ẩm thực và homestay bản làng.' => 'Raised in the Northwest highlands, sharing local cuisine and village homestays.',
+    'Thích du lịch nghỉ dưỡng sinh thái Ninh Bình, Hạ Long và Pù Luông.' => 'Enjoys eco-resort getaways in Ninh Binh, Ha Long, and Pu Luong.',
+    'Phượt thủ mê cung đường Hà Giang, Cao Bằng và săn mùa vàng Sa Pa.' => 'Road-tripper hooked on Ha Giang and Cao Bang mountain loops and Sa Pa\'s golden rice harvest.',
+
+    // users.hometown
+    'Hải Phòng' => 'Hai Phong',
+    'Sơn La' => 'Son La',
+    'Quảng Ninh' => 'Quang Ninh',
+    'Thái Nguyên' => 'Thai Nguyen',
+
+    // experience_posts.content
+    'Mình vừa trở về từ chuyến đi Mộc Châu 3 ngày 2 đêm đầu tháng 2 và thực sự choáng ngợp trước vẻ đẹp của Rừng thông Bản Áng. Cả thung lũng rộng hàng trăm hecta nở trắng muốt như tuyết phủ. Đường từ đồi chè Trái Tim đi vào Bản Áng hiện đã đổ bê tông rất êm, xe máy hay ô tô 16 chỗ đều vào tận cổng vườn dễ dàng. Buổi sáng từ 8h30 đến 10h30 là lúc sương vừa tan, nắng vàng chiếu xuyên qua tán hoa mận lên ảnh trong veo.' => 'I just got back from a 3-day, 2-night trip to Moc Chau in early February and was completely blown away by Ban Ang Pine Forest. Hundreds of hectares across the valley were blanketed in snow-white plum blossoms. The road from Heart-Shaped Tea Hill into Ban Ang is now smoothly paved with concrete, so both motorbikes and 16-seater vans can reach the orchard gate easily. Between 8:30 AM and 10:30 AM, the morning mist lifts and golden sunlight filters right through the blossom canopy for crystal-clear photos.',
+    'Đi Mộc Châu mùa lạnh mà ngồi bên nồi lẩu cá hồi nghi ngút khói thì chuẩn bài! Nhóm mình đi 4 người gọi set cá hồi 6 món tại nhà hàng Cá Hồi 64 ngay tiểu khu Chiềng Đi. Cá hồi được bắt trực tiếp từ bể nước lạnh nên lát gỏi sashimi tươi rói, không hề tanh. Món mình ấn tượng nhất là da cá hồi chiên giòn cuộn rau rừng chấm xì dầu mù tạt và cá hồi nướng mắc khén thơm lừng.' => 'Visiting Moc Chau in cold weather calls for gathering around a steaming pot of salmon hotpot! Our group of four ordered the 6-course salmon set at Ca Hoi 64 restaurant right in Chieng Di sub-district. The salmon is pulled fresh from cold-water tanks, so the sashimi slices are crisp and clean with zero fishy taste. My favorite dishes were the crispy fried salmon skin wrapped in wild greens with soy sauce and wasabi, and the fragrant mac khen-grilled salmon.',
+    'Lần thứ hai quay lại Mộc Châu mình vẫn chọn Stella Mộc Châu ở Bản Áng 3. Homestay nằm trên sườn đồi thoai thoải, mỗi căn bungalow gỗ đều có cửa sổ lớn nhìn thẳng ra vườn mơ, vườn mận. Thích nhất là buổi tối đặt tiệc nướng BBQ ngay sân chung, nhâm nhi chút rượu mơ Mộc Châu bên bếp lửa củi ấm sực.' => 'On my second trip back to Moc Chau, I still chose Stella Moc Chau in Ban Ang 3. The homestay sits on a gentle hillside, and every wooden bungalow has large windows opening straight onto apricot and plum orchards. The best part was ordering an evening BBQ in the shared courtyard, sipping Moc Chau apricot wine beside a warm wood fire.',
+    'Dòng sông Nho Quế nhìn từ đỉnh đèo Mã Pí Lèng đã đẹp, nhưng khi ngồi trên thuyền trôi giữa hai vách đá dựng đứng cao hàng trăm mét của hẻm vực Tu Sản mới thấy hết sự kỳ vĩ của thiên nhiên Hà Giang. Hiện tại xe điện trung chuyển đưa khách từ bãi đỗ xe Pả Vi xuống thẳng bến thuyền rất an toàn.' => 'The Nho Que River already looks breathtaking from the top of Ma Pi Leng Pass, yet drifting by boat between the sheer, hundreds-of-meters-tall cliffs of Tu San Canyon truly reveals the grandeur of Ha Giang\'s nature. Electric shuttles now safely transfer visitors directly from the Pa Vi parking area down to the boat pier.',
+    'Nếu bạn đã từng đi tuyến 1 hoặc tuyến 2 Tràng An thì rất nên thử tuyến 3. Tuyến này đi qua hang Đột – hang nước dài nhất quần thể dài tới 1.000m mát lạnh và dừng chân tại Hành cung Vũ Lâm cổ kính.' => 'If you have already done Trang An Route 1 or Route 2, definitely try Route 3. It glides through Dot Cave - the longest water cave in the complex at 1,000 meters, wonderfully cool inside - and stops at the historic Vu Lam Royal Palace.',
+    'Mình lên Tà Xùa đúng hôm tối trước có mưa phùn nhẹ, sáng hôm sau 5h30 dậy ra sống lưng khủng long Háng Đồng thì gặp biển mây cuồn cuộn tràn qua sườn núi đẹp như tranh vẽ.' => 'I arrived in Ta Xua right after a light evening drizzle, and when I woke up at 5:30 AM the next morning and headed out to Hang Dong\'s Dinosaur Spine, a billowing sea of clouds was rolling across the ridges like a painting.',
+    'Đồi chè đẹp nhưng bài viết này mình mới ghi ngắn gọn vài dòng để test chức năng duyệt bài.' => 'The tea hills are lovely, though I only wrote a few short lines here to test the post approval feature.',
+    'Tháng 9 vừa rồi mình đi Sa Pa đúng mùa lúa chín vàng ở thung lũng Mường Hoa. Từ ga Sun Plaza ngay trung tâm thị xã, ngồi tàu hỏa leo núi Mường Hoa 6 phút nhìn xuống thung lũng đẹp như Thụy Sĩ. Lên tới đỉnh Fansipan 3.143m trời nắng trong vắt, biển mây trắng xóa nằm ngay dưới chân Đại tượng Phật A Di Đà.' => 'Last September I visited Sa Pa right at the peak of the golden rice harvest in Muong Hoa Valley. From Sun Plaza station in the town center, the 6-minute Muong Hoa funicular ride overlooks a valley that feels straight out of Switzerland. Up at the 3,143m Fansipan summit, the sky was crystal clear and a white sea of clouds stretched right beneath the Great Amitabha Buddha statue.',
+    'Buổi tối ở Sa Pa sương mù lạnh 11 độ mà gọi một nồi lẩu cá tầm măng chua kèm đĩa gỏi cá hồi thì ấm bụng vô cùng. Thịt cá tầm tươi giòn sần sật, không hề bị bở, nhúng cùng rau cải mèo và ngọn su su ngọt lịm.' => 'On a misty, 11-degree evening in Sa Pa, ordering a sour bamboo-shoot sturgeon hotpot with a plate of salmon sashimi warms you right up. The fresh sturgeon has a firm, snappy bite - never mushy - and pairs wonderfully with sweet highland mustard greens and chayote shoots.',
+    'Tuyến 2 là tuyến đáng đi nhất nếu bạn muốn trải nghiệm đủ cả hang động, chèo kayak và tắm biển ngắm toàn cảnh vịnh. Đứng từ chòi vọng cảnh trên đỉnh đảo Ti Tốp nhìn xuống làn nước xanh ngọc bích và hàng trăm cánh buồm du thuyền thực sự xứng danh kỳ quan thiên nhiên thế giới.' => 'Route 2 is the best choice if you want the full mix of caves, kayaking, swimming, and panoramic bay views. Standing at the hilltop pavilion on Ti Top Island looking down over emerald waters and hundreds of cruise boats truly lives up to its World Natural Wonder title.',
+    'Mình đã đi nhiều thác nước ở miền Bắc nhưng Thác Bản Giốc vào tháng 9 thực sự ở một đẳng cấp khác. Nước thác vừa đầy, vừa trong xanh màu ngọc bích chứ không đục như tháng 7, còn ngay dưới chân thác là thảm lúa chín vàng rực của bà con người Tày xã Đàm Thủy.' => 'I have visited many waterfalls across Northern Vietnam, but Ban Gioc Waterfall in September is in a league of its own. The falls are full yet crystal-clear emerald rather than muddy like in July, and right below lies a bright golden carpet of ripe rice paddies tended by the Tay community of Dam Thuy Commune.',
+    'Không đâu có mùa thu dịu dàng như Hà Nội. 7h00 sáng dạo một vòng Hồ Gươm, ghé ăn bát phở bò nóng hổi rồi vào ngõ nhỏ Nguyễn Hữu Huân thưởng thức tách cà phê trứng kem bông mịn thơm lừng, sau đó qua phố Phan Đình Phùng mua gói cốm non làng Vòng gói lá sen.' => 'Nowhere has an autumn as gentle as Hanoi. Start with a 7:00 AM stroll around Hoan Kiem Lake, stop for a piping hot bowl of beef pho, slip down a small alley on Nguyen Huu Huan Street for a velvety, fragrant egg coffee, and then head to Phan Dinh Phung Street for lotus-leaf-wrapped young green rice flakes from Vong Village.',
+    'Chỉ mất 4 tiếng đi limousine từ Hà Nội là tới Bản Đôn – trái tim của khu bảo tồn thiên nhiên Pù Luông. Mở cửa phòng ra là cả thung lũng ruộng bậc thang đang vào mùa lúa chín vàng óng và những dải mây vắt ngang sườn núi.' => 'Just a 4-hour limousine van ride from Hanoi brings you to Ban Don, the heart of Pu Luong Nature Reserve. Step outside your room and the whole valley of terraced rice fields unfolds in golden harvest hues with ribbons of cloud draped across the mountainsides.',
+    'Nhóm 4 đứa tụi mình đi Sa Pa tự túc 2 ngày 1 đêm bằng xe giường nằm đêm từ Hà Nội nên tới nơi từ sáng sớm, gửi đồ rồi ăn bát phở nóng là kịp sức vi vu ngay. Chiều ngày 1 bọn mình xuống Bản Cát Cát thuê trang phục H\'Mông chụp ảnh bên cầu gỗ, guồng nước và thác Tiên Sa, nắng chiều nhẹ lên hình cực kỳ có hồn. Tối về trung tâm gọi nồi lẩu cá hồi kèm sashimi và thêm đĩa gà đen thơm lá chanh, dạo một vòng quanh Nhà thờ Đá và Sun Plaza là trọn vẹn một ngày không hề bị mệt.' => 'Our group of four did a DIY 2-day, 1-night trip to Sa Pa by overnight sleeper bus from Hanoi, arriving early in the morning - we dropped our bags, grabbed a hot bowl of pho, and were energized to explore right away. On the afternoon of Day 1, we headed down to Cat Cat Village, rented H\'Mong outfits, and took photos by the wooden bridge, waterwheels, and Tien Sa Waterfall in soft, atmospheric afternoon light. Back in town that evening, we shared salmon hotpot with sashimi plus fragrant black chicken with lime leaves, then strolled around the Stone Church and Sun Plaza to wrap up a full, unhurried day.',
+    'Nếu bạn đã từng lên Fansipan hoặc muốn một ngày thứ hai thong thả hơn ở Sa Pa thì cung đường Đèo Ô Quy Hồ và bản Lao Chải - Tả Van là lựa chọn quá hợp lý. Từ trung tâm thị xã chạy theo Quốc lộ 4D chừng 16km là tới Cổng trời Ô Quy Hồ ở độ cao 2.035m. Mình lên đúng khung 15:30 nên kịp săn biển mây cuộn ngay dưới chân núi và ngắm ánh nắng hoàng hôn nhuộm vàng cả dãy Hoàng Liên Sơn.' => 'If you have already visited Fansipan or want a more relaxed second day in Sa Pa, the O Quy Ho Pass and Lao Chai - Ta Van village route is an ideal pick. Ride about 16 km along National Highway 4D from town to reach O Quy Ho Heaven Gate at 2,035m elevation. I arrived right around 3:30 PM, just in time to catch clouds rolling beneath the peaks and sunset light turning the entire Hoang Lien Son range gold.',
+    'Lần đầu thử ngủ đêm trên du thuyền 5 sao giữa Vịnh Hạ Long trong hành trình liên tuyến miền Bắc và thật sự thấy rất xứng đáng. Đón khách lúc 11:30 ở cảng Tuần Châu, phòng cabin có ban công riêng mở cửa ra là thấy đảo đá vôi sát ngay mặt nước. Buổi chiều đi Hang Sửng Sốt và tắm biển Đảo Ti Top, tối ăn tiệc trên tàu giữa vịnh yên tĩnh và sáng sớm dậy uống cà phê đón bình minh trên sundeck đẹp như phim.' => 'It was my first time staying overnight on a 5-star cruise in Ha Long Bay as part of a multi-stop Northern Vietnam itinerary, and it was worth every penny. Boarding starts at 11:30 AM at Tuan Chau Marina, and stepping onto our private cabin balcony put towering limestone karsts right over the water. In the afternoon we explored Sung Sot Cave and swam at Ti Top Island, enjoyed a tranquil dinner onboard under the night sky, and woke up early for coffee and a movie-like sunrise on the sundeck.',
+    'Mình vừa hoàn thành chuyến đi 5 ngày 4 đêm nối liền Hà Giang và Cao Bằng đúng cuối tháng 10. Ba ngày đầu trọn vẹn trên cao nguyên đá từ Dinh họ Vương, bản Lô Lô Chải, Cột cờ Lũng Cú, Phố cổ Đồng Văn đến Đèo Mã Pí Lèng và thuyền Sông Nho Quế. Hai ngày sau sang Cao Bằng ghé Suối Lê Nin – Pác Bó, ngắm Thác Bản Giốc đầy nước xanh ngọc, chui Động Ngườm Ngao và ngủ đêm nhà sàn đá Khuổi Ky. Cung đường dài nhưng cảnh quan thay đổi liên tục nên đi không hề chán.' => 'I just wrapped up a 5-day, 4-night overland trip linking Ha Giang and Cao Bang at the end of October. The first three days covered the Karst Plateau highlights: the Hmong King\'s Palace, Lo Lo Chai Village, Lung Cu Flag Tower, Dong Van Old Quarter, Ma Pi Leng Pass, and a boat ride on the Nho Que River. The final two days crossed into Cao Bang for Lenin Stream at Pac Bo, full emerald waters at Ban Gioc Waterfall, Nguom Ngao Cave, and an overnight stay in a Khuoi Ky stone stilt house. The drive is long, but the ever-changing scenery keeps every mile engaging.',
+    'Tháng 10 Hà Nội mát dịu, mình dành trọn một ngày cuối tuần đi theo lộ trình di sản và ẩm thực phố cổ. Sáng ăn bát Phở Thìn Lò Đúc béo ngậy, sau đó lần lượt thăm Văn Miếu - Quốc Tử Giám, Chùa Một Cột và Nhà tù Hỏa Lò với tai nghe thuyết minh cực kỳ cuốn hút. Trưa ăn suất bún chả Hương Liên rồi ghé ngõ 39 Nguyễn Hữu Huân làm tách cà phê trứng nóng tại Cà phê Giảng, chiều ra Hồ Gươm hóng gió là đủ cảm nhận trọn vẹn nhịp sống Hà Thành.' => 'October in Hanoi is wonderfully cool, so I spent a full weekend day following a heritage and Old Quarter food trail. I started with a rich bowl of Pho Thin Lo Duc, then visited the Temple of Literature, One Pillar Pagoda, and Hoa Lo Prison with its gripping audio guide. For lunch I had bun cha at Huong Lien, tucked into Alley 39 Nguyen Huu Huan for a hot egg coffee at Cafe Giang, and finished with a breezy afternoon walk by Hoan Kiem Lake - the perfect taste of Hanoi life.',
+
+    // experience_posts.cost_unit
+    'người (vé + thuê đồ)' => 'person (ticket + outfit rental)',
+    'người (Cáp treo + Tàu hỏa)' => 'person (Cable car + Funicular)',
+    'người (Tàu + Vé vịnh + Kayak)' => 'person (Boat + Bay ticket + Kayak)',
+    'người (Trọn gói ngày tại Bản Giốc)' => 'person (Full-day Ban Gioc package)',
+    'người (Bữa ăn đặc sản)' => 'person (Local specialty meal)',
+    'người (trọn gói 2N1Đ)' => 'person (2D1N all-inclusive)',
+    'người (vé Khu 1 Cổng Trời)' => 'person (Zone 1 Heaven Gate ticket)',
+    'người/đêm (gói 2N1Đ đã gồm ăn & vé vịnh)' => 'person/night (2D1N package incl. meals & bay ticket)',
+    'người (tự túc 5N4Đ từ Hà Nội)' => 'person (5D4N DIY trip from Hanoi)',
+    'người/ngày (vé di tích + ăn uống)' => 'person/day (attraction tickets + meals)',
+
+    // experience_posts.pros_liked
+    'Không gian thung lũng cực kỳ rộng nên dù đông khách vẫn có rất nhiều góc chụp vắng người; người dân bản địa thân thiện, giá vé chỉ 30.000đ/người.' => 'The valley is huge, so even on busy days you can still find plenty of quiet photo spots; locals are warm and admission is only 30,000 VND/person.',
+    'Cá tươi sống chế biến tại chỗ, lên món nhanh dù quán đông, nhân viên nhiệt tình châm thêm nước lẩu và rau cải mèo miễn phí.' => 'Live fish prepared to order, fast kitchen service even when packed, and friendly staff who happily top up hotpot broth and highland mustard greens for free.',
+    'Phòng sạch sẽ, chăn đệm thơm tho, có bình nóng lạnh khỏe và máy sấy tóc; bữa sáng mì/bún nóng miễn phí rất ngon.' => 'Spotless rooms, fresh linens, strong hot-water heater and hairdryer; the complimentary hot noodle breakfast is delicious.',
+    'Nước sông xanh màu ngọc bích quanh năm, lái thuyền hỗ trợ chụp ảnh ở mũi thuyền rất nhiệt tình.' => 'Emerald-green river water year-round, and boat drivers are super helpful taking photos at the bow.',
+    'Bến thuyền tổ chức văn minh, không chèo kéo tiền tip, cảnh sắc non nước yên bình.' => 'Well-organized boat pier with no aggressive tipping pressure and serene karst-and-river scenery.',
+    'Biển mây giữ được lâu đến gần 9h30 sáng, các quán cà phê quanh Đỉnh Gió có view cực kỳ thoáng.' => 'The sea of clouds lingers until almost 9:30 AM, and the cafes around Dinh Gio offer wide-open panoramic views.',
+    'Đồi chè rộng, không khí mát mẻ.' => 'Expansive tea hills and cool, refreshing air.',
+    'Hệ thống cáp treo và tàu hỏa hiện đại, vận hành êm; cảnh sắc từ độ cao 3.000m hùng vĩ choáng ngợp.' => 'Modern, smooth-running cable car and funicular; jaw-dropping mountain views from 3,000m up.',
+    'Cá tầm bắt tại bể, nước lẩu đậm đà, không gian gỗ ấm cúng và sạch sẽ.' => 'Fresh tank-caught sturgeon, rich hotpot broth, and a clean, cozy wood-paneled dining space.',
+    'Cảng tàu quốc tế Hạ Long khang trang, tàu sạch đẹp có điều hòa và bữa trưa hải sản trên tàu.' => 'Modern Ha Long International Cruise Port, clean air-conditioned boats, and a tasty onboard seafood lunch.',
+    'Thác hùng vĩ, đi bè mảng ra gần chân thác cảm nhận hơi nước mát lạnh cực kỳ sảng khoái.' => 'Majestic falls; taking a bamboo raft right up to the base lets you feel the cool, refreshing mist.',
+    'Hương vị truyền thống giữ nguyên qua nhiều thập kỷ, giá cả hợp lý ngay trung tâm phố cổ.' => 'Traditional flavors unchanged for decades at very reasonable prices right in the heart of the Old Quarter.',
+    'Không khí yên bình chưa bị bê tông hóa, món vịt Cổ Lũng quay lá mắc mật da giòn thịt ngọt cực kỳ xuất sắc.' => 'Peaceful, unspoiled atmosphere with little concrete development, and the Co Lung duck roasted with mac mat leaves has amazingly crispy skin and tender meat.',
+    'Lịch trình 2N1Đ gọn gàng dễ đi cuối tuần, nhiều góc chụp đẹp ở Bản Cát Cát và trung tâm thị xã, đồ ăn vùng cao rất hợp tiết trời lạnh.' => 'Compact 2D1N itinerary that fits neatly into a weekend, tons of photogenic spots in Cat Cat Village and downtown, and highland comfort food that shines in cool weather.',
+    'Tầm nhìn 360 độ cực kỳ thoáng, đường đèo trải nhựa đẹp dễ di chuyển bằng cả xe máy lẫn ô tô, không phải xếp hàng dài như cáp treo.' => 'Wide-open 360-degree views, smoothly paved pass easy for both motorbikes and cars, and none of the long lines you get at the cable car.',
+    'Dịch vụ chuyên nghiệp, cabin rộng rãi có ban công riêng, lịch trình Tuyến 2 hợp lý không bị gấp gáp và đồ ăn tươi ngon.' => 'Professional service, spacious cabins with private balconies, a well-paced Route 2 schedule that never feels rushed, and fresh, delicious food.',
+    'Đi một lần ngắm trọn những điểm hùng vĩ nhất Đông Bắc, đồ ăn địa phương từ cháo ấu tẩu đến vịt quay 7 vị và phở chua cực kỳ đa dạng.' => 'Covers Northeast Vietnam\'s most dramatic landmarks in one trip, with rich local cuisine ranging from au tau porridge to 7-spice roast duck and sour pho.',
+    'Các điểm di tích và quán ăn lâu đời nằm khá gần nhau, dễ di chuyển trong 1 - 2 ngày với chi phí rất dễ chịu.' => 'Historic landmarks and longstanding eateries sit close together, making it easy and budget-friendly to explore in 1-2 days.',
+
+    // experience_posts.cons_inconvenient
+    'Buổi trưa nắng khá gắt và cuối tuần đoạn cua vào cổng vườn hơi đông xe ô tô tránh nhau.' => 'Midday sun can be harsh, and on weekends the curved road into the orchard gate gets tight with oncoming cars.',
+    'Giờ cao điểm trưa thứ Bảy (12h00 - 13h00) khá ồn và phải đợi bàn khoảng 10-15 phút nếu chưa đặt trước.' => 'Saturday lunch rush (12:00 PM - 1:00 PM) gets loud, with a 10-15 minute wait if you did not book ahead.',
+    'Vì nằm trên sườn đồi nên có một số bậc thang dốc, nếu mang vali quá to sẽ hơi mỏi chân khi xách lên phòng cao.' => 'Being set on a hillside means some steep stairs - carrying oversized suitcases up to higher rooms can be tiring.',
+    'Bậc thang từ bến chờ xuống thuyền hơi dốc, cần chú ý khi đi cùng người lớn tuổi.' => 'The stairs from the waiting dock down to the boats are quite steep; take extra care with older travelers.',
+    'Thời gian ngồi đò khoảng 3 tiếng nên nếu đi giữa trưa tháng 6 sẽ hơi nắng.' => 'The boat ride lasts about 3 hours, so going around midday in June can get quite hot and sunny.',
+    'Đường xuống sống lưng khủng long hơi nhỏ và dốc.' => 'The trail down to the Dinosaur Spine is narrow and steep.',
+    'Chiều muộn hơi ngược sáng.' => 'Late afternoon lighting is a bit backlit for photos.',
+    'Trên đỉnh gió khá mạnh và nhiệt độ thấp hơn thị xã khoảng 8-10 độ C.' => 'Winds at the summit are strong, and temperatures run about 8-10 degrees C cooler than in town.',
+    'Cuối tuần khá đông khách đoàn nên cần đặt bàn trước.' => 'Weekends draw large tour groups, so reserve a table in advance.',
+    'Leo hơn 400 bậc đá lên đỉnh đảo Ti Tốp vào mùa hè khá tốn sức.' => 'Climbing over 400 stone steps to the top of Ti Top Island in summer is a workout.',
+    'Khu vực bến bè mảng buổi trưa nắng khá gắt.' => 'The bamboo raft pier gets strong direct sun around midday.',
+    'Quán cà phê Giảng buổi sáng cuối tuần rất đông, gửi xe máy ở ngoài mặt phố rồi đi bộ vào ngõ.' => 'Cafe Giang is packed on weekend mornings; park your motorbike out on the main street and walk into the alley.',
+    'Đường dốc xuống một số homestay ở Bản Đôn khá cao, xe gầm thấp cần chú ý.' => 'Steep access roads down to some Ban Don homestays require caution for low-clearance vehicles.',
+    'Đoạn leo bậc thang từ suối Cát Cát lên lại cổng bản hơi tốn sức nếu mặc trang phục dân tộc dày.' => 'Climbing the stairs back up from Cat Cat Stream to the village gate is tiring in heavy traditional outfits.',
+    'Trên đỉnh đèo gió rất mạnh và lạnh nhanh ngay khi mặt trời khuất núi.' => 'Strong winds blow across the pass summit, and temperatures drop rapidly once the sun dips behind the mountains.',
+    'Cần có mặt đúng giờ tại cảng Tuần Châu trước 11:30, nếu từ Ninh Bình chạy sang phải xuất phát sớm từ sáng.' => 'You must arrive at Tuan Chau Marina before 11:30 AM sharp, so leave early in the morning if driving from Ninh Binh.',
+    'Ngày 3 chạy nối từ Du Già sang Cao Bằng quãng đường hơn 200km nhiều đèo dốc, dễ mệt nếu xuất phát muộn.' => 'Day 3\'s transfer from Du Gia to Cao Bang is over 200 km of winding mountain passes - easy to burn out if you leave late.',
+    'Cà phê Giảng và Bún chả Hương Liên thường kín chỗ khung 09:00 - 10:30 sáng và giờ ăn trưa cuối tuần.' => 'Cafe Giang and Bun Cha Huong Lien usually fill up between 9:00 AM - 10:30 AM and during weekend lunch hours.',
+
+    // experience_posts.rejection_reason
+    'Nội dung bài chia sẻ còn quá ngắn và thiếu thông tin chi tiết trải nghiệm thực tế (giờ mở cửa, góc chụp, lưu ý di chuyển). Bạn vui lòng bổ sung thêm mô tả và gửi duyệt lại nhé!' => 'Your post is currently too short and lacks practical firsthand details (opening hours, photo spots, transport tips). Please expand your description and resubmit for review!',
+
+    // experience_images.caption
+    'Vườn hoa mận Bản Áng Mộc Châu nở trắng xóa đầu tháng 2' => 'Ban Ang plum orchard in Moc Chau blanketed in white blossoms in early February',
+    'Đường vào bản mùa hoa xuân Tây Bắc' => 'Village road during Northwest Vietnam\'s spring blossom season',
+    'Set cá hồi tươi 6 món tại Cá Hồi 64' => '6-course fresh salmon set at Ca Hoi 64',
+    'Bungalow gỗ Stella Mộc Châu nhìn ra vườn mơ' => 'Wooden bungalow at Stella Moc Chau overlooking the apricot orchard',
+    'Thuyền đi qua hẻm vực Tu Sản trên sông Nho Quế' => 'Boat cruising through Tu San Canyon on the Nho Que River',
+    'Bến thuyền Tràng An buổi sớm mai' => 'Trang An boat pier in the early morning',
+    'Biển mây Sống lưng khủng long Tà Xùa' => 'Sea of clouds over Ta Xua\'s Dinosaur Spine',
+    'Guồng nước gỗ và dòng suối mát tại Bản Cát Cát, Sa Pa' => 'Wooden waterwheels and cool mountain stream in Cat Cat Village, Sa Pa',
+    'Hoàng hôn rực rỡ trên đỉnh Đèo Ô Quy Hồ' => 'Vibrant sunset over the summit of O Quy Ho Pass',
+    'Du thuyền ngủ đêm giữa làn nước xanh ngọc Vịnh Hạ Long' => 'Overnight cruise amidst the emerald waters of Ha Long Bay',
+    'Toàn cảnh thung lũng nhìn từ Cột cờ Quốc gia Lũng Cú, Hà Giang' => 'Panoramic valley view from Lung Cu National Flag Tower, Ha Giang',
+    'Tách cà phê trứng nguyên bản tại Cà phê Giảng phố cổ Hà Nội' => 'Original egg coffee at Cafe Giang in Hanoi\'s Old Quarter',
+
+    // trips.title
+    'Chuyến đi Mộc Châu săn hoa mận cùng hội bạn' => 'Moc Chau Plum Blossom Trip with Friends',
+    'Chuyến đi Mộc Châu Tháng 3 - Toàn Demo' => 'March Moc Chau Trip - Toan Demo',
+    'Chuyến đi Mộc Châu - Sơn La 3N2Đ' => 'Moc Chau - Son La 3D2N Trip',
+
+    // trips.description
+    'Kế hoạch cá nhân được tạo từ lịch trình mẫu "Mộc Châu 3 Ngày 2 Đêm", đã điều chỉnh thêm quán cà phê săn mây và cập nhật chi phí thực tế đặt cọc.' => 'Personal trip plan created from the "Moc Chau 3 Days 2 Nights" template, customized with a cloud-hunting cafe stop and updated actual deposit costs.',
+    'Khởi tạo từ lịch trình mẫu "Mộc Châu 3 Ngày 2 Đêm: Mùa Hoa Mận Trắng và Săn Mây Cao Nguyên". Bạn có thể tùy chỉnh toàn bộ hoạt động, quán ăn, lưu trú và ngân sách.' => 'Created from the "Moc Chau 3 Days 2 Nights: White Plum Blossoms and Highland Cloud Hunting" template. You can customize all activities, restaurants, stays, and budget items.',
+
+    // trip_days.title
+    'Ngày 1: Hà Nội – Đèo Đá Trắng – Rừng Thông Bản Áng' => 'Day 1: Hanoi - White Stone Pass - Ban Ang Pine Forest',
+    'Ngày 2: Đồi Chè Trái Tim – Cầu Kính Bạch Long – Thác Dải Yếm' => 'Day 2: Heart-Shaped Tea Hill - Bach Long Glass Bridge - Dai Yem Waterfall',
+    'Ngày 3: Mua quà đặc sản Mộc Châu – Trở về Hà Nội' => 'Day 3: Moc Chau Specialty Shopping - Return to Hanoi',
+
+    // trip_days.notes
+    'Nhớ ra điểm đón limousine trước 6h45 sáng' => 'Be at the limousine van pickup point before 6:45 AM',
+    'Chuẩn bị trang phục sáng màu để chụp ảnh đồi chè và vườn mận' => 'Pack light-colored outfits for tea hill and plum orchard photos',
+    'Mua sữa tươi thanh trùng và mận sấy cho gia đình' => 'Buy pasteurized fresh milk and dried plums for family',
+
+    // activities.title
+    'Di chuyển Hà Nội – Mộc Châu bằng xe Limousine Xuân Tráng' => 'Hanoi - Moc Chau Transfer via Xuan Trang Limousine',
+    'Ăn trưa Set Cá Hồi tại Nhà hàng Cá Hồi 64' => 'Salmon Set Lunch at Ca Hoi 64 Restaurant',
+    'Check-in Stella Mộc Châu (Bản Áng)' => 'Check in at Stella Moc Chau (Ban Ang)',
+    'Đạp xe Rừng thông Bản Áng và Hái dâu Chimi Farm' => 'Cycling at Ban Ang Pine Forest & Strawberry Picking at Chimi Farm',
+    'Chụp ảnh bình minh Đồi chè Trái Tim' => 'Sunrise Photo Session at Heart-Shaped Tea Hill',
+    'Trải nghiệm Cầu kính Bạch Long Mộc Châu Island' => 'Walk the Bach Long Glass Bridge at Moc Chau Island',
+    'Ăn trưa Đông Hải Mộc Châu' => 'Lunch at Dong Hai Moc Chau',
+    'Tham quan Thác Dải Yếm' => 'Visit Dai Yem Waterfall',
+    'Mua đặc sản Mộc Châu Milk và Lên xe về Hà Nội' => 'Shop for Moc Chau Milk Specialties & Board Van Back to Hanoi',
+
+    // activities.description
+    'Xe đón tại cổng BigC Thăng Long, dừng nghỉ đèo Thung Khe 20 phút.' => 'Pickup at the BigC Thang Long gate, with a 20-minute rest stop at Thung Khe Pass.',
+    'Set cá hồi tươi 6 món cho 2 người.' => '6-course fresh salmon set for 2 people.',
+    'Nhận phòng gỗ áp mái số 05 và nhận xe máy tay ga.' => 'Check into wooden attic room #05 and pick up the scooter rental.',
+    'Tham quan hồ Bản Áng, ăn sữa chua dâu tây.' => 'Explore Ban Ang Lake and enjoy strawberry yogurt.',
+    'Đi sớm đón nắng mai trên đồi chè.' => 'Head out early to catch the morning sunlight over the tea hills.',
+    'Dạo bước trên cầu kính đi bộ ngắm toàn cảnh thung lũng Mường Sang.' => 'Walk across the glass pedestrian bridge for panoramic views of Muong Sang Valley.',
+    'Bê chao, cải mèo luộc và cá suối nướng.' => 'Crispy fried veal (be chao), boiled highland mustard greens, and grilled stream fish.',
+    'Ngắm thác nước 9 tầng tại xã Mường Sang.' => 'Admire the 9-tier waterfall in Muong Sang Commune.',
+    'Mua bánh sữa, thịt trâu gác bếp và lên xe limousine chuyến 14h00.' => 'Pick up milk cakes and smoked buffalo jerky, then catch the 2:00 PM limousine van.',
+
+    // activities.notes
+    'Đã đặt 2 ghế giữa' => 'Booked 2 middle seats',
+    'Đã gọi điện dặn trước nhà hàng' => 'Called the restaurant ahead to reserve',
+    'Tiền phòng quản lý ở bảng Lưu trú/Khoản chi để không cộng trùng' => 'Room cost is tracked under Stays/Expenses to avoid double counting',
+    'Vé cổng 2 người + 1 hộp dâu tây' => 'Entry tickets for 2 + 1 box of strawberries',
+    'Tiền gửi xe và thuê gùi chè' => 'Parking fee and tea-picking basket rental',
+    'Vé vào vườn 2 người + thuê váy dân tộc' => 'Orchard admission for 2 + traditional dress rental',
+    'Quán ngay trục QL6' => 'Located right along National Highway 6',
+    'Vé tham quan 2 người' => 'Admission tickets for 2',
+    'Gồm quà 350k + vé xe chiều về 500k' => 'Includes 350,000 VND for souvenirs + 500,000 VND for return van tickets',
+    'Xe limousine 9 chỗ đón tận nơi | Nên ngồi ghế giữa xe nếu dễ say đường đèo.' => 'Door-to-door 9-seater limousine van | Choose middle seats if you are prone to motion sickness on mountain passes.',
+    'Cách trung tâm thị trấn Nông trường 3km | Gọi điện đặt bàn trước 30 phút để nhà hàng chuẩn bị cá tươi.' => '3 km from Nong Truong Town center | Call 30 minutes ahead so the kitchen can prepare fresh fish.',
+    'Taxi từ nhà hàng về Bản Áng (~4km) | Chi phí phòng đã tính trong mục Lưu trú.' => 'Taxi from the restaurant to Ban Ang (~4 km) | Room cost is already included under Stays.',
+    'Đi bộ hoặc xe máy 500m từ homestay | Ánh nắng hoàng hôn lúc 16h30 - 17h30 chụp ảnh bên hồ rất đẹp.' => '500m walk or motorbike ride from the homestay | Sunset light from 4:30 PM - 5:30 PM is gorgeous for lakeside photos.',
+    'Tại khuôn viên Stella Mộc Châu | Nhớ mặc áo phao hoặc áo giữ nhiệt vì tối sương xuống nhanh.' => 'On the Stella Moc Chau grounds | Wear a puffer jacket or thermal layer as evening mist rolls in fast.',
+    'Xe máy theo đường tỉnh 104 (~10km) | Miễn phí vé vào; chi phí gửi xe và thuê phụ kiện gùi chè.' => 'Motorbike along Provincial Road 104 (~10 km) | Free entry; small fee for parking and tea-basket photo props.',
+    'Đường bê tông dễ đi đến tận cổng vườn | Có thể thuê trang phục Mông/Thái ngay cổng vườn (50.000đ/bộ).' => 'Easy paved road right to the orchard gate | H\'Mong/Thai outfits available to rent at the gate (50,000 VND/set).',
+    'Quay về trục QL6 trung tâm thị trấn | Món bê chao ngon nhất khi ăn ngay lúc vừa bắc khỏi chảo.' => 'Back on National Highway 6 in town center | Crispy fried veal tastes best straight from the pan.',
+    'Đi theo QL43 hướng cửa khẩu Lóng Sập (~7km) | Mang giày đế thấp chống trơn trượt khi đi bậc đá gần thác.' => 'Take Highway 43 toward Long Sap Border Gate (~7 km) | Wear flat, non-slip shoes for the stone steps near the falls.',
+    'Xe máy quanh thị trấn | Nên về homestay trước 22h00 để đảm bảo an toàn đường sương mù.' => 'Motorbike around town | Head back to the homestay before 10:00 PM for safe riding in heavy fog.',
+    'Tại homestay và khu vực Đông Sang | Bữa sáng cơ bản đã kèm theo phòng hoặc gọi thêm món đặc sản.' => 'At the homestay and Dong Sang area | Basic breakfast is included with the room, or order extra local specialties.',
+    'Dọc Quốc lộ 6 tiểu khu Chiềng Đi | Sữa tươi thanh trùng cần bảo quản mát nếu đi đường dài.' => 'Along National Highway 6 in Chieng Di sub-district | Keep pasteurized fresh milk chilled for long trips.',
+    'Xe limousine Mộc Châu - Hà Nội | Gồm 120.000đ ăn trưa + 250.000đ vé xe limousine chiều về.' => 'Moc Chau - Hanoi limousine van | Includes 120,000 VND for lunch + 250,000 VND for the return limousine ticket.',
+
+    // accommodations
+    'Stella Mộc Châu' => 'Stella Moc Chau',
+    'Bản Áng 3, Xã Đông Sang, Mộc Châu, Sơn La' => 'Ban Ang 3, Dong Sang Commune, Moc Chau, Son La',
+    'Hotline đặt phòng: 0989 331 556' => 'Booking hotline: 0989 331 556',
+    'Đã chuyển khoản cọc 50% (750.000đ), phòng Bungalow gỗ số 05 có bình nóng lạnh.' => 'Transferred 50% deposit (750,000 VND); Wooden Bungalow #05 with hot-water heater.',
+    'Gợi ý lưu trú từ lịch trình mẫu (chưa phải xác nhận đặt phòng thật). Phòng đôi Bungalow gỗ view đồi mơ (cho 2 người, đã gồm ăn sáng)' => 'Suggested stay from itinerary template (not a confirmed booking). Double Wooden Bungalow with apricot-hill view (for 2 guests, breakfast included)',
+    'Gợi ý lưu trú từ lịch trình mẫu (chưa phải xác nhận đặt phòng thật). Tiếp tục lưu trú đêm thứ 2 tại Bản Áng để tiện di chuyển các điểm' => 'Suggested stay from itinerary template (not a confirmed booking). Stay a second night in Ban Ang for easy access to nearby sights',
+
+    // transports
+    'Xe Limousine Xuân Tráng (Khứ hồi)' => 'Xuan Trang Limousine Van (Round-trip)',
+    'Thuê xe máy tay ga tại Homestay' => 'Scooter Rental at Homestay',
+    'BigC Thăng Long - Hà Nội' => 'BigC Thang Long - Hanoi',
+    'Stella Mộc Châu Bản Áng' => 'Stella Moc Chau Ban Ang',
+    'Bản Áng - Mộc Châu' => 'Ban Ang - Moc Chau',
+    'Các điểm tham quan Mộc Châu' => 'Moc Chau Attractions',
+    'Đã đặt khứ hồi 2 ghế giữa cho 2 người, SĐT nhà xe: 0981 552 222' => 'Booked 2 round-trip middle seats for 2 passengers; operator phone: 0981 552 222',
+    'Xe Vision mới, mũ bảo hiểm có kính chắn gió.' => 'New Honda Vision scooter, helmets with visors.',
+
+    // expenses.title
+    'Phòng Bungalow Stella Mộc Châu (2 đêm)' => 'Stella Moc Chau Bungalow Stay (2 nights)',
+    'Vé xe Limousine khứ hồi Hà Nội - Mộc Châu (2 người)' => 'Round-Trip Limousine Van Tickets Hanoi - Moc Chau (2 people)',
+    'Thuê xe máy 2 ngày + đổ xăng' => '2-Day Motorbike Rental + Fuel',
+    'Ăn trưa Cá Hồi 64 + BBQ tối Ngày 1' => 'Ca Hoi 64 Lunch + Day 1 Evening BBQ',
+    'Ăn trưa Đông Hải Mộc Châu + Lẩu gà đồi tối Ngày 2' => 'Dong Hai Moc Chau Lunch + Day 2 Hill Chicken Hotpot Dinner',
+    'Vé tham quan Bản Áng, Cầu kính Bạch Long, Đồi chè, Thác Dải Yếm' => 'Tickets for Ban Ang, Bach Long Glass Bridge, Tea Hill, and Dai Yem Waterfall',
+    'Mua đặc sản sữa Mộc Châu, bánh sữa, dâu tây làm quà' => 'Moc Chau Milk, Milk Cakes & Strawberries for Souvenirs',
+
+    // expenses.notes
+    'Liên kết với mục Lưu trú #1' => 'Linked to Accommodation #1',
+    'Liên kết với Phương tiện #1 và Hoạt động #1' => 'Linked to Transport #1 and Activity #1',
+    'Liên kết với Phương tiện #2' => 'Linked to Transport #2',
+    'Chi phí ăn uống ngày 1 cho 2 người' => 'Day 1 food & drink budget for 2 people',
+    'Dự kiến chi ngày 2' => 'Estimated Day 2 spending',
+    'Vé các điểm tham quan trong lịch trình' => 'Admission tickets for attractions on the itinerary',
+    'Quà mang về' => 'Souvenirs to bring home',
+    'Dự toán sao chép từ mẫu (250.000đ/người/chiều x 2 chiều x 2 người)' => 'Estimated from template (250,000 VND/person/way x 2 ways x 2 people)',
+    'Dự toán sao chép từ mẫu (150.000đ/ngày x 2 ngày + 100.000đ xăng)' => 'Estimated from template (150,000 VND/day x 2 days + 100,000 VND fuel)',
+    'Dự toán sao chép từ mẫu (750.000đ/đêm x 2 đêm (cho 2 người))' => 'Estimated from template (750,000 VND/night x 2 nights for 2 people)',
+    'Dự toán sao chép từ mẫu (Tính cho 2 người trong 3 ngày)' => 'Estimated from template (Calculated for 2 people over 3 days)',
+    'Dự toán sao chép từ mẫu (Tổng vé tham quan các điểm cho 2 người)' => 'Estimated from template (Combined attraction tickets for 2 people)',
+    'Dự toán sao chép từ mẫu (Chi phí mua quà dự kiến)' => 'Estimated from template (Projected souvenir budget)',
+
+    // checklists.item_name
+    'Căn cước công dân (CCCD) và Bằng lái xe máy' => 'National ID (CCCD) and Motorbike Driver\'s License',
+    'Áo khoác giữ nhiệt, khăn choàng cổ và mũ len chụp ảnh' => 'Thermal jacket, scarf, and knit beanie for photos',
+    'Giày thể thao đế bám tốt (đi bộ Cầu kính Bạch Long, Bản Áng và thác Dải Yếm)' => 'Grippy sneakers (for walking Bach Long Glass Bridge, Ban Ang, and Dai Yem Waterfall)',
+    'Sạc dự phòng, máy ảnh và thẻ nhớ trống' => 'Power bank, camera, and spare memory card',
+    'Thuốc say xe, băng cá nhân và kem dưỡng ẩm chống nẻ' => 'Motion sickness medication, bandages, and chapped-skin moisturizer',
+    'Căn cước công dân (CCCD) và Giấy phép lái xe' => 'National ID (CCCD) and Driver\'s License',
+    'Áo khoác ấm / Trang phục phù hợp theo mùa miền Bắc' => 'Warm jacket / Seasonal outfits for Northern Vietnam',
+    'Giày thể thao đế bám tốt để đi bộ tham quan' => 'Grippy sneakers for walking and sightseeing',
+    'Sạc dự phòng, điện thoại và dây cáp sạc' => 'Power bank, phone, and charging cables',
+    'Thuốc say tàu xe, băng cá nhân và kem chống côn trùng' => 'Motion sickness medication, bandages, and insect repellent',
+
+    // checklists.category
+    'Trang phục' => 'Clothing',
+    'Thiết bị điện tử' => 'Electronics',
+    'Y tế cá nhân' => 'Personal Health',
+];

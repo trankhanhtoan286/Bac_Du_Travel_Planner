@@ -132,7 +132,11 @@ require_once __DIR__ . '/includes/header.php';
         <div class="d-flex flex-wrap align-items-center gap-2 small" style="color: var(--cin-ink);">
           <span class="status-mark status-ok">Sẵn sàng khởi hành</span>
           <span>
-            Bạn đang có <strong><?= count($myTrips) ?></strong> chuyến đi (<strong><?= $upcomingCount ?></strong> sắp khởi hành, <strong><?= $ongoingCount ?></strong> đang đi, <strong><?= $completedCount ?></strong> đã hoàn thành) và <strong><?= count($myPosts) ?></strong> bài trải nghiệm.
+            <?php if (is_en()): ?>
+              You currently have <strong><?= count($myTrips) ?></strong> trips (<strong><?= $upcomingCount ?></strong> upcoming, <strong><?= $ongoingCount ?></strong> ongoing, <strong><?= $completedCount ?></strong> completed) and <strong><?= count($myPosts) ?></strong> field reports.
+            <?php else: ?>
+              Bạn đang có <strong><?= count($myTrips) ?></strong> chuyến đi (<strong><?= $upcomingCount ?></strong> sắp khởi hành, <strong><?= $ongoingCount ?></strong> đang đi, <strong><?= $completedCount ?></strong> đã hoàn thành) và <strong><?= count($myPosts) ?></strong> bài trải nghiệm.
+            <?php endif; ?>
           </span>
         </div>
         <a href="profile.php" class="btn-cin-outline py-1 px-2">
@@ -221,7 +225,7 @@ require_once __DIR__ . '/includes/header.php';
                           <span class="status-shape <?= $shapeClass ?>"></span><?= e($st['label']) ?>
                         </span>
                         <?php if (!empty($tr['source_template_title'])): ?>
-                          <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;">Từ mẫu: <?= e(mb_strimwidth($tr['source_template_title'], 0, 28, '...')) ?></span>
+                          <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;">Từ mẫu: <?= e(mb_strimwidth(bacdu_t_db($tr['source_template_title']), 0, 28, '...')) ?></span>
                         <?php endif; ?>
                       </div>
                       <h3 class="h6 fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.15rem;">

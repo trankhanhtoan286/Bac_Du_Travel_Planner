@@ -88,6 +88,11 @@ function lang_switch_url(string $targetLang): string
     return $script . '?' . http_build_query($params);
 }
 
+function bacdu_t_db(string $text): string
+{
+    return is_en() ? bacdu_translate_text_en($text) : $text;
+}
+
 /**
  * Translate a plain text string (no HTML tags) from Vietnamese to American English.
  */
@@ -100,9 +105,15 @@ function bacdu_translate_text_en(string $text): string
     static $dict = null;
     if ($dict === null) {
         $loaded = require __DIR__ . '/lang_en_us.php';
-        $contentFile = __DIR__ . '/lang_en_us_content.php';
-        if (is_file($contentFile)) {
-            $loaded = array_merge($loaded, require $contentFile);
+        $extraFiles = glob(__DIR__ . '/lang_en_us_*.php') ?: [];
+        sort($extraFiles);
+        foreach ($extraFiles as $extraFile) {
+            if (is_file($extraFile)) {
+                $chunk = require $extraFile;
+                if (is_array($chunk)) {
+                    $loaded = array_merge($loaded, $chunk);
+                }
+            }
         }
         // Sort longest keys first for clear precedence (strtr already prefers longer keys)
         uksort($loaded, static function (string $a, string $b): int {
@@ -125,13 +136,14 @@ function bacdu_translate_text_en(string $text): string
         9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
     ];
 
+    $out = preg_replace('/(\d+)\s*N\s*·\s*(\d+)\s*Đ\b/u', '$1D · $2N', $out) ?? $out;
     $out = preg_replace('/(\d+)\s*N\s*(\d+)\s*Đ\b/u', '$1D$2N', $out) ?? $out;
     $out = preg_replace('/(\d+)\s+Ngày\s+(\d+)\s+Đêm/u', '$1 Days $2 Nights', $out) ?? $out;
     $out = preg_replace('/(\d+)\s+ngày\s+(\d+)\s+đêm/u', '$1 days $2 nights', $out) ?? $out;
-    $out = preg_replace_callback('/\bTháng\s+(1[0-2]|[1-9])\/(\d{4})\b/u', static function (array $m) use ($monthShort): string {
+    $out = preg_replace_callback('/\b[Tt]háng\s+(1[0-2]|[1-9])\/(\d{4})\b/u', static function (array $m) use ($monthShort): string {
         return ($monthShort[(int)$m[1]] ?? ('M' . $m[1])) . ' ' . $m[2];
     }, $out) ?? $out;
-    $out = preg_replace_callback('/\bTháng\s+(1[0-2]|[1-9])\b/u', static function (array $m) use ($monthNames): string {
+    $out = preg_replace_callback('/\b[Tt]háng\s+(1[0-2]|[1-9])\b/u', static function (array $m) use ($monthNames): string {
         return $monthNames[(int)$m[1]] ?? $m[0];
     }, $out) ?? $out;
     $out = preg_replace_callback('/\bTHÁNG\s+(1[0-2]|[1-9])\b/u', static function (array $m) use ($monthNames): string {
@@ -142,7 +154,30 @@ function bacdu_translate_text_en(string $text): string
     }, $out) ?? $out;
 
     $out = preg_replace('/\bNGÀY\s+0?(\d+)\b/u', 'DAY $1', $out) ?? $out;
+    $out = preg_replace('/\bĐÊM\s+0?(\d+)\b/u', 'NIGHT $1', $out) ?? $out;
     $out = preg_replace('/\bNgày\s+(\d+)\b/u', 'Day $1', $out) ?? $out;
+    $out = preg_replace('/\bNHÓM\s+(\d+)\s+(?:NGƯỜI|TRAVELERS)\b/u', 'GROUP OF $1', $out) ?? $out;
+    $out = preg_replace('/\(cơ sở\s+(\d+)\s+(?:người|person|travelers)\)/u', '(based on $1 travelers)', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+MẪU\b/u', '$1 TEMPLATES', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+NHẬT KÝ THỰC ĐỊA\b/u', '$1 FIELD REPORTS', $out) ?? $out;
+    $out = preg_replace('/Hệ thống tự tính\s+(\d+)\s+(?:ngày|days)\s+cụ thể\./u', 'Auto-calculates all $1 specific trip dates.', $out) ?? $out;
+    $out = preg_replace('/(\d+\/\d+)\s+mục\b/u', '$1 items', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+dùng\b/u', '$1 uses', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+NGÀY\b/u', '$1 DAYS', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+ĐÊM\b/u', '$1 NIGHTS', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+NGƯỜI\b/u', '$1 TRAVELERS', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+Ngày\b/u', '$1 Days', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+Đêm\b/u', '$1 Nights', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+ĐỊA ĐIỂM ĐÃ LƯU\b/u', '$1 SAVED SPOTS', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+lưu trú\s*·\s*(\d+)\s+xe\b/u', '$1 stays · $2 transports', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+sắp tới\b/u', '$1 upcoming', $out) ?? $out;
+    $out = preg_replace('/\b(\d+)\s+đang đi\b/u', '$1 ongoing', $out) ?? $out;
+    $out = preg_replace('/\b(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*giờ\b/u', '$1–$2 hrs', $out) ?? $out;
+    $out = preg_replace('/\b(\d+(?:\.\d+)?)\s+giờ\b/u', '$1 hrs', $out) ?? $out;
+    $out = preg_replace('/\(từ\s+/u', '(from ', $out) ?? $out;
+    $out = preg_replace('/·\s*Đi\s+/u', '· Visited ', $out) ?? $out;
+    $out = preg_replace('/\bCHUYẾN ĐI\s+/u', 'TRIP ', $out) ?? $out;
+    $out = preg_replace('/\bCHI PHÍ:/u', 'COST:', $out) ?? $out;
     $out = preg_replace('/\bMẪU\s*#(\d+)/u', 'TEMPLATE #$1', $out) ?? $out;
     $out = preg_replace('/\bHồ sơ mẫu\s*#(\d+)/u', 'Template #$1', $out) ?? $out;
     $out = preg_replace('/\bHồ sơ\s*#(\d+)/u', 'Trip #$1', $out) ?? $out;
@@ -209,15 +244,21 @@ function bacdu_translate_html_to_en(string $html): string
             }
             // Only translate safe UI attributes inside opening HTML tags
             $parts[$idx] = preg_replace_callback(
-                '/\b(placeholder|title|aria-label|data-palette-label)="([^"]*)"/u',
+                '/\b(placeholder|title|aria-label|alt|data-palette-label)="([^"]*)"/u',
                 static function (array $m): string {
-                    return $m[1] . '="' . bacdu_translate_text_en($m[2]) . '"';
+                    $decoded = strtr($m[2], ['&amp;' => '&', '&quot;' => '"', '&#039;' => "'"]);
+                    $translated = bacdu_translate_text_en($decoded);
+                    $escaped = preg_replace('/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/', '&amp;', $translated) ?? $translated;
+                    $escaped = str_replace('"', '&quot;', $escaped);
+                    return $m[1] . '="' . $escaped . '"';
                 },
                 $part
             ) ?? $part;
         } else {
             // Plain text node between tags
-            $parts[$idx] = bacdu_translate_text_en($part);
+            $decoded = strtr($part, ['&amp;' => '&', '&quot;' => '"', '&#039;' => "'"]);
+            $translated = bacdu_translate_text_en($decoded);
+            $parts[$idx] = preg_replace('/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/', '&amp;', $translated) ?? $translated;
         }
     }
 

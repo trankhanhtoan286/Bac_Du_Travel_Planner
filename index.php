@@ -620,13 +620,13 @@ require_once __DIR__ . '/includes/header.php';
                   </h3>
 
                   <p class="small mb-3" style="color: var(--cin-ink-muted);">
-                    <?= e(mb_strimwidth($post['content'], 0, 145, '...')) ?>
+                    <?= e(mb_strimwidth(bacdu_t_db($post['content']), 0, 145, '...')) ?>
                   </p>
 
                   <?php if (!empty($post['tips_advice'])): ?>
                     <div class="journal-tip-box">
                       <i class="bi bi-lightbulb-fill text-warning me-1"></i><strong>Lời khuyên:</strong>
-                      <span><?= e(mb_strimwidth($post['tips_advice'], 0, 95, '...')) ?></span>
+                      <span><?= e(mb_strimwidth(bacdu_t_db($post['tips_advice']), 0, 95, '...')) ?></span>
                     </div>
                   <?php endif; ?>
 

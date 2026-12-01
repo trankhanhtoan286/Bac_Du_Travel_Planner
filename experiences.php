@@ -307,7 +307,7 @@ require_once __DIR__ . '/includes/header.php';
                   <select name="trip_day_id" class="form-select form-select-sm" style="max-width: 230px; border-radius: 3px;" required>
                     <?php foreach ($userTripDays as $td): ?>
                       <option value="<?= (int)$td['trip_day_id'] ?>">
-                        <?= e(mb_strimwidth($td['trip_title'], 0, 18, '...')) ?> - Ngày <?= (int)$td['day_number'] ?>
+                        <?= e(mb_strimwidth(bacdu_t_db($td['trip_title']), 0, 18, '...')) ?> - Ngày <?= (int)$td['day_number'] ?>
                       </option>
                     <?php endforeach; ?>
                   </select>
