@@ -93,7 +93,7 @@
     const minRec = Number(plan.min_recommended || 0);
     const chips = [];
 
-    if (budgetStatus === 'under_minimum' && minRec > 0) {
+    if ((budgetStatus === 'under_minimum' || budgetStatus === 'tight') && minRec > Number(plan.total_budget || 0)) {
       const mil = Math.max(1, Math.round((minRec / 1000000) * 10) / 10);
       chips.push(isEn()
         ? { label: `Raise budget to ${mil}M`, msg: `Increase budget to ${mil} million VND` }
@@ -187,6 +187,10 @@
     ],
     estLabel: 'Estimated',
     capLabel: 'Budget Cap',
+    autoCapLabel: 'Suggested Cap',
+    perPersonUnit: '/ person',
+    travelersUnit: 'travelers',
+    roomsUnit: (r) => (r === 1 ? '1 room' : `${r} rooms`),
     stay: 'Stay',
     food: 'Food',
     sights: 'Tickets',
@@ -243,6 +247,10 @@
     ],
     estLabel: 'Dự kiến',
     capLabel: 'Trần ngân sách',
+    autoCapLabel: 'Dự trù gợi ý',
+    perPersonUnit: '/ người',
+    travelersUnit: 'người',
+    roomsUnit: (r) => `${r} phòng`,
     stay: 'Lưu trú',
     food: 'Ăn uống',
     sights: 'Vé/Tham quan',
@@ -267,6 +275,7 @@
   let isBusy = false;
   let sessionExpired = false;
   let hasRestored = false;
+  let userEditedBudget = false;
   let savedTurns = [];
 
   const isAuthenticated = () => Boolean(cfg.isLoggedIn) && !sessionExpired;
@@ -339,6 +348,7 @@
         <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
           <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" step="100000" value="4000000">
+          <div class="bd-ai-field-hint" id="bdAiBudgetHint"></div>
         </div>
       </div>
       <div class="bd-ai-style-chips" id="bdAiStyles">${styleChipsHtml}</div>
@@ -369,11 +379,25 @@
   const elDays = document.getElementById('bdAiDays');
   const elPax = document.getElementById('bdAiPax');
   const elBudget = document.getElementById('bdAiBudget');
+  const elBudgetHint = document.getElementById('bdAiBudgetHint');
   const elStyles = document.getElementById('bdAiStyles');
   const elRunFilter = document.getElementById('bdAiRunFilter');
   const elMessages = document.getElementById('bdAiMessages');
   const elForm = document.getElementById('bdAiForm');
   const elInput = document.getElementById('bdAiInput');
+
+  function updateBudgetHint() {
+    if (!elBudgetHint || !elBudget || !elPax) return;
+    const paxVal = Math.max(1, Math.min(20, parseInt(elPax.value, 10) || 2));
+    const budVal = Math.max(0, Number(elBudget.value) || 0);
+    if (budVal <= 0) {
+      elBudgetHint.textContent = '';
+      return;
+    }
+    const perPax = Math.round(budVal / paxVal);
+    elBudgetHint.textContent = `≈ ${fmtVnd(perPax)} ${L.perPersonUnit}`;
+  }
+  updateBudgetHint();
 
   function scrollBottom() {
     elMessages.scrollTop = elMessages.scrollHeight;
@@ -402,6 +426,7 @@
           days: elDays ? elDays.value : '2',
           pax: elPax ? elPax.value : '2',
           budget: elBudget ? elBudget.value : '4000000',
+          budgetExplicit: userEditedBudget,
           style: activeStyle,
         },
       };
@@ -539,7 +564,9 @@
     if (pf.days && elDays) elDays.value = String(pf.days);
     if (pf.pax_count && elPax) elPax.value = String(pf.pax_count);
     if (pf.total_budget && elBudget) elBudget.value = String(Math.round(pf.total_budget));
+    if (typeof pf.budget_explicit === 'boolean') userEditedBudget = pf.budget_explicit;
     if (pf.style) applyStyleSelection(pf.style);
+    updateBudgetHint();
     writeStorage();
   }
 
@@ -613,6 +640,14 @@
       const pct = Math.min(100, Math.max(0, Number(plan.budget_percent || 0)));
       const isWarn = plan.budget_status === 'under_minimum' || plan.budget_status === 'tight';
       const br = plan.breakdown || {};
+      const paxCount = Math.max(1, Number(plan.pax_count || 1));
+      const perPaxEst = Number(plan.per_person_estimated || Math.round((Number(plan.estimated_total || 0)) / paxCount));
+      const roomCount = Number((plan.accommodation && plan.accommodation.room_count) || 0);
+      const capLabelText = plan.budget_mode === 'auto' ? L.autoCapLabel : L.capLabel;
+      const stayLabelText = roomCount >= 2 ? `${L.stay} (${L.roomsUnit(roomCount)})` : L.stay;
+      const perPaxHtml = paxCount >= 2
+        ? `<div class="bd-ai-per-pax-line">≈ ${esc(fmtVnd(perPaxEst))} ${esc(L.perPersonUnit)} · ${paxCount} ${esc(L.travelersUnit)}${roomCount >= 2 ? ` · ${esc(L.roomsUnit(roomCount))}` : ''}</div>`
+        : '';
       const statusBadgeHtml = data.intent === 'modify'
         ? `<span class="bd-ai-status-badge">${esc(L.updatedTag)}</span>`
         : '';
@@ -640,11 +675,12 @@
         <div class="bd-ai-budget-box">
           <div class="bd-ai-budget-row">
             <span>${esc(L.estLabel)}: ${esc(fmtVnd(plan.estimated_total))}</span>
-            <span>${esc(L.capLabel)}: ${esc(fmtVnd(plan.total_budget))}</span>
+            <span>${esc(capLabelText)}: ${esc(fmtVnd(plan.total_budget))}</span>
           </div>
+          ${perPaxHtml}
           <div class="bd-ai-bar"><div class="bd-ai-bar-fill${isWarn ? ' is-warn' : ''}" style="width:${pct}%"></div></div>
           <div class="bd-ai-breakdown">
-            <span>${esc(L.stay)}: <strong>${esc(fmtVnd(br.stay || 0))}</strong></span>
+            <span>${esc(stayLabelText)}: <strong>${esc(fmtVnd(br.stay || 0))}</strong></span>
             <span>${esc(L.food)}: <strong>${esc(fmtVnd(br.food || 0))}</strong></span>
             <span>${esc(L.sights)}: <strong>${esc(fmtVnd(br.attractions || 0))}</strong></span>
             <span>${esc(L.transport)}: <strong>${esc(fmtVnd(br.transport || 0))}</strong></span>
@@ -713,7 +749,9 @@
       if (!opts.days && f.days && elDays) elDays.value = String(f.days);
       if (!opts.pax && f.pax && elPax) elPax.value = String(f.pax);
       if (!opts.budget && f.budget && elBudget) elBudget.value = String(f.budget);
+      if (typeof f.budgetExplicit === 'boolean') userEditedBudget = f.budgetExplicit;
       if (f.style) applyStyleSelection(f.style);
+      updateBudgetHint();
     }
 
     const turns = saved && Array.isArray(saved.turns) ? saved.turns.slice(-MAX_TURNS) : [];
@@ -805,6 +843,12 @@
       // ignore network error on reset
     }
     clearStorage();
+    userEditedBudget = false;
+    if (elDays) elDays.value = '2';
+    if (elPax) elPax.value = '2';
+    if (elBudget) elBudget.value = '4000000';
+    applyStyleSelection('balanced');
+    updateBudgetHint();
     elMessages.innerHTML = '';
     appendBotText(L.welcome, true, false);
   }
@@ -844,6 +888,7 @@
       fd.append('days', elDays.value || '2');
       fd.append('pax_count', elPax.value || '2');
       fd.append('total_budget', elBudget.value || '4000000');
+      fd.append('budget_is_explicit', (forcePlan || userEditedBudget) ? '1' : '0');
       fd.append('style', activeStyle);
 
       const res = await fetch('api/ai_chat.php', {
@@ -1057,7 +1102,11 @@
     if (opts.startDate && elStartDate) elStartDate.value = String(opts.startDate);
     if (opts.days && elDays) elDays.value = String(opts.days);
     if (opts.pax && elPax) elPax.value = String(opts.pax);
-    if (opts.budget && elBudget) elBudget.value = String(opts.budget);
+    if (opts.budget && elBudget) {
+      elBudget.value = String(opts.budget);
+      userEditedBudget = true;
+    }
+    updateBudgetHint();
     if (opts.provinceId || opts.startDate || opts.days || opts.pax || opts.budget) {
       writeStorage();
     }
@@ -1123,7 +1172,33 @@
     scheduleDelayedViewportSync([120, 320]);
   });
 
-  [elProv, elStartDate, elDays, elPax, elBudget].forEach((ctrl) => {
+  if (elBudget) {
+    const onBudgetEdit = () => {
+      userEditedBudget = true;
+      updateBudgetHint();
+      writeStorage();
+    };
+    elBudget.addEventListener('input', onBudgetEdit);
+    elBudget.addEventListener('change', onBudgetEdit);
+  }
+
+  [elPax, elDays].forEach((ctrl) => {
+    if (!ctrl) return;
+    const onGroupOrDaysChange = () => {
+      if (!userEditedBudget && elBudget && elPax && elDays) {
+        const p = Math.max(1, Math.min(20, parseInt(elPax.value, 10) || 2));
+        const d = Math.max(1, Math.min(5, parseInt(elDays.value, 10) || 2));
+        const suggested = Math.max(2000000, Math.round((p * d * 1000000) / 500000) * 500000);
+        elBudget.value = String(suggested);
+      }
+      updateBudgetHint();
+      writeStorage();
+    };
+    ctrl.addEventListener('input', onGroupOrDaysChange);
+    ctrl.addEventListener('change', onGroupOrDaysChange);
+  });
+
+  [elProv, elStartDate].forEach((ctrl) => {
     if (!ctrl) return;
     ctrl.addEventListener('change', () => writeStorage());
   });
