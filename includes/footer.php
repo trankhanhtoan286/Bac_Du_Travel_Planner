@@ -107,6 +107,6 @@ $aiConfigPayload = [
 <?php endif; ?>
 <script src="assets/js/app.js?v=17"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=10"></script>
+<script src="assets/js/ai-chatbot.js?v=11"></script>
 </body>
 </html>

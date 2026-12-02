@@ -620,7 +620,8 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
         // Smoothly preserve per-person / per-day spending tier when user scales group size or trip duration
         $paxFactor = $pax / max(1, $oldPax);
         $dayFactor = $days / max(1, $oldDays);
-        $scaled = round(($oldBudget * $paxFactor * $dayFactor) / 100000) * 100000;
+        $roundStep = !empty($basePlan['budget_explicit']) ? 100000 : 500000;
+        $scaled = round(($oldBudget * $paxFactor * $dayFactor) / $roundStep) * $roundStep;
         $budget = max(200000, $scaled);
         if ($pax !== $oldPax && $days !== $oldDays) {
             $budgetMode = 'scaled_pax_days';

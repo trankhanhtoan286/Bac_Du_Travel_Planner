@@ -643,7 +643,7 @@
       const paxCount = Math.max(1, Number(plan.pax_count || 1));
       const perPaxEst = Number(plan.per_person_estimated || Math.round((Number(plan.estimated_total || 0)) / paxCount));
       const roomCount = Number((plan.accommodation && plan.accommodation.room_count) || 0);
-      const capLabelText = plan.budget_mode === 'auto' ? L.autoCapLabel : L.capLabel;
+      const capLabelText = (!plan.budget_explicit || plan.budget_mode === 'auto') ? L.autoCapLabel : L.capLabel;
       const stayLabelText = roomCount >= 2 ? `${L.stay} (${L.roomsUnit(roomCount)})` : L.stay;
       const perPaxHtml = paxCount >= 2
         ? `<div class="bd-ai-per-pax-line">≈ ${esc(fmtVnd(perPaxEst))} ${esc(L.perPersonUnit)} · ${paxCount} ${esc(L.travelersUnit)}${roomCount >= 2 ? ` · ${esc(L.roomsUnit(roomCount))}` : ''}</div>`
@@ -830,6 +830,15 @@
 
   async function resetConversation() {
     if (isBusy || !isAuthenticated()) return;
+    clearStorage();
+    userEditedBudget = false;
+    if (elDays) elDays.value = '2';
+    if (elPax) elPax.value = '2';
+    if (elBudget) elBudget.value = '4000000';
+    applyStyleSelection('balanced');
+    updateBudgetHint();
+    elMessages.innerHTML = '';
+    appendBotText(L.welcome, true, false);
     try {
       const fd = new FormData();
       fd.append('csrf_token', cfg.csrfToken || '');
@@ -842,15 +851,6 @@
     } catch (e) {
       // ignore network error on reset
     }
-    clearStorage();
-    userEditedBudget = false;
-    if (elDays) elDays.value = '2';
-    if (elPax) elPax.value = '2';
-    if (elBudget) elBudget.value = '4000000';
-    applyStyleSelection('balanced');
-    updateBudgetHint();
-    elMessages.innerHTML = '';
-    appendBotText(L.welcome, true, false);
   }
 
   async function submitRequest(customMessage, forcePlan = false) {
