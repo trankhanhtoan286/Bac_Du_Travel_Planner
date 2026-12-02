@@ -379,14 +379,25 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
     }
 
     $lower = mb_strtolower(trim($message), 'UTF-8');
+    $detectedProv = ai_detect_province_in_text($lower);
 
     // Explicit modify signals when a previous plan exists in session
     if ($lastPlan !== null) {
+        $sameOrNoProv = ($detectedProv === 0 || $detectedProv === (int)($lastPlan['province_id'] ?? 0));
         $hasModifyVerb = (bool)preg_match(
-            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*ngày|bớt\s+\d+\s*ngày|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*day|cut\s+\d+\s*day|fewer|increase|reduce|prioritize|change\s+to|make\s+it)(?:\b|$)/u',
+            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|bớt\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|giữ nguyên|nếu\s+đi|còn\s+\d+\s*(?:người|khách|bạn|ngày)|thành\s+\d+\s*(?:người|khách|bạn|ngày)|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*(?:day|person|people|pax|traveler)|cut\s+\d+\s*(?:day|person|people|pax)|fewer|increase|reduce|prioritize|change\s+to|make\s+it|what\s+if\s+\d+|keep\s+(?:the\s+)?(?:same\s+)?budget)(?:\b|$)/u',
             $lower
         );
-        if ($hasModifyVerb) {
+        if ($hasModifyVerb && $sameOrNoProv) {
+            return 'modify';
+        }
+        // Natural follow-up tweaking pax, days, or budget without naming a different province
+        $hasFollowupTweak = (bool)preg_match(
+            '/(?:\d+\s*(?:người|khách|bạn|thành viên|tv|people|persons?|travelers?|pax|guests?|ngày|days?)|\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|củ|mil(?:lion)?|m|k)(?=\s|$|[\/,.;:!?\)])|ngân sách|kinh phí|budget)/u',
+            $lower
+        );
+        $hasFreshPlanVerb = (bool)preg_match('/(?:lập lịch mới|tạo lịch mới|lịch trình mới|new plan|new itinerary|start over)/u', $lower);
+        if ($sameOrNoProv && $hasFollowupTweak && !$hasFreshPlanVerb) {
             return 'modify';
         }
     }
@@ -397,7 +408,7 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
         $lower
     );
     $hasConstraintNumbers = (bool)preg_match(
-        '/(?:\d+\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b|\d+\s*(?:ngày|days?|người|khách|people|travelers?|pax)\b|\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|mil|m|k)\b|ngân sách|kinh phí|budget)/u',
+        '/(?:\d+\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b|\d+\s*(?:ngày|days?|người|khách|bạn|people|travelers?|pax)\b|\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|củ|mil|m|k)(?=\s|$|[\/,.;:!?\)])|ngân sách|kinh phí|budget)/u',
         $lower
     );
     // Open-ended destination discovery without a chosen province ("đi đâu gần Hà Nội 2 ngày?", "where to go?")
@@ -405,7 +416,7 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
         '/(?:đi đâu|nên đi đâu|chơi đâu|gợi ý điểm|chỗ nào đẹp|where\s+(?:should\s+i|to)\s+go|which\s+(?:place|destination)|suggest\s+(?:a\s+)?(?:place|destination|getaway))/u',
         $lower
     );
-    if ($isOpenDiscovery && !$hasPlanKeyword && ai_detect_province_in_text($lower) === 0) {
+    if ($isOpenDiscovery && !$hasPlanKeyword && $detectedProv === 0) {
         return 'qa';
     }
 
@@ -450,13 +461,24 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
     $lower = mb_strtolower($msg, 'UTF-8');
 
     $provinceId = $basePlan ? (int)$basePlan['province_id'] : max(0, (int)($filters['province_id'] ?? 0));
-    $days = $basePlan ? (int)$basePlan['days'] : (int)($filters['days'] ?? 0);
-    $pax = $basePlan ? (int)$basePlan['pax_count'] : (int)($filters['pax_count'] ?? 0);
-    $budget = $basePlan ? (float)$basePlan['total_budget'] : (float)($filters['total_budget'] ?? 0);
+    $oldDays = $basePlan ? max(1, (int)$basePlan['days']) : max(1, (int)($filters['days'] ?? 2));
+    $oldPax = $basePlan ? max(1, (int)$basePlan['pax_count']) : max(1, (int)($filters['pax_count'] ?? 2));
+    $oldBudget = $basePlan ? (float)$basePlan['total_budget'] : (float)($filters['total_budget'] ?? 0);
+
+    $days = $basePlan ? $oldDays : (int)($filters['days'] ?? 0);
+    $pax = $basePlan ? $oldPax : (int)($filters['pax_count'] ?? 0);
+    $budget = $basePlan ? $oldBudget : (float)($filters['total_budget'] ?? 0);
     $style = $basePlan ? (string)$basePlan['style'] : trim((string)($filters['style'] ?? 'balanced'));
     $startDate = $basePlan ? (string)$basePlan['start_date'] : trim((string)($filters['start_date'] ?? ''));
     $excludedIds = $basePlan ? array_values(array_unique(array_map('intval', $prevExcluded))) : [];
     $subregionHint = $basePlan ? trim((string)($basePlan['subregion_hint'] ?? '')) : trim((string)($filters['subregion_hint'] ?? ''));
+
+    $forcePlan = ((string)($filters['force_plan'] ?? '') === '1');
+    $uiBudgetExplicit = $forcePlan || ((string)($filters['budget_is_explicit'] ?? '') === '1');
+    $keepBudgetLocked = (bool)preg_match(
+        '/(?:giữ nguyên|vẫn trong|vẫn chỉ|cùng ngân sách|cố định ngân sách|không tăng(?: tiền| ngân sách)?|chỉ có bấy nhiêu|keep(?:\s+the)?\s+(?:same\s+)?budget|same\s+budget|fixed\s+budget)/u',
+        $lower
+    );
 
     // Respect explicit non-empty start_date from UI filter if provided
     if (!empty($filters['start_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$filters['start_date']) && !$basePlan) {
@@ -486,53 +508,161 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
     }
 
     // 2. Detect relative day changes ("thêm 1 ngày", "bớt 1 ngày", "add 1 day") or absolute days
-    if ($basePlan && preg_match('/(?:thêm|tăng|add)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
+    $daysExplicitInMsg = false;
+    if ($basePlan && preg_match('/(?:thêm|tăng thêm|tăng|add|plus)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
         $days = (int)$basePlan['days'] + (int)$m[1];
-    } elseif ($basePlan && preg_match('/(?:bớt|giảm|cut|remove)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
+        $daysExplicitInMsg = true;
+    } elseif ($basePlan && preg_match('/(?:bớt|giảm bớt|giảm|cut|remove)\s*(\d+)\s*(?:ngày|days?)/u', $lower, $m)) {
         $days = (int)$basePlan['days'] - (int)$m[1];
+        $daysExplicitInMsg = true;
     } elseif (preg_match('/(\d+)\s*(?:n|d)\s*\d+\s*(?:đ|d|n)\b/u', $lower, $m)) {
         $days = (int)$m[1];
-    } elseif (preg_match('/(\d+)\s*(?:ngày|days?|ngay)\b/u', $lower, $m)) {
+        $daysExplicitInMsg = true;
+    } elseif (preg_match('/(\d+)[\s\-]*(?:ngày|days?|ngay)\b/u', $lower, $m)) {
         $days = (int)$m[1];
+        $daysExplicitInMsg = true;
     } elseif (strpos($lower, 'cuối tuần') !== false || strpos($lower, 'weekend') !== false) {
         $days = 2;
+        $daysExplicitInMsg = true;
     } elseif (strpos($lower, 'trong ngày') !== false || strpos($lower, 'day trip') !== false) {
         $days = 1;
+        $daysExplicitInMsg = true;
     }
 
-    // 3. Detect travelers (pax_count)
-    if (preg_match('/(\d+)\s*(?:người|khách|bạn|thành viên|tv|people|persons?|travelers?|pax|guests?)\b/u', $lower, $m)) {
+    // 3. Detect travelers (relative "+N / -N" on follow-up, or absolute pax_count)
+    $paxExplicitInMsg = false;
+    if ($basePlan && preg_match('/(?:thêm|tăng thêm|cộng thêm|rủ thêm|add|plus)\s*(\d+)\s*(?:người|khách|bạn|thành viên|tv|people|persons?|travelers?|pax|guests?)/u', $lower, $m)) {
+        $pax = (int)$basePlan['pax_count'] + (int)$m[1];
+        $paxExplicitInMsg = true;
+    } elseif ($basePlan && preg_match('/(?:bớt|giảm bớt|giảm đi|trừ|remove|drop|cut)\s*(\d+)\s*(?:người|khách|bạn|thành viên|tv|people|persons?|travelers?|pax|guests?)/u', $lower, $m)) {
+        $pax = max(1, (int)$basePlan['pax_count'] - (int)$m[1]);
+        $paxExplicitInMsg = true;
+    } elseif (preg_match('/(\d+)\s*(?:người|khách|bạn|thành viên|tv|people|persons?|travelers?|pax|guests?)(?=\s|$|[,.;:!?\)])/u', $lower, $m)) {
         $pax = (int)$m[1];
+        $paxExplicitInMsg = true;
     } elseif (preg_match('/(?:nhóm|đoàn|group of)\s*(\d+)\b/u', $lower, $m)) {
         $pax = (int)$m[1];
+        $paxExplicitInMsg = true;
     } elseif (strpos($lower, 'cặp đôi') !== false || strpos($lower, 'couple') !== false || strpos($lower, '2 đứa') !== false) {
         $pax = 2;
+        $paxExplicitInMsg = true;
     } elseif (strpos($lower, 'một mình') !== false || strpos($lower, 'solo') !== false) {
         $pax = 1;
+        $paxExplicitInMsg = true;
     } elseif ($pax <= 0 && (strpos($lower, 'gia đình') !== false || strpos($lower, 'family') !== false)) {
         $pax = 4;
+        $paxExplicitInMsg = true;
     }
 
-    // 4. Detect budget (VND)
+    // 4. Detect budget (VND) — supports "2 triệu rưỡi", "2tr5", "2tr500", "2.5tr", "10 củ", "500k", per-person & per-day, and relative +/- adjustments
     $parsedBudget = null;
-    if (preg_match('/(\d+)\s*(?:triệu|tr|m)\s*(\d)\b/u', $lower, $m)) {
-        $parsedBudget = ((float)$m[1] + ((float)$m[2] / 10.0)) * 1000000;
-    } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:triệu|tr|trieu|mil(?:lion)?|m)\b/u', $lower, $m)) {
+    if (preg_match('/(\d+)\s*(?:triệu|tr|trieu|củ|m)\s*(?:rưỡi|ruoi)\b/u', $lower, $m)) {
+        $parsedBudget = ((float)$m[1] + 0.5) * 1000000;
+    } elseif (preg_match('/(\d+)\s*(?:triệu|tr|trieu|củ|m)\s*(\d{1,3})(?=\s|$|[\/,.;:!?\)])/u', $lower, $m)) {
+        $fracStr = $m[2];
+        $divisor = (float)pow(10, strlen($fracStr));
+        $parsedBudget = ((float)$m[1] + ((float)$fracStr / $divisor)) * 1000000;
+    } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:triệu|tr|trieu|củ|mil(?:lion)?|m)(?=\s|$|[\/,.;:!?\)])/u', $lower, $m)) {
         $val = (float)str_replace(',', '.', $m[1]);
         $parsedBudget = $val * 1000000;
-    } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:nghìn|ngàn|k)\b/u', $lower, $m)) {
+    } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:nghìn|ngàn|nghin|ngan|k)(?=\s|$|[\/,.;:!?\)])/u', $lower, $m)) {
         $val = (float)str_replace(',', '.', $m[1]);
         $parsedBudget = $val * 1000;
-    } elseif (preg_match('/(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|vnd|vnđ)?/u', $lower, $m)) {
+    } elseif (preg_match('/(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|d|vnd|vnđ)?/u', $lower, $m)) {
         $parsedBudget = (float)str_replace(['.', ','], '', $m[1]);
     } elseif (preg_match('/\$\s*(\d+(?:[.,]\d+)?)/u', $lower, $m)) {
         $parsedBudget = (float)str_replace(',', '.', $m[1]) * 25000;
     }
 
+    $days = max(1, min(5, $days > 0 ? $days : 2));
+    $pax = max(1, min(20, $pax > 0 ? $pax : 2));
+
+    $budgetMode = 'explicit';
+    $budgetExplicit = false;
+    $budgetScaleMeta = null;
+
     if ($parsedBudget !== null && $parsedBudget > 0) {
-        $isPerPerson = (bool)preg_match('/(?:\/\s*(?:người|ng|khách|person|pax)|mỗi\s*người|per\s*person|1\s*người)/u', $lower);
-        $effectivePax = max(1, $pax > 0 ? $pax : 2);
-        $budget = $isPerPerson ? ($parsedBudget * $effectivePax) : $parsedBudget;
+        $isPerPerson = (bool)preg_match(
+            '/(?:\/\s*(?:người|ng|khách|bạn|tv|person|pax|head)|(?:mỗi|từng|1|một)\s*(?:người|bạn|khách|tv)|đầu\s*người|per\s*(?:person|pax|guest|traveler)|\beach\b)/u',
+            $lower
+        );
+        $isPerDay = (bool)preg_match(
+            '/(?:\/\s*(?:ngày|ngay|day)|(?:mỗi|1|một)\s*(?:ngày|ngay)|per\s*day)/u',
+            $lower
+        );
+        $deltaAmount = $parsedBudget;
+        if ($isPerPerson) {
+            $deltaAmount *= $pax;
+        }
+        if ($isPerDay) {
+            $deltaAmount *= $days;
+        }
+
+        $isRelAdd = $basePlan && (bool)preg_match(
+            '/(?:tăng thêm|cộng thêm|nâng thêm|thêm|add|plus)\s*\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|củ|mil(?:lion)?|m|nghìn|ngàn|k)/u',
+            $lower
+        );
+        $isRelSub = $basePlan && !$isRelAdd && (bool)preg_match(
+            '/(?:bớt|giảm bớt|giảm đi|trừ|cut|reduce(?:\s+by)?)\s*\d+(?:[.,]\d+)?\s*(?:triệu|tr|trieu|củ|mil(?:lion)?|m|nghìn|ngàn|k)/u',
+            $lower
+        );
+
+        if ($isRelAdd) {
+            $budget = $oldBudget + $deltaAmount;
+        } elseif ($isRelSub) {
+            $budget = max(200000, $oldBudget - $deltaAmount);
+        } else {
+            $budget = $deltaAmount;
+        }
+        $budgetMode = 'explicit';
+        $budgetExplicit = true;
+    } elseif ($basePlan && !$keepBudgetLocked && ($pax !== $oldPax || $days !== $oldDays)) {
+        // Smoothly preserve per-person / per-day spending tier when user scales group size or trip duration
+        $paxFactor = $pax / max(1, $oldPax);
+        $dayFactor = $days / max(1, $oldDays);
+        $scaled = round(($oldBudget * $paxFactor * $dayFactor) / 100000) * 100000;
+        $budget = max(200000, $scaled);
+        if ($pax !== $oldPax && $days !== $oldDays) {
+            $budgetMode = 'scaled_pax_days';
+        } elseif ($pax !== $oldPax) {
+            $budgetMode = 'scaled_pax';
+        } else {
+            $budgetMode = 'scaled_days';
+        }
+        $budgetExplicit = !empty($basePlan['budget_explicit']);
+        $budgetScaleMeta = [
+            'from_pax'    => $oldPax,
+            'to_pax'      => $pax,
+            'from_days'   => $oldDays,
+            'to_days'     => $days,
+            'from_budget' => $oldBudget,
+            'to_budget'   => $budget,
+        ];
+    } elseif ($basePlan) {
+        $budget = $oldBudget;
+        $budgetMode = $keepBudgetLocked ? 'explicit' : (string)($basePlan['budget_mode'] ?? 'explicit');
+        $budgetExplicit = $keepBudgetLocked || !empty($basePlan['budget_explicit']);
+    } elseif ($msg !== '' && !$uiBudgetExplicit) {
+        // Fresh natural-language request without a specified budget: do NOT cap with stale default 4M filter!
+        $budget = 0.0;
+        $budgetMode = 'auto';
+        $budgetExplicit = false;
+    } elseif ($msg !== '' && $uiBudgetExplicit && $paxExplicitInMsg && $pax !== $oldPax && !$keepBudgetLocked) {
+        // User had edited budget for oldPax, then typed a prompt asking for a different pax count without stating a new cap
+        $budget = max(200000, round(($oldBudget * ($pax / max(1, $oldPax))) / 100000) * 100000);
+        $budgetMode = 'scaled_pax';
+        $budgetExplicit = true;
+        $budgetScaleMeta = [
+            'from_pax'    => $oldPax,
+            'to_pax'      => $pax,
+            'from_days'   => $oldDays,
+            'to_days'     => $days,
+            'from_budget' => $oldBudget,
+            'to_budget'   => $budget,
+        ];
+    } else {
+        $budgetMode = $uiBudgetExplicit ? 'explicit' : 'auto';
+        $budgetExplicit = $uiBudgetExplicit;
     }
 
     // 5. Detect style/vibe (check explicit styles before thrift keywords; do not confuse noun "budget 5m" with thrift style)
@@ -681,10 +811,17 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
         $subregionHint = '';
     }
 
-    if ($budget <= 0) {
-        $budget = $pax * $days * 1200000;
+    if ($budgetMode !== 'auto') {
+        if ($budget <= 0) {
+            $budget = $pax * $days * 1200000;
+            $budgetMode = 'auto';
+            $budgetExplicit = false;
+        } else {
+            $budget = max(200000, min(500000000, round($budget)));
+        }
+    } else {
+        $budget = 0.0;
     }
-    $budget = max(200000, min(500000000, round($budget)));
 
     return [
         'province_id'          => $provinceId,
@@ -693,6 +830,9 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
         'nights'               => max(0, $days - 1),
         'pax_count'            => $pax,
         'total_budget'         => $budget,
+        'budget_mode'          => $budgetMode,
+        'budget_explicit'      => $budgetExplicit,
+        'budget_scale_meta'    => $budgetScaleMeta,
         'start_date'           => $startDate,
         'style'                => $style,
         'exclude_location_ids' => $excludedIds,
@@ -748,7 +888,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $days = max(1, min(5, (int)$req['days']));
     $nights = max(0, $days - 1);
     $pax = max(1, (int)$req['pax_count']);
-    $totalBudget = (float)$req['total_budget'];
+    $totalBudget = (float)($req['total_budget'] ?? 0);
+    $budgetMode = (string)($req['budget_mode'] ?? ($totalBudget > 0 ? 'explicit' : 'auto'));
+    $budgetExplicit = !empty($req['budget_explicit']);
+    $budgetScaleMeta = is_array($req['budget_scale_meta'] ?? null) ? $req['budget_scale_meta'] : null;
     $startDate = $req['start_date'];
     $style = $req['style'] ?? 'balanced';
     $excludedIds = array_map('intval', $req['exclude_location_ids'] ?? []);
@@ -821,9 +964,44 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     usort($attractions, $cmpAttr);
     usort($foods, $cmpAttr);
 
-    // 1. Reserve transport/contingency
+    // 1. Reserve transport/contingency & compute true catalog baselines
     $isHanoi = ($provinceId === 7);
     $idealTransport = $isHanoi ? ($pax * 120000) : ($pax * 350000);
+    $mealsCount = ($days === 1) ? 2 : ($days * 2 - 1);
+
+    $cheapestFoodCost = $pax * 100000;
+    if (!empty($foods)) {
+        $foodCosts = array_map(static fn(array $f): float => (float)$f['_group_cost'], $foods);
+        $cheapestFoodCost = min($foodCosts);
+    }
+
+    // If user didn't specify a budget (budget_mode === 'auto'), derive a realistic province-aware group budget
+    if ($budgetMode === 'auto' || $totalBudget <= 0) {
+        $autoStayCost = 0.0;
+        if ($nights > 0 && !empty($stays)) {
+            $autoStayPool = $stays;
+            if ($subregionHint !== '') {
+                $subAutoStays = array_values(array_filter($stays, static fn(array $st): bool => !empty($st['_subregion_match'])));
+                if (!empty($subAutoStays)) {
+                    $autoStayPool = $subAutoStays;
+                }
+            }
+            $stayTotalsAuto = array_map(static fn(array $st): float => ai_calc_location_cost($st, $pax, $nights), $autoStayPool);
+            sort($stayTotalsAuto);
+            $autoStayCost = ($style === 'relax' && count($stayTotalsAuto) > 1)
+                ? $stayTotalsAuto[min(1, count($stayTotalsAuto) - 1)]
+                : $stayTotalsAuto[0];
+        }
+        $topAttrSum = 0.0;
+        $attrSampleCount = min(count($attractions), $days * 2);
+        for ($ai = 0; $ai < $attrSampleCount; $ai++) {
+            $topAttrSum += min((float)$attractions[$ai]['_group_cost'], $pax * 300000);
+        }
+        $rawAuto = $autoStayCost + ($cheapestFoodCost * $mealsCount) + $topAttrSum + $idealTransport;
+        $totalBudget = max(1000000.0, ceil(($rawAuto * 1.15) / 500000.0) * 500000.0);
+        $totalBudget = min(500000000.0, $totalBudget);
+    }
+
     $transportReserve = min($idealTransport, floor($totalBudget * 0.18));
     $runningTotal = 0.0;
 
@@ -852,9 +1030,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $stayCostTotal = 0.0;
     $budgetStatus = 'ok';
     $minRecommendedBudget = 0.0;
+    $minFoodFloor = $pax * $days * 90000;
 
     if ($nights > 0 && !empty($stays)) {
-        $maxStayAllowance = ($style === 'relax') ? ($totalBudget * 0.55) : ($totalBudget * 0.48);
+        $maxStayAllowance = ($style === 'relax') ? ($totalBudget * 0.58) : ($totalBudget * 0.50);
         $annotatedStays = [];
         foreach ($stays as $st) {
             $cTotal = ai_calc_location_cost($st, $pax, $nights);
@@ -879,9 +1058,20 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             return $da <=> $db;
         });
 
+        $nearAll = array_values(array_filter($annotatedStays, static fn(array $st): bool => $st['_within_radius']));
+        $refCheapestStay = !empty($nearAll) ? $nearAll[0] : $annotatedStays[0];
+        if ($subregionHint !== '') {
+            $subRef = array_values(array_filter($annotatedStays, static fn(array $st): bool => !empty($st['_subregion_match'])));
+            if (!empty($subRef)) {
+                $refCheapestStay = $subRef[0];
+            }
+        }
+        $realMinBudget = ceil((((float)$refCheapestStay['_stay_total']) + ($cheapestFoodCost * $mealsCount) + $idealTransport) / 500000.0) * 500000.0;
+
         $fittingStays = array_values(array_filter(
             $annotatedStays,
             static fn(array $st): bool => $st['_stay_total'] <= ($totalBudget - $transportReserve)
+                && ($totalBudget - $st['_stay_total']) >= $minFoodFloor
         ));
 
         if (!empty($fittingStays)) {
@@ -907,7 +1097,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             $stayCostTotal = (float)$chosen['_stay_total'];
             $runningTotal += $stayCostTotal;
         } else {
-            $tightAll = array_values(array_filter($annotatedStays, static fn(array $st): bool => $st['_stay_total'] <= $totalBudget));
+            $tightAll = array_values(array_filter(
+                $annotatedStays,
+                static fn(array $st): bool => ($totalBudget - $st['_stay_total']) >= $minFoodFloor
+            ));
             $tightNear = array_values(array_filter($tightAll, static fn(array $st): bool => $st['_within_radius']));
             $tightPool = !empty($tightNear) ? $tightNear : $tightAll;
 
@@ -916,15 +1109,13 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 $selectedStay = $chosen;
                 $stayCostTotal = (float)$chosen['_stay_total'];
                 $runningTotal += $stayCostTotal;
-                $transportReserve = max(0.0, min($transportReserve, $totalBudget - $runningTotal));
+                $transportReserve = max(0.0, min($transportReserve, $totalBudget - $runningTotal - $minFoodFloor));
                 $budgetStatus = 'tight';
+                $minRecommendedBudget = max($totalBudget + 500000.0, $realMinBudget);
             } else {
-                $nearAll = array_values(array_filter($annotatedStays, static fn(array $st): bool => $st['_within_radius']));
-                $cheapest = !empty($nearAll) ? $nearAll[0] : $annotatedStays[0];
-                $cheapestTotal = (float)$cheapest['_stay_total'];
+                $cheapest = $refCheapestStay;
                 $budgetStatus = 'under_minimum';
-                $cheapestFood = !empty($foods) ? $foods[0]['_group_cost'] : ($pax * 100000);
-                $minRecommendedBudget = round($cheapestTotal + ($cheapestFood * $days) + $idealTransport);
+                $minRecommendedBudget = max($totalBudget + 500000.0, $realMinBudget);
                 $cappedStay = floor($totalBudget * 0.45);
                 $selectedStay = $cheapest;
                 $selectedStay['_is_budget_capped'] = true;
@@ -1307,23 +1498,45 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             : "{$shortPlace} 1 ngày · {$pax} người";
     }
 
+    $perPersonEst = round($estimatedTotal / max(1, $pax));
+    $perPersonCap = round($totalBudget / max(1, $pax));
+    $fmtMoney = static fn(float $v): string => $en
+        ? (number_format(round($v), 0, '.', ',') . ' VND')
+        : format_vnd($v);
+    $nightsLabelEn = $nights === 1 ? '1 night' : "{$nights} nights";
+
     if ($budgetStatus === 'under_minimum') {
         $budgetNote = $en
-            ? "Overnight stays in {$shortPlace} for {$paxLabelEn} ({$nights} nights) usually run a bit higher than " . format_vnd($totalBudget) . ". I switched to a simpler homestay estimate to keep everything under your cap, or bump the budget to around " . format_vnd($minRecommendedBudget) . " for more room choices."
-            : "Mức " . format_vnd($totalBudget) . " hơi sát cho {$pax} người ngủ {$nights} đêm ở {$shortPlace}, nên mình tạm tính phương án homestay nhỏ gọn để không bị đội chi phí. Nếu bạn muốn ở rộng rãi hơn thì dự trù khoảng " . format_vnd($minRecommendedBudget) . " sẽ rất thoải mái.";
+            ? "Overnight stays in {$shortPlace} for {$paxLabelEn} ({$nightsLabelEn}) usually run higher than " . $fmtMoney($totalBudget) . " (~" . $fmtMoney($perPersonCap) . "/person). I switched to a simpler homestay estimate to stay under your cap, or raise the budget to ~" . $fmtMoney($minRecommendedBudget) . " for more comfortable rooms and meals."
+            : "Mức " . $fmtMoney($totalBudget) . " (~" . $fmtMoney($perPersonCap) . "/người) hơi sát cho {$pax} người ngủ {$nights} đêm ở {$shortPlace}, nên mình tạm tính phương án homestay nhỏ gọn để không vượt trần. Nếu muốn ở và ăn uống thoải mái hơn, cả nhóm nên dự trù tầm " . $fmtMoney($minRecommendedBudget) . ".";
     } elseif ($budgetStatus === 'tight') {
         $budgetNote = $en
-            ? "Keeping things lean here with free viewpoints and good-value spots so your group stays inside " . format_vnd($totalBudget) . "."
-            : "Mình ưu tiên các điểm cảnh đẹp miễn phí và quán ăn vừa túi tiền để cả nhóm vẫn đi chơi vui trong mức " . format_vnd($totalBudget) . ".";
+            ? "Keeping things lean with free viewpoints and value eateries so {$paxLabelEn} stay within " . $fmtMoney($totalBudget) . " (~" . $fmtMoney($perPersonEst) . "/person)."
+            : "Mình ưu tiên điểm cảnh đẹp miễn phí và quán ăn vừa túi tiền để nhóm {$pax} người vẫn trọn lịch trong mức " . $fmtMoney($totalBudget) . " (~" . $fmtMoney($perPersonEst) . "/người).";
+    } elseif ($budgetMode === 'scaled_pax' || $budgetMode === 'scaled_pax_days') {
+        $fromPax = (int)($budgetScaleMeta['from_pax'] ?? $pax);
+        $fromBudget = (float)($budgetScaleMeta['from_budget'] ?? $totalBudget);
+        $budgetNote = $en
+            ? "Scaled the budget cap smoothly from {$fromPax} to {$pax} travelers (~" . $fmtMoney($perPersonCap) . "/person, total " . $fmtMoney($totalBudget) . "). Tell me if you prefer keeping the old " . $fmtMoney($fromBudget) . " cap instead."
+            : "Đã tự nhân trần ngân sách tương ứng từ {$fromPax} lên {$pax} người (giữ mức ~" . $fmtMoney($perPersonCap) . "/người, tổng trần " . $fmtMoney($totalBudget) . "). Nếu cả nhóm vẫn muốn gói gọn trong " . $fmtMoney($fromBudget) . " thì cứ nhắn 'giữ nguyên ngân sách cũ' nhé.";
+    } elseif ($budgetMode === 'scaled_days') {
+        $fromDays = (int)($budgetScaleMeta['from_days'] ?? $days);
+        $budgetNote = $en
+            ? "Adjusted the budget cap proportionally from {$fromDays} to {$days} days (" . $fmtMoney($totalBudget) . " total, ~" . $fmtMoney($perPersonEst) . "/person) so extra nights and meals fit comfortably."
+            : "Đã tự điều chỉnh trần ngân sách tương ứng từ {$fromDays} sang {$days} ngày (tổng trần " . $fmtMoney($totalBudget) . ", dự kiến ~" . $fmtMoney($perPersonEst) . "/người) để đủ phòng và bữa ăn.";
+    } elseif ($budgetMode === 'auto') {
+        $budgetNote = $en
+            ? "Since you didn't set a hard budget cap, I estimated a realistic group budget of " . $fmtMoney($totalBudget) . " (~" . $fmtMoney($perPersonEst) . "/person). Let me know if you want a tighter cap."
+            : "Vì bạn chưa chốt trần ngân sách, mình tạm dự trù mức hợp lý " . $fmtMoney($totalBudget) . " (dự kiến ~" . $fmtMoney($perPersonEst) . "/người) cho nhóm {$pax} người. Muốn ép ngân sách thấp hơn cứ nhắn mình nhé.";
     } else {
         if ($remainingBudget >= 100000) {
             $budgetNote = $en
-                ? "Estimated around " . format_vnd($estimatedTotal) . " out of " . format_vnd($totalBudget) . ", leaving " . format_vnd($remainingBudget) . " as a handy buffer for coffee or snacks."
-                : "Dự kiến khoảng " . format_vnd($estimatedTotal) . " trong tổng " . format_vnd($totalBudget) . ", còn dư " . format_vnd($remainingBudget) . " để cả nhóm thoải mái cà phê hoặc mua quà.";
+                ? "Estimated around " . $fmtMoney($estimatedTotal) . " (~" . $fmtMoney($perPersonEst) . "/person) out of " . $fmtMoney($totalBudget) . ", leaving " . $fmtMoney($remainingBudget) . " as a handy buffer."
+                : "Dự kiến khoảng " . $fmtMoney($estimatedTotal) . " (~" . $fmtMoney($perPersonEst) . "/người) trong tổng " . $fmtMoney($totalBudget) . ", còn dư " . $fmtMoney($remainingBudget) . " để cả nhóm cà phê hoặc mua quà.";
         } else {
             $budgetNote = $en
-                ? "Estimated around " . format_vnd($estimatedTotal) . " out of " . format_vnd($totalBudget) . ", fitting neatly inside your budget."
-                : "Dự kiến khoảng " . format_vnd($estimatedTotal) . " trong tổng " . format_vnd($totalBudget) . ", vừa khít ngân sách dự trù của cả nhóm.";
+                ? "Estimated around " . $fmtMoney($estimatedTotal) . " (~" . $fmtMoney($perPersonEst) . "/person) out of " . $fmtMoney($totalBudget) . ", fitting neatly inside your budget."
+                : "Dự kiến khoảng " . $fmtMoney($estimatedTotal) . " (~" . $fmtMoney($perPersonEst) . "/người) trong tổng " . $fmtMoney($totalBudget) . ", vừa khít ngân sách dự trù của cả nhóm.";
         }
     }
 
@@ -1390,10 +1603,15 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         'pax_count'         => $pax,
         'style'             => $style,
         'style_label'       => $styleLabels[$style] ?? $styleLabels['balanced'],
-        'total_budget'      => $totalBudget,
-        'estimated_total'   => $estimatedTotal,
-        'remaining_budget'  => $remainingBudget,
-        'budget_percent'    => $totalBudget > 0 ? min(100, (int)round(($estimatedTotal / $totalBudget) * 100)) : 0,
+        'total_budget'         => $totalBudget,
+        'estimated_total'      => $estimatedTotal,
+        'remaining_budget'     => $remainingBudget,
+        'per_person_estimated' => $perPersonEst,
+        'per_person_budget'    => $perPersonCap,
+        'budget_mode'          => $budgetMode,
+        'budget_explicit'      => $budgetExplicit,
+        'budget_scale_meta'    => $budgetScaleMeta,
+        'budget_percent'       => $totalBudget > 0 ? min(100, (int)round(($estimatedTotal / $totalBudget) * 100)) : 0,
         'budget_status'     => $budgetStatus,
         'budget_note'       => $budgetNote,
         'min_recommended'   => $minRecommendedBudget,
@@ -1614,12 +1832,23 @@ function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'v
     $estTotal = (float)($plan['estimated_total'] ?? 0);
     $capTotal = (float)($plan['total_budget'] ?? 0);
     $minRec = (float)($plan['min_recommended'] ?? 0);
+    $perPaxEst = (float)($plan['per_person_estimated'] ?? round($estTotal / max(1, (int)($plan['pax_count'] ?? 1))));
     $budgetStatus = (string)($plan['budget_status'] ?? 'ok');
+    $budgetMode = (string)($plan['budget_mode'] ?? 'explicit');
+    $roomCount = (int)($plan['accommodation']['room_count'] ?? 0);
     $budgetGapLine = '';
     if ($budgetStatus === 'under_minimum' || ($capTotal > 0 && $estTotal > $capTotal * 1.05)) {
         $capFmt = number_format($capTotal, 0, ',', '.');
         $refFmt = number_format(max($estTotal, $minRec), 0, ',', '.');
         $budgetGapLine = "IMPORTANT BUDGET NOTICE: The traveler's requested budget ({$capFmt} VND) is noticeably lower than the realistic minimum cost for this route (~{$refFmt} VND). Kindly and honestly mention in 1 sentence that their requested budget is tight for this trip and suggest raising the budget to around {$refFmt} VND or shortening the trip, while keeping the rest of your tips warm and practical.";
+    } elseif ($budgetMode === 'scaled_pax' || $budgetMode === 'scaled_pax_days') {
+        $capFmt = number_format($capTotal, 0, ',', '.');
+        $perFmt = number_format($perPaxEst, 0, ',', '.');
+        $budgetGapLine = "BUDGET CONTEXT: Group size was updated to {$plan['pax_count']} people ({$roomCount} rooms), so the budget cap was scaled proportionally to {$capFmt} VND (~{$perFmt} VND/person). Confirm the group adjustment naturally in 1 brief phrase if helpful.";
+    } elseif ($budgetMode === 'auto') {
+        $estFmt = number_format($estTotal, 0, ',', '.');
+        $perFmt = number_format($perPaxEst, 0, ',', '.');
+        $budgetGapLine = "BUDGET CONTEXT: Traveler did not specify a budget cap; realistic estimate is ~{$estFmt} VND total (~{$perFmt} VND/person for {$plan['pax_count']} people, {$roomCount} rooms).";
     }
 
     $systemInst = $lang === 'en'

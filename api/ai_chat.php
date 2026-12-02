@@ -117,6 +117,9 @@ try {
 
     $parsed = ai_parse_constraints($message, $input, $provinces, $basePlan, $prevExcluded);
     $plan = ai_build_constrained_plan($pdo, $parsed, $lang);
+    $parsed['total_budget'] = $plan['total_budget'];
+    $parsed['budget_mode'] = $plan['budget_mode'];
+    $parsed['budget_explicit'] = $plan['budget_explicit'];
 
     $llm = ai_enhance_with_llm($plan, $message, $lang, $history, $parsed['removed_names'] ?? []);
     $mode = $llm['mode'];
