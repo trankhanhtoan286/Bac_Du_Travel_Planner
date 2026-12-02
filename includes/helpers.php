@@ -82,15 +82,80 @@ function sanitize_safe_url(?string $url, bool $allowRelative = false): ?string
 }
 
 /**
- * Định dạng tiền tệ VNĐ
+ * Giới hạn tiền tệ tối đa cho mỗi chuyến đi / khoản chi (1 tỷ VNĐ)
+ * Đảm bảo tương thích tuyệt đối cột MySQL DECIMAL(12,0), tránh tràn float SQLite & vỡ giao diện.
  */
-function format_vnd($amount, bool $showFree = false): string
+if (!defined('BACDU_MAX_MONEY')) {
+    define('BACDU_MAX_MONEY', 1000000000.0);
+}
+
+/**
+ * Chuẩn hóa số tiền nhập từ form POST: loại bỏ NaN/INF/số âm/số quá lớn (> $max).
+ */
+function sanitize_money_input($raw, float $default = 0.0, float $max = BACDU_MAX_MONEY, ?bool &$wasClamped = null): float
+{
+    $wasClamped = false;
+    if ($raw === null || $raw === '') {
+        return max(0.0, min($max, round($default)));
+    }
+    $str = trim((string)$raw);
+    if ($str === '') {
+        return max(0.0, min($max, round($default)));
+    }
+    // Hỗ trợ trường hợp người dùng dán số có dấu chấm/phẩy phân tách hàng nghìn (vd: 5.000.000)
+    if (preg_match('/^-?\d{1,3}(?:[.,]\d{3})+$/', $str)) {
+        $str = str_replace(['.', ','], '', $str);
+    } else {
+        $str = str_replace([' ', ','], ['', '.'], $str);
+    }
+    if (!is_numeric($str)) {
+        return max(0.0, min($max, round($default)));
+    }
+    $val = (float)$str;
+    if (!is_finite($val) || $val < 0) {
+        if (is_finite($val) && $val < 0) {
+            return 0.0;
+        }
+        $wasClamped = true;
+        return $max;
+    }
+    if ($val > $max) {
+        $wasClamped = true;
+        return $max;
+    }
+    return round($val);
+}
+
+/**
+ * Định dạng tiền tệ VNĐ (có bảo vệ chống tràn chuỗi số quá lớn / lỗi độ chính xác float)
+ */
+function format_vnd($amount, bool $showFree = false, bool $compactLarge = false): string
 {
     $num = (float)$amount;
+    if (!is_finite($num)) {
+        $num = 0.0;
+    }
     if ($num <= 0 && $showFree) {
         return is_en() ? 'Free' : 'Miễn phí';
     }
-    if (is_en()) {
+    $en = is_en();
+    $abs = abs($num);
+    $sign = $num < 0 ? '-' : '';
+
+    // Bảo vệ các dòng dữ liệu cũ vượt quá 1 nghìn tỷ (tránh in chuỗi 30+ chữ số float rác làm vỡ thẻ)
+    if ($abs >= 1000000000000000.0) {
+        return $sign . ($en ? '>999T VND' : '>999 nghìn tỷ đ');
+    }
+    if ($abs >= 1000000000000.0) {
+        $t = rtrim(rtrim(number_format($abs / 1000000000000.0, 2, $en ? '.' : ',', ''), '0'), $en ? '.' : ',');
+        return $sign . ($en ? "{$t}T VND" : "{$t} nghìn tỷ đ");
+    }
+    if ($compactLarge && $abs >= 1000000000.0) {
+        $b = rtrim(rtrim(number_format($abs / 1000000000.0, 2, $en ? '.' : ',', ''), '0'), $en ? '.' : ',');
+        return $sign . ($en ? "{$b}B VND" : "{$b} tỷ đ");
+    }
+
+    if ($en) {
         return number_format($num, 0, '.', ',') . ' VND';
     }
     return number_format($num, 0, ',', '.') . ' đ';
@@ -584,8 +649,9 @@ function clone_template_to_trip(
     $paxCount = max(1, $paxCount);
     $basePax = max(1, (int)$template['base_pax_count']);
 
+    $plannedBudget = sanitize_money_input($plannedBudget, 0.0);
     if ($plannedBudget <= 0) {
-        $plannedBudget = (float)$template['ref_budget_per_person'] * $paxCount;
+        $plannedBudget = min(BACDU_MAX_MONEY, round((float)$template['ref_budget_per_person'] * $paxCount));
     }
 
     $pdo->beginTransaction();

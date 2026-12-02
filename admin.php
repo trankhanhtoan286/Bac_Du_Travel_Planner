@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $durationNights = max(0, (int)($_POST['duration_nights'] ?? ($durationDays - 1)));
         $assumedDep = trim($_POST['assumed_departure'] ?? 'Hà Nội');
         $transport = trim($_POST['suggested_transport'] ?? 'Xe limousine + Xe máy');
-        $refBudget = max(0, (float)($_POST['ref_budget_per_person'] ?? 2500000));
+        $refBudget = sanitize_money_input($_POST['ref_budget_per_person'] ?? 2500000, 2500000.0);
         $basePax = max(1, (int)($_POST['base_pax_count'] ?? 2));
         $seasonalReason = trim($_POST['seasonal_reason'] ?? '');
         $summary = trim($_POST['summary'] ?? '');
@@ -138,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $lng = (float)($_POST['longitude'] ?? 104.6391);
         $openHours = trim($_POST['opening_hours'] ?? '07:00 - 18:00');
         $contact = trim($_POST['contact_info'] ?? '');
-        $refPrice = max(0, (float)($_POST['ref_price'] ?? 0));
+        $refPrice = sanitize_money_input($_POST['ref_price'] ?? 0, 0.0);
         $priceUnit = trim($_POST['price_unit'] ?? 'người');
         // Thông tin đặc thù
         $seasonalNote = trim($_POST['seasonal_note'] ?? '');
@@ -327,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $endTime = trim($_POST['end_time'] ?? '10:00');
         $desc = trim($_POST['description'] ?? '');
         $transNote = trim($_POST['transport_note'] ?? '');
-        $estCost = max(0, (float)($_POST['estimated_cost'] ?? $_POST['estimated_cost_per_person'] ?? 0));
+        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? $_POST['estimated_cost_per_person'] ?? 0, 0.0);
         $impNote = trim($_POST['important_note'] ?? '');
         $sortOrder = max(1, (int)($_POST['sort_order'] ?? 1));
 
@@ -1032,7 +1032,7 @@ foreach ($allTemplates as $tplItem) {
             </div>
             <div class="col-md-2">
               <label class="form-label small fw-bold mb-1">Chi phí/người (đ)</label>
-              <input type="number" name="estimated_cost" id="tact_cost_input" class="form-control form-control-sm font-monospace" step="10000" value="0">
+              <input type="number" name="estimated_cost" id="tact_cost_input" class="form-control form-control-sm font-monospace" min="0" max="1000000000" step="10000" value="0">
             </div>
             <div class="col-md-2">
               <label class="form-label small fw-bold mb-1">Thứ tự sắp xếp</label>
@@ -1379,7 +1379,7 @@ foreach ($allTemplates as $tplItem) {
           </div>
           <div class="col-md-6">
             <label class="form-label">Ngân sách tham khảo / 1 người (VNĐ)</label>
-            <input type="number" name="ref_budget_per_person" id="tpl_budget_input" class="form-control font-monospace" step="50000" value="2450000">
+            <input type="number" name="ref_budget_per_person" id="tpl_budget_input" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="2450000">
           </div>
           <div class="col-md-6">
             <label class="form-label">Phương tiện gợi ý</label>
@@ -1486,7 +1486,7 @@ foreach ($allTemplates as $tplItem) {
           </div>
           <div class="col-md-3">
             <label class="form-label">Giá tham khảo (VNĐ)</label>
-            <input type="number" name="ref_price" id="loc_price_input" class="form-control font-monospace" value="50000">
+            <input type="number" name="ref_price" id="loc_price_input" class="form-control font-monospace" min="0" max="1000000000" value="50000">
           </div>
           <div class="col-md-3">
             <label class="form-label">Đơn vị tính</label>

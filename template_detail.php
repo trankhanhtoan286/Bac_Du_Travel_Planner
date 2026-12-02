@@ -38,9 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'clone
 
     $tripTitle = trim($_POST['trip_title'] ?? '');
     $startDate = trim($_POST['start_date'] ?? date('Y-m-d', strtotime('+7 days')));
-    $paxCount = max(1, (int)($_POST['pax_count'] ?? 2));
+    $paxCount = max(1, min(50, (int)($_POST['pax_count'] ?? 2)));
     $departurePoint = trim($_POST['departure_point'] ?? 'Hà Nội');
-    $plannedBudget = (float)($_POST['planned_budget'] ?? 0);
+    $budgetClamped = false;
+    $plannedBudget = sanitize_money_input($_POST['planned_budget'] ?? 0, 0.0, BACDU_MAX_MONEY, $budgetClamped);
+    if ($budgetClamped) {
+        set_flash('warning', t('Ngân sách vượt giới hạn tối đa 1.000.000.000 đ nên đã được tự động giới hạn về 1.000.000.000 đ.', 'Budget exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+    }
 
     if ($tripTitle === '') {
         $tripTitle = 'Chuyến đi ' . $template['main_destination'] . ' (' . $template['duration_days'] . 'N' . $template['duration_nights'] . 'Đ)';
@@ -508,7 +512,7 @@ require_once __DIR__ . '/includes/header.php';
               <div class="col-sm-6">
                 <label class="form-label">5. Tổng ngân sách dự kiến (VNĐ)</label>
                 <input type="number" name="planned_budget" id="clone_planned_budget" class="form-control font-monospace"
-                       step="50000" value="<?= (float)$template['ref_budget_per_person'] * (int)$template['base_pax_count'] ?>" required>
+                       min="0" max="1000000000" step="50000" value="<?= (float)$template['ref_budget_per_person'] * (int)$template['base_pax_count'] ?>" required>
               </div>
             </div>
 

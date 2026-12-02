@@ -48,7 +48,7 @@ if ($currentUser) {
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=16">
-  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=16">
+  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=17">
   <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=11">
 </head>
 <?php

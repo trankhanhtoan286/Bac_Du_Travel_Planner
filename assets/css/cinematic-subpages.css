@@ -835,6 +835,19 @@ body.cinematic-app {
   white-space: nowrap;
 }
 
+.budget-kpi-grid > div {
+  min-width: 0;
+}
+
+.budget-kpi-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.74rem, 1.02vw, 0.92rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Command Palette & Shortcut Sheet Overlay */
 .cin-palette-backdrop {
   position: fixed;

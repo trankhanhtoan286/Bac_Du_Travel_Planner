@@ -14,9 +14,14 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
   ));
 
+  const MAX_AI_BUDGET = 500000000;
   const fmtVnd = (n) => {
-    const val = Math.round(Number(n) || 0);
-    if (val <= 0) return isEn() ? 'Free' : 'Miễn phí';
+    const raw = Number(n);
+    if (!Number.isFinite(raw) || raw <= 0) return isEn() ? 'Free' : 'Miễn phí';
+    const val = Math.round(raw);
+    if (val >= 1e12) {
+      return isEn() ? `${(val / 1e12).toFixed(1).replace(/\.0$/, '')}T VND` : `${(val / 1e12).toFixed(1).replace('.', ',').replace(/,0$/, '')} nghìn tỷ đ`;
+    }
     if (isEn()) return val.toLocaleString('en-US') + ' VND';
     return val.toLocaleString('vi-VN') + ' đ';
   };
@@ -347,7 +352,7 @@
         </div>
         <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
-          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" step="100000" value="4000000">
+          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="500000000" step="100000" value="4000000">
           <div class="bd-ai-field-hint" id="bdAiBudgetHint"></div>
         </div>
       </div>
@@ -1174,6 +1179,12 @@
 
   if (elBudget) {
     const onBudgetEdit = () => {
+      const raw = Number(elBudget.value);
+      if (Number.isFinite(raw) && raw > MAX_AI_BUDGET) {
+        elBudget.value = String(MAX_AI_BUDGET);
+      } else if (!Number.isFinite(raw) || raw < 0) {
+        elBudget.value = '0';
+      }
       userEditedBudget = true;
       updateBudgetHint();
       writeStorage();
