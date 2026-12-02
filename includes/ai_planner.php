@@ -370,6 +370,113 @@ function ai_destination_display_name(string $provinceName, string $subregionHint
 }
 
 /**
+ * Realistic round-trip transport profile from Hanoi for each Northern Vietnam province.
+ */
+function ai_province_transport_meta(int $provinceId, bool $en): array
+{
+    $catalog = [
+        1 => [
+            'vi_type' => 'Xe limousine / giường nằm khứ hồi + xe máy',
+            'en_type' => 'Round-trip Limousine / Sleeper Bus + Motorbike',
+            'vi_short' => 'Xe limousine',
+            'en_short' => 'Limousine',
+            'vi_dur' => '~4–5 tiếng/chiều',
+            'en_dur' => '~4–5 hrs each way',
+            'depart_time' => '06:00',
+            'return_time' => '15:30',
+            'per_pax_roundtrip' => 450000,
+        ],
+        2 => [
+            'vi_type' => 'Xe giường nằm / cabin đôi khứ hồi + thuê xe máy',
+            'en_type' => 'Round-trip Sleeper Bus + Motorbike Rental',
+            'vi_short' => 'Xe giường nằm',
+            'en_short' => 'Sleeper Bus',
+            'vi_dur' => '~6–7 tiếng/chiều',
+            'en_dur' => '~6–7 hrs each way',
+            'depart_time' => '05:30',
+            'return_time' => '15:30',
+            'per_pax_roundtrip' => 600000,
+        ],
+        3 => [
+            'vi_type' => 'Xe cabin đôi / limousine cao tốc khứ hồi',
+            'en_type' => 'Round-trip Express Cabin Bus / Limousine',
+            'vi_short' => 'Xe cabin / limousine',
+            'en_short' => 'Cabin Bus',
+            'vi_dur' => '~5–5,5 tiếng/chiều',
+            'en_dur' => '~5–5.5 hrs each way',
+            'depart_time' => '06:00',
+            'return_time' => '15:30',
+            'per_pax_roundtrip' => 550000,
+        ],
+        4 => [
+            'vi_type' => 'Xe limousine / tàu hỏa khứ hồi + xe máy',
+            'en_type' => 'Round-trip Limousine / Train + Scooter',
+            'vi_short' => 'Xe limousine',
+            'en_short' => 'Limousine',
+            'vi_dur' => '~2 tiếng/chiều',
+            'en_dur' => '~2 hrs each way',
+            'depart_time' => '06:30',
+            'return_time' => '16:00',
+            'per_pax_roundtrip' => 300000,
+        ],
+        5 => [
+            'vi_type' => 'Xe limousine cao tốc khứ hồi',
+            'en_type' => 'Round-trip Expressway Limousine',
+            'vi_short' => 'Xe limousine cao tốc',
+            'en_short' => 'Express Limousine',
+            'vi_dur' => '~2,5 tiếng/chiều',
+            'en_dur' => '~2.5 hrs each way',
+            'depart_time' => '06:30',
+            'return_time' => '16:00',
+            'per_pax_roundtrip' => 420000,
+        ],
+        6 => [
+            'vi_type' => 'Xe giường nằm / limousine khứ hồi + xe máy',
+            'en_type' => 'Round-trip Sleeper Bus / Limousine + Motorbike',
+            'vi_short' => 'Xe giường nằm / limousine',
+            'en_short' => 'Sleeper Bus',
+            'vi_dur' => '~6–7 tiếng/chiều',
+            'en_dur' => '~6–7 hrs each way',
+            'depart_time' => '05:30',
+            'return_time' => '15:30',
+            'per_pax_roundtrip' => 550000,
+        ],
+        7 => [
+            'vi_type' => 'Xe máy / taxi / xe buýt điện nội đô',
+            'en_type' => 'City Taxi / Motorbike / Electric Bus',
+            'vi_short' => 'Di chuyển nội đô',
+            'en_short' => 'City Transfer',
+            'vi_dur' => 'Nội thành Hà Nội',
+            'en_dur' => 'Within Hanoi',
+            'depart_time' => '07:30',
+            'return_time' => '17:00',
+            'per_pax_roundtrip' => 150000,
+        ],
+        8 => [
+            'vi_type' => 'Xe limousine khứ hồi + xe máy địa phương',
+            'en_type' => 'Round-trip Limousine + Local Motorbike',
+            'vi_short' => 'Xe limousine',
+            'en_short' => 'Limousine',
+            'vi_dur' => '~3,5–4 tiếng/chiều',
+            'en_dur' => '~3.5–4 hrs each way',
+            'depart_time' => '06:30',
+            'return_time' => '15:30',
+            'per_pax_roundtrip' => 420000,
+        ],
+    ];
+    $m = $catalog[$provinceId] ?? $catalog[1];
+    return [
+        'transport_type'    => $en ? $m['en_type'] : $m['vi_type'],
+        'short_vehicle'     => $en ? $m['en_short'] : $m['vi_short'],
+        'duration_label'    => $en ? $m['en_dur'] : $m['vi_dur'],
+        'depart_time'       => $m['depart_time'],
+        'return_time'       => $m['return_time'],
+        'per_pax_roundtrip' => (float)$m['per_pax_roundtrip'],
+        'is_local_city'     => ($provinceId === 7),
+    ];
+}
+
+/**
  * Classify user intent: 'plan', 'modify', or 'qa'.
  */
 function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan): string
@@ -385,7 +492,7 @@ function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan):
     if ($lastPlan !== null) {
         $sameOrNoProv = ($detectedProv === 0 || $detectedProv === (int)($lastPlan['province_id'] ?? 0));
         $hasModifyVerb = (bool)preg_match(
-            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|bớt\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|giữ nguyên|nếu\s+đi|còn\s+\d+\s*(?:người|khách|bạn|ngày)|thành\s+\d+\s*(?:người|khách|bạn|ngày)|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*(?:day|person|people|pax|traveler)|cut\s+\d+\s*(?:day|person|people|pax)|fewer|increase|reduce|prioritize|change\s+to|make\s+it|what\s+if\s+\d+|keep\s+(?:the\s+)?(?:same\s+)?budget)(?:\b|$)/u',
+            '/(?:^|\b)(?:bỏ|xóa|xoá|không đi|ko đi|đổi|thay|thêm\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|bớt\s+\d+\s*(?:ngày|người|khách|bạn|triệu|tr|củ|k)|thêm\s+(?:luôn|cả|phần|lịch|di chuyển|phương tiện|xe|giá phòng|tiền phòng|khách sạn|homestay|lưu trú)|tạo luôn|bổ sung|cho thêm|kèm(?:\s+theo|\s+cả)?|vào lịch trình|giảm|tăng|rẻ hơn|tiết kiệm hơn|ưu tiên|điều chỉnh|sửa lại|cập nhật|giữ nguyên|nếu\s+đi|còn\s+\d+\s*(?:người|khách|bạn|ngày)|thành\s+\d+\s*(?:người|khách|bạn|ngày)|remove|drop|skip|swap|replace|cheaper|add\s+\d+\s*(?:day|person|people|pax|traveler)|add\s+(?:transport|transfer|room|stay|hotel|lodging)|include\s+(?:transport|transfer|room|stay|hotel)|cut\s+\d+\s*(?:day|person|people|pax)|fewer|increase|reduce|prioritize|change\s+to|make\s+it|what\s+if\s+\d+|keep\s+(?:the\s+)?(?:same\s+)?budget)(?:\b|$)/u',
             $lower
         );
         if ($hasModifyVerb && $sameOrNoProv) {
@@ -966,8 +1073,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     usort($foods, $cmpAttr);
 
     // 1. Reserve transport/contingency & compute true catalog baselines
-    $isHanoi = ($provinceId === 7);
-    $idealTransport = $isHanoi ? ($pax * 120000) : ($pax * 350000);
+    $tMeta = ai_province_transport_meta($provinceId, $en);
+    $isHanoi = $tMeta['is_local_city'];
+    $idealTransport = $pax * $tMeta['per_pax_roundtrip'];
     $mealsCount = ($days === 1) ? 2 : ($days * 2 - 1);
 
     $cheapestFoodCost = $pax * 100000;
@@ -1003,7 +1111,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $totalBudget = min(BACDU_MAX_TRIP_BUDGET, $totalBudget);
     }
 
-    $transportReserve = min($idealTransport, floor($totalBudget * 0.18));
+    $transportReserve = min($idealTransport, floor($totalBudget * 0.25));
     $runningTotal = 0.0;
 
     // Determine Day 1 anchor coordinates before stay selection (subregion-matched top attraction first)
@@ -1076,7 +1184,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         ));
 
         if (!empty($fittingStays)) {
-            $nearFitting = array_values(array_filter($fittingStays, static fn(array $st): bool => $st['_within_radius']));
+            $nearFitting = array_values(array_filter(
+                $fittingStays,
+                static fn(array $st): bool => $st['_within_radius'] && $st['_stay_total'] <= ($maxStayAllowance * 1.15)
+            ));
             $stayPool = !empty($nearFitting) ? $nearFitting : $fittingStays;
 
             if ($subregionHint !== '') {
@@ -1294,6 +1405,10 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $sumAttractions = 0.0;
     $sumFoods = 0.0;
     $coverImage = $province['image_url'] ?: ($allLocs[0]['thumbnail_url'] ?? '');
+    $fmtMoneyEarly = static fn(float $v): string => $en
+        ? (number_format(round($v), 0, '.', ',') . ' VND')
+        : format_vnd($v);
+    $roomCountCalc = max(1, (int)ceil($pax / 2));
 
     for ($d = 1; $d <= $days; $d++) {
         $dayDate = date('Y-m-d', strtotime('+' . ($d - 1) . ' days', $startTs));
@@ -1301,6 +1416,31 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $sort = 1;
         $dayAnchorLat = $day1AnchorLat;
         $dayAnchorLng = $day1AnchorLng;
+
+        // Day 1 Outbound Transport Schedule (tracked in `transports` table on save to avoid double counting)
+        if ($d === 1) {
+            $depTitle = $isHanoi
+                ? ($en ? "Start city route ({$tMeta['short_vehicle']})" : "Di chuyển nội đô Hà Nội ({$tMeta['short_vehicle']})")
+                : ($en ? "Transfer: Hanoi → {$shortPlace} ({$tMeta['short_vehicle']})" : "Di chuyển: Hà Nội → {$shortPlace} ({$tMeta['short_vehicle']})");
+            $depDesc = $isHanoi
+                ? ($en ? "Move comfortably around Hanoi ({$tMeta['duration_label']}). Transport estimate is grouped in the Transport line." : "Di chuyển linh hoạt trong khu vực Hà Nội ({$tMeta['duration_label']}). Chi phí đi lại đã tính ở mục Di chuyển.")
+                : ($en ? "{$tMeta['transport_type']} ({$tMeta['duration_label']}). Round-trip cost is tracked in the Transport section." : "{$tMeta['transport_type']} ({$tMeta['duration_label']}). Chi phí khứ hồi đã tính riêng ở mục Di chuyển để không cộng trùng.");
+            $acts[] = [
+                'location_id'        => null,
+                'title'              => $depTitle,
+                'activity_type'      => 'transport',
+                'start_time'         => $tMeta['depart_time'],
+                'end_time'           => $isHanoi ? '08:00' : '08:00',
+                'estimated_cost'     => 0.0,
+                'display_cost_label' => $transportReserve > 0
+                    ? ($fmtMoneyEarly($transportReserve) . ($en ? ' (round-trip)' : ' (khứ hồi)'))
+                    : ($en ? 'Self-arranged' : 'Tự túc'),
+                '_is_transport_leg'  => 'outbound',
+                'description'        => $depDesc,
+                'notes'              => $tMeta['duration_label'],
+                'sort_order'         => $sort++,
+            ];
+        }
 
         // Morning attraction (Day 1 picks subregion-pinned top stop; Day 2+ prefers cluster near Day 1 first)
         $rem = max(0.0, $totalBudget - $runningTotal);
@@ -1379,16 +1519,20 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                     ? ("Check-in: Cozy homestay in {$shortPlace}")
                     : ("Nhận phòng: Homestay nhỏ xinh tại {$shortPlace}");
             }
+            $stayRoomLabel = $en
+                ? (($roomCountCalc === 1 ? '1 rm' : "{$roomCountCalc} rms") . ' · ' . ($nights === 1 ? '1N' : "{$nights}N"))
+                : ("{$roomCountCalc}p · {$nights}đ");
             $acts[] = [
-                'location_id'    => empty($selectedStay['_is_budget_capped']) ? (int)$selectedStay['id'] : null,
-                'title'          => $stayTitle,
-                'activity_type'  => 'checkin_checkout',
-                'start_time'     => '14:00',
-                'end_time'       => '14:30',
-                'estimated_cost' => 0.0,
-                'description'    => $en ? 'Drop off your bags and rest up before the afternoon route. Lodging is tracked in the Stay section.' : 'Gửi đồ, nghỉ ngơi lấy sức cho chặng chiều. Tiền phòng đã được tính riêng ở mục Lưu trú.',
-                'notes'          => '',
-                'sort_order'     => $sort++,
+                'location_id'        => empty($selectedStay['_is_budget_capped']) ? (int)$selectedStay['id'] : null,
+                'title'              => $stayTitle,
+                'activity_type'      => 'checkin_checkout',
+                'start_time'         => '14:00',
+                'end_time'           => '14:30',
+                'estimated_cost'     => 0.0,
+                'display_cost_label' => $stayCostTotal > 0 ? ($fmtMoneyEarly($stayCostTotal) . " ({$stayRoomLabel})") : ($en ? 'Included' : 'Đã tính'),
+                'description'        => $en ? 'Drop off your bags and rest up before the afternoon route. Lodging is tracked in the Stay section.' : 'Gửi đồ, nghỉ ngơi lấy sức cho chặng chiều. Tiền phòng đã được tính riêng ở mục Lưu trú.',
+                'notes'              => $stayRoomLabel,
+                'sort_order'         => $sort++,
             ];
         }
 
@@ -1449,18 +1593,54 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             }
         }
 
-        // Last-day Checkout
-        if ($d === $days && $nights > 0 && $selectedStay) {
+        // Ensure no day is ever left blank (e.g., on 4D–5D itineraries or after excluding stops)
+        $hasContentAct = false;
+        foreach ($acts as $aItem) {
+            if (in_array($aItem['activity_type'], ['attraction', 'food'], true)) {
+                $hasContentAct = true;
+                break;
+            }
+        }
+        if (!$hasContentAct) {
             $acts[] = [
                 'location_id'    => null,
-                'title'          => $en ? 'Check-out & Head Home' : 'Trả phòng & Khởi hành về',
-                'activity_type'  => 'checkin_checkout',
-                'start_time'     => '15:30',
-                'end_time'       => '17:00',
+                'title'          => $en
+                    ? "Free morning stroll, scenic photos & local coffee in {$shortPlace}"
+                    : "Tự do dạo chơi, săn ảnh & thưởng thức cà phê địa phương tại {$shortPlace}",
+                'activity_type'  => 'attraction',
+                'start_time'     => '08:30',
+                'end_time'       => '11:00',
                 'estimated_cost' => 0.0,
-                'description'    => $en ? 'Pick up a few local treats for family and head back comfortably.' : 'Thu dọn đồ, ghé mua ít đặc sản làm quà rồi thong thả về lại điểm xuất phát.',
+                'description'    => $en
+                    ? 'Take a relaxed pace to revisit your favorite viewpoint, browse local markets, and pick up regional specialties.'
+                    : 'Dành thời gian thong thả dạo chợ địa phương, ngắm cảnh chụp ảnh và mua đặc sản về làm quà.',
                 'notes'          => '',
                 'sort_order'     => $sort++,
+            ];
+        }
+
+        // Last-day Checkout & Return Transfer
+        if ($d === $days) {
+            $retTitle = ($nights > 0 && $selectedStay)
+                ? ($isHanoi
+                    ? ($en ? 'Check-out & Wrap Up Trip' : 'Trả phòng & Kết thúc hành trình')
+                    : ($en ? "Check-out & Return to Hanoi ({$tMeta['short_vehicle']})" : "Trả phòng & Di chuyển về Hà Nội ({$tMeta['short_vehicle']})"))
+                : ($isHanoi
+                    ? ($en ? 'Wrap Up Day Trip' : 'Kết thúc chuyến đi trong ngày')
+                    : ($en ? "Return Transfer: {$shortPlace} → Hanoi ({$tMeta['short_vehicle']})" : "Di chuyển về: {$shortPlace} → Hà Nội ({$tMeta['short_vehicle']})"));
+            $acts[] = [
+                'location_id'        => null,
+                'title'              => $retTitle,
+                'activity_type'      => ($nights > 0 && $selectedStay) ? 'checkin_checkout' : 'transport',
+                'start_time'         => $tMeta['return_time'],
+                'end_time'           => '18:00',
+                'estimated_cost'     => 0.0,
+                'display_cost_label' => $en ? 'Round-trip incl.' : 'Đã tính khứ hồi',
+                'description'        => $en
+                    ? "Pick up local treats for family and head back via {$tMeta['transport_type']} ({$tMeta['duration_label']})."
+                    : "Thu dọn đồ, ghé mua đặc sản làm quà rồi lên {$tMeta['transport_type']} ({$tMeta['duration_label']}) về lại Hà Nội.",
+                'notes'              => $tMeta['duration_label'],
+                'sort_order'         => $sort++,
             ];
         }
 
@@ -1483,6 +1663,20 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         $estimatedTotal = round($stayCostTotal + $sumAttractions + $sumFoods + $transportReserve);
     }
     $remainingBudget = max(0.0, round($totalBudget - $estimatedTotal));
+
+    // Keep Day 1 outbound transport display label strictly synchronized with final $transportReserve
+    if (!empty($planDays[0]['activities'])) {
+        foreach ($planDays[0]['activities'] as &$aRef) {
+            if (($aRef['_is_transport_leg'] ?? '') === 'outbound') {
+                $aRef['display_cost_label'] = $transportReserve > 0
+                    ? ($fmtMoneyEarly($transportReserve) . ($en ? ' (round-trip)' : ' (khứ hồi)'))
+                    : ($en ? 'Self-arranged' : 'Tự túc');
+                unset($aRef['_is_transport_leg']);
+                break;
+            }
+        }
+        unset($aRef);
+    }
 
     $styleLabels = $en
         ? ['balanced' => 'Balanced', 'cloud' => 'Cloud & Nature', 'food' => 'Foodie', 'relax' => 'Relax & Stay', 'budget' => 'Budget-Friendly']
@@ -1544,22 +1738,41 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $stayPayload = null;
     if ($selectedStay && $nights > 0) {
         $isCapped = !empty($selectedStay['_is_budget_capped']);
+        $roomCnt = max(1, (int)ceil($pax / 2));
+        $unitPerNight = ($roomCnt > 0 && $nights > 0) ? round($stayCostTotal / ($roomCnt * $nights)) : round($stayCostTotal);
         $stayPayload = [
-            'location_id'    => $isCapped ? null : (int)$selectedStay['id'],
-            'stay_name'      => $isCapped
+            'location_id'          => $isCapped ? null : (int)$selectedStay['id'],
+            'stay_name'            => $isCapped
                 ? ($en ? "Cozy Homestay in {$shortPlace}" : "Homestay nhỏ xinh tại {$shortPlace}")
                 : $selectedStay['name'],
-            'address'        => $selectedStay['address'] ?: $province['name'],
-            'checkin_date'   => $startDate,
-            'checkout_date'  => $endDate,
-            'room_count'     => max(1, (int)ceil($pax / 2)),
-            'estimated_cost' => $stayCostTotal,
-            'contact_info'   => $selectedStay['contact_info'] ?? '',
-            'notes'          => $isCapped
+            'address'              => $selectedStay['address'] ?: $province['name'],
+            'checkin_date'         => $startDate,
+            'checkout_date'        => $endDate,
+            'room_count'           => $roomCnt,
+            'nights'               => $nights,
+            'unit_price_per_night' => $unitPerNight,
+            'estimated_cost'       => $stayCostTotal,
+            'contact_info'         => $selectedStay['contact_info'] ?? '',
+            'notes'                => $isCapped
                 ? ($en ? 'Budget-friendly homestay estimate' : 'Dự toán homestay gọn nhẹ theo ngân sách')
                 : ($selectedStay['stay_type'] ?? ''),
         ];
     }
+
+    $transportPayload = [
+        'transport_type'     => $tMeta['transport_type'],
+        'short_vehicle'      => $tMeta['short_vehicle'],
+        'departure_point'    => $en ? 'Hanoi' : 'Hà Nội',
+        'arrival_point'      => $shortPlace,
+        'duration_label'     => $tMeta['duration_label'],
+        'departure_datetime' => $startDate . ' ' . $tMeta['depart_time'] . ':00',
+        'arrival_datetime'   => $endDate . ' ' . $tMeta['return_time'] . ':00',
+        'estimated_cost'     => round($transportReserve),
+        'per_person_cost'    => round($transportReserve / max(1, $pax)),
+        'notes'              => $en
+            ? "Estimated round-trip transfer ({$tMeta['duration_label']}) for {$paxLabelEn}."
+            : "Dự toán di chuyển khứ hồi ({$tMeta['duration_label']}) cho {$pax} người.",
+    ];
 
     if ($en && function_exists('bacdu_translate_text_en')) {
         foreach ($planDays as &$dayItem) {
@@ -1623,8 +1836,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             'attractions' => round($sumAttractions),
             'transport'   => round($transportReserve),
         ],
-        'accommodation'     => $stayPayload,
-        'days_list'         => $planDays,
+        'accommodation'        => $stayPayload,
+        'transport'            => $transportPayload,
+        'days_list'            => $planDays,
         'ai_advice'         => '',
     ];
 }
@@ -1866,13 +2080,29 @@ function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'v
             . 'Tuyệt đối không nhắc tên mô hình (Kira, DeepSeek, Gemini), không dùng từ CSDL, cơ sở dữ liệu, database, 73 địa điểm hay Smart Planner. '
             . 'Không dùng ký tự markdown (*, **, #, dấu nháy ngược), không gạch đầu dòng hay dấu gạch ngang dài.';
 
+    $stayLine = '';
+    if (!empty($plan['accommodation']) && is_array($plan['accommodation'])) {
+        $acc = $plan['accommodation'];
+        $stayFmt = number_format((float)($acc['estimated_cost'] ?? 0), 0, ',', '.');
+        $unitFmt = number_format((float)($acc['unit_price_per_night'] ?? 0), 0, ',', '.');
+        $stayLine = "Accommodation ALREADY included in card: {$acc['stay_name']} ({$acc['room_count']} rooms x {$acc['nights']} nights, ~{$unitFmt} VND/room/night, total {$stayFmt} VND).";
+    }
+    $transLine = '';
+    if (!empty($plan['transport']) && is_array($plan['transport'])) {
+        $tr = $plan['transport'];
+        $trFmt = number_format((float)($tr['estimated_cost'] ?? 0), 0, ',', '.');
+        $transLine = "Transport schedule ALREADY included in card: {$tr['transport_type']} ({$tr['departure_point']} <-> {$tr['arrival_point']}, {$tr['duration_label']}, total {$trFmt} VND).";
+    }
+
     $userPrompt = "Traveler message: " . ($userMessage !== '' ? $userMessage : 'Build a trip plan') . "\n"
         . ($changeLine !== '' ? $changeLine . "\n" : '')
         . ($budgetGapLine !== '' ? $budgetGapLine . "\n" : '')
+        . ($stayLine !== '' ? $stayLine . "\n" : '')
+        . ($transLine !== '' ? $transLine . "\n" : '')
         . "Destination: {$plan['main_destination']}. Travel window: {$plan['start_date']} to {$plan['end_date']} ({$seasonLine}). "
         . "Group: {$plan['pax_count']} people.\n"
         . "Planned stops: " . implode(' | ', $stops) . "\n"
-        . "Give warm, practical local advice on packing, timing to beat crowds, or local food highlights (and confirm any swap or budget gap if noted above). Do not repeat the trip title or invent outside places or fake prices.";
+        . "Give warm, practical local advice on packing, timing to beat crowds, or local food highlights (and confirm any swap, transport/stay inclusion, or budget gap if noted above). Never claim that transport or room prices are missing because the card below already displays them. Do not repeat the trip title or invent outside places or fake prices.";
 
     $messages = [['role' => 'system', 'content' => $systemInst]];
     foreach (array_slice($history, -4) as $h) {
@@ -1935,7 +2165,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
             INSERT INTO expenses (
                 trip_id, expense_category, title, estimated_amount, actual_amount,
                 linked_activity_id, linked_accommodation_id, linked_transport_id, expense_date, notes
-            ) VALUES (?, ?, ?, ?, 0, ?, ?, NULL, ?, ?)
+            ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
         ');
 
         foreach ($plan['days_list'] as $day) {
@@ -1979,6 +2209,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
                         $cost,
                         $actId,
                         null,
+                        null,
                         $day['trip_date'],
                         'Liên kết từ Trợ lý Bắc Du',
                     ]);
@@ -2020,6 +2251,7 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
                     (float)$acc['estimated_cost'],
                     null,
                     $accId,
+                    null,
                     $acc['checkin_date'],
                     'Liên kết từ Trợ lý Bắc Du',
                 ]);
@@ -2027,17 +2259,46 @@ function ai_save_plan_to_db(PDO $pdo, array $plan, int $userId): int
         }
 
         $transportAmt = (float)($plan['breakdown']['transport'] ?? 0);
-        if ($transportAmt > 0) {
-            $insExp->execute([
+        $trData = is_array($plan['transport'] ?? null) ? $plan['transport'] : null;
+        if ($trData || $transportAmt > 0) {
+            $trType = (string)($trData['transport_type'] ?? 'Xe limousine / di chuyển khứ hồi');
+            $trDep = (string)($trData['departure_point'] ?? 'Hà Nội');
+            $trArr = (string)($trData['arrival_point'] ?? $plan['main_destination']);
+            $trDepDt = !empty($trData['departure_datetime']) ? (string)$trData['departure_datetime'] : ($plan['start_date'] . ' 06:00:00');
+            $trArrDt = !empty($trData['arrival_datetime']) ? (string)$trData['arrival_datetime'] : ($plan['end_date'] . ' 16:00:00');
+            $trNotes = (string)($trData['notes'] ?? ('Dự toán di chuyển khứ hồi (' . (int)$plan['pax_count'] . ' người)'));
+
+            $insTr = $pdo->prepare('
+                INSERT INTO transports (
+                    trip_id, transport_type, departure_point, arrival_point,
+                    departure_datetime, arrival_datetime, estimated_cost, actual_cost, booking_code, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, "", ?)
+            ');
+            $insTr->execute([
                 $tripId,
-                'transport',
-                'Dự phòng di chuyển & xe đi lại (' . (int)$plan['pax_count'] . ' người)',
+                $trType,
+                $trDep,
+                $trArr,
+                $trDepDt,
+                $trArrDt,
                 $transportAmt,
-                null,
-                null,
-                $plan['start_date'],
-                'Dự toán di chuyển từ Trợ lý Bắc Du',
+                $trNotes,
             ]);
+            $trId = (int)$pdo->lastInsertId();
+
+            if ($transportAmt > 0) {
+                $insExp->execute([
+                    $tripId,
+                    'transport',
+                    $trType . ': ' . $trDep . ' ↔ ' . $trArr,
+                    $transportAmt,
+                    null,
+                    null,
+                    $trId,
+                    $plan['start_date'],
+                    'Liên kết từ Trợ lý Bắc Du',
+                ]);
+            }
         }
 
         $defaultItems = [
