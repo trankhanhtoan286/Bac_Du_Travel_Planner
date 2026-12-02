@@ -49,7 +49,7 @@ if ($currentUser) {
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=16">
   <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=17">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=11">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=12">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];

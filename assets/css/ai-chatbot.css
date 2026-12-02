@@ -603,6 +603,61 @@
   border-radius: 4px;
 }
 
+.bd-ai-logistics {
+  padding: 0.45rem 0.7rem;
+  background: #f3efe4;
+  border-bottom: 1px solid rgba(20, 34, 27, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.bd-ai-log-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.bd-ai-log-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.bd-ai-log-main > i {
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+
+.bd-ai-log-title {
+  color: #14221b;
+}
+
+.bd-ai-log-sub {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.65rem;
+  color: #465d51;
+}
+
+.bd-ai-log-price {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #0f5132;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bd-ai-act-cost--ref {
+  color: #0f5132;
+  font-weight: 600;
+}
+
 .bd-ai-days {
   padding: 0.5rem 0.7rem;
   display: flex;

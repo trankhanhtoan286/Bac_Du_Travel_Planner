@@ -196,6 +196,8 @@
     perPersonUnit: '/ person',
     travelersUnit: 'travelers',
     roomsUnit: (r) => (r === 1 ? '1 room' : `${r} rooms`),
+    nightsUnit: (n) => (n === 1 ? '1 night' : `${n} nights`),
+    perRoomNight: '/room/night',
     stay: 'Stay',
     food: 'Food',
     sights: 'Tickets',
@@ -256,6 +258,8 @@
     perPersonUnit: '/ người',
     travelersUnit: 'người',
     roomsUnit: (r) => `${r} phòng`,
+    nightsUnit: (n) => `${n} đêm`,
+    perRoomNight: '/phòng/đêm',
     stay: 'Lưu trú',
     food: 'Ăn uống',
     sights: 'Vé/Tham quan',
@@ -662,15 +666,62 @@
           const titlePart = a.location_id
             ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(a.location_id)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>`
             : `<span>${esc(a.title)}</span>`;
+          const costText = a.display_cost_label ? String(a.display_cost_label) : fmtVnd(a.estimated_cost);
+          const costCls = a.display_cost_label ? 'bd-ai-act-cost bd-ai-act-cost--ref' : 'bd-ai-act-cost';
           return `
             <div class="bd-ai-act-row">
               <div><span class="bd-ai-act-time">${esc(a.start_time)}</span>${titlePart}</div>
-              <span class="bd-ai-act-cost">${esc(fmtVnd(a.estimated_cost))}</span>
+              <span class="${costCls}">${esc(costText)}</span>
             </div>
           `;
         }).join('');
         return `<div><div class="bd-ai-day-title">${esc(day.title)}</div>${actsHtml}</div>`;
       }).join('');
+
+      let logisticsRows = '';
+      if (plan.accommodation) {
+        const acc = plan.accommodation;
+        const accNameHtml = acc.location_id
+          ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(acc.location_id)}" target="_blank" rel="noopener noreferrer">${esc(acc.stay_name)}</a>`
+          : `<strong>${esc(acc.stay_name)}</strong>`;
+        const accRooms = Math.max(1, Number(acc.room_count || 1));
+        const accNights = Math.max(1, Number(acc.nights || plan.nights || 1));
+        const accUnit = Number(acc.unit_price_per_night || Math.round((Number(acc.estimated_cost || 0)) / (accRooms * accNights)));
+        const accMeta = `${L.roomsUnit(accRooms)} × ${L.nightsUnit(accNights)}${accUnit > 0 ? ` · ~${fmtVnd(accUnit)}${L.perRoomNight}` : ''}`;
+        logisticsRows += `
+          <div class="bd-ai-log-row">
+            <div class="bd-ai-log-main">
+              <i class="bi bi-house-heart-fill text-success" aria-hidden="true"></i>
+              <div>
+                <div class="bd-ai-log-title">${accNameHtml}</div>
+                <div class="bd-ai-log-sub">${esc(accMeta)}</div>
+              </div>
+            </div>
+            <span class="bd-ai-log-price">${esc(fmtVnd(acc.estimated_cost || 0))}</span>
+          </div>
+        `;
+      }
+      if (plan.transport) {
+        const tr = plan.transport;
+        const trRoute = tr.departure_point && tr.arrival_point && tr.departure_point !== tr.arrival_point
+          ? `${tr.departure_point} ↔ ${tr.arrival_point}`
+          : (tr.arrival_point || '');
+        const trSub = [trRoute, tr.duration_label || ''].filter(Boolean).join(' · ');
+        const trCost = Number(tr.estimated_cost || 0);
+        logisticsRows += `
+          <div class="bd-ai-log-row">
+            <div class="bd-ai-log-main">
+              <i class="bi bi-bus-front-fill text-warning-emphasis" aria-hidden="true"></i>
+              <div>
+                <div class="bd-ai-log-title"><strong>${esc(tr.transport_type || L.transport)}</strong></div>
+                ${trSub ? `<div class="bd-ai-log-sub">${esc(trSub)}</div>` : ''}
+              </div>
+            </div>
+            <span class="bd-ai-log-price">${esc(trCost > 0 ? fmtVnd(trCost) : (isEn() ? 'Self-arranged' : 'Tự túc'))}</span>
+          </div>
+        `;
+      }
+      const logisticsHtml = logisticsRows ? `<div class="bd-ai-logistics">${logisticsRows}</div>` : '';
 
       card.innerHTML = `
         <div class="bd-ai-plan-head">
@@ -692,6 +743,7 @@
           </div>
           ${plan.budget_note ? `<div class="bd-ai-budget-note">${esc(plan.budget_note)}</div>` : ''}
         </div>
+        ${logisticsHtml}
         <div class="bd-ai-days">${daysHtml}</div>
         <div class="bd-ai-plan-foot">
           <button type="button" class="bd-ai-save-btn" data-plan-token="${esc(data.plan_token)}">
