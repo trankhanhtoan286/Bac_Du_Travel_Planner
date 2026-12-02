@@ -105,8 +105,8 @@ $aiConfigPayload = [
 <?php if (!empty($needsMap)): ?>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <?php endif; ?>
-<script src="assets/js/app.js?v=17"></script>
+<script src="assets/js/app.js?v=18"></script>
 <script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=12"></script>
+<script src="assets/js/ai-chatbot.js?v=13"></script>
 </body>
 </html>

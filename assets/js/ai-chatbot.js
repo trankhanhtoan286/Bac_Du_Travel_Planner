@@ -14,7 +14,7 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
   ));
 
-  const MAX_AI_BUDGET = 500000000;
+  const MAX_AI_BUDGET = 200000000;
   const fmtVnd = (n) => {
     const raw = Number(n);
     if (!Number.isFinite(raw) || raw <= 0) return isEn() ? 'Free' : 'Miễn phí';
@@ -352,7 +352,7 @@
         </div>
         <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
-          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="500000000" step="100000" value="4000000">
+          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="200000000" step="100000" value="4000000">
           <div class="bd-ai-field-hint" id="bdAiBudgetHint"></div>
         </div>
       </div>
@@ -1189,6 +1189,11 @@
       updateBudgetHint();
       writeStorage();
     };
+    elBudget.addEventListener('keydown', (e) => {
+      if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
     elBudget.addEventListener('input', onBudgetEdit);
     elBudget.addEventListener('change', onBudgetEdit);
   }

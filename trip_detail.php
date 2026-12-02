@@ -44,10 +44,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $paxCount = max(1, min(50, (int)($_POST['pax_count'] ?? $trip['pax_count'])));
         $depPoint = trim($_POST['departure_point'] ?? $trip['departure_point']);
         $budgetClamped = false;
-        $totalBudget = sanitize_money_input($_POST['total_budget'] ?? $trip['total_budget'], (float)$trip['total_budget'], BACDU_MAX_MONEY, $budgetClamped);
+        $totalBudget = sanitize_money_input($_POST['total_budget'] ?? $trip['total_budget'], (float)$trip['total_budget'], BACDU_MAX_TRIP_BUDGET, $budgetClamped);
         $description = trim($_POST['description'] ?? '');
         if ($budgetClamped) {
-            set_flash('warning', t('Ngân sách vượt giới hạn tối đa 1.000.000.000 đ nên hệ thống đã tự giới hạn về 1.000.000.000 đ.', 'Budget exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Tổng ngân sách chuyến đi không được vượt quá 200.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Trip budget cannot exceed 200,000,000 VND. Please enter a valid amount.'));
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=' . urlencode($redirectTab));
+            exit;
         }
 
         $dateAdjusted = false;
@@ -182,9 +184,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $endTime = trim($_POST['end_time'] ?? '10:30');
         $desc = trim($_POST['description'] ?? '');
         $actCostClamped = false;
-        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_MONEY, $actCostClamped);
+        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $actCostClamped);
         if ($actCostClamped) {
-            set_flash('warning', t('Chi phí hoạt động vượt giới hạn tối đa 1.000.000.000 đ nên đã được giới hạn về 1.000.000.000 đ.', 'Activity cost exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Chi phí hoạt động không được vượt quá 100.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Activity cost cannot exceed 100,000,000 VND. Please enter a valid amount.'));
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=' . urlencode($redirectTab));
+            exit;
         }
         $notes = trim($_POST['notes'] ?? '');
         $syncExpense = isset($_POST['sync_to_expense']) && (int)$_POST['sync_to_expense'] === 1;
@@ -352,10 +356,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim($_POST['title'] ?? '');
         $estClamped = false;
         $actClamped = false;
-        $estAmount = sanitize_money_input($_POST['estimated_amount'] ?? 0, 0.0, BACDU_MAX_MONEY, $estClamped);
-        $actAmount = sanitize_money_input($_POST['actual_amount'] ?? 0, 0.0, BACDU_MAX_MONEY, $actClamped);
+        $estAmount = sanitize_money_input($_POST['estimated_amount'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $estClamped);
+        $actAmount = sanitize_money_input($_POST['actual_amount'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $actClamped);
         if ($estClamped || $actClamped) {
-            set_flash('warning', t('Số tiền khoản chi vượt giới hạn tối đa 1.000.000.000 đ nên đã được giới hạn về 1.000.000.000 đ.', 'Expense amount exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Số tiền mỗi khoản chi không được vượt quá 100.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Expense amount cannot exceed 100,000,000 VND. Please enter a valid amount.'));
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=budget');
+            exit;
         }
         $expDate = trim($_POST['expense_date'] ?? $trip['start_date']);
         $notes = trim($_POST['notes'] ?? '');
@@ -404,10 +410,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $roomCount = max(1, min(100, (int)($_POST['room_count'] ?? 1)));
         $accEstClamped = false;
         $accActClamped = false;
-        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_MONEY, $accEstClamped);
-        $actCost = sanitize_money_input($_POST['actual_cost'] ?? 0, 0.0, BACDU_MAX_MONEY, $accActClamped);
+        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $accEstClamped);
+        $actCost = sanitize_money_input($_POST['actual_cost'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $accActClamped);
         if ($accEstClamped || $accActClamped) {
-            set_flash('warning', t('Chi phí lưu trú vượt giới hạn tối đa 1.000.000.000 đ nên đã được giới hạn về 1.000.000.000 đ.', 'Lodging cost exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Chi phí lưu trú không được vượt quá 100.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Lodging cost cannot exceed 100,000,000 VND. Please enter a valid amount.'));
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=stay_transport');
+            exit;
         }
         $contact = trim($_POST['contact_info'] ?? '');
         $bookingCode = trim($_POST['booking_code'] ?? '');
@@ -477,10 +485,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $arrTime = trim($_POST['arrival_datetime'] ?? '');
         $trEstClamped = false;
         $trActClamped = false;
-        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_MONEY, $trEstClamped);
-        $actCost = sanitize_money_input($_POST['actual_cost'] ?? 0, 0.0, BACDU_MAX_MONEY, $trActClamped);
+        $estCost = sanitize_money_input($_POST['estimated_cost'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $trEstClamped);
+        $actCost = sanitize_money_input($_POST['actual_cost'] ?? 0, 0.0, BACDU_MAX_ITEM_COST, $trActClamped);
         if ($trEstClamped || $trActClamped) {
-            set_flash('warning', t('Chi phí phương tiện vượt giới hạn tối đa 1.000.000.000 đ nên đã được giới hạn về 1.000.000.000 đ.', 'Transport cost exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Chi phí phương tiện không được vượt quá 100.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Transport cost cannot exceed 100,000,000 VND. Please enter a valid amount.'));
+            header('Location: trip_detail.php?id=' . $tripId . '&tab=stay_transport');
+            exit;
         }
         $bookingCode = trim($_POST['booking_code'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
@@ -1488,7 +1498,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
           <div class="col-md-4">
             <label class="form-label">Ngân sách tổng (VNĐ)</label>
-            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="<?= (float)$trip['total_budget'] ?>" required>
+            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="50000" value="<?= (float)$trip['total_budget'] ?>" required>
           </div>
           <div class="col-12">
             <label class="form-label">Mô tả chuyến đi</label>
@@ -1608,7 +1618,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
           <div class="col-md-4">
             <label class="form-label">Chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" id="act_cost_input" class="form-control font-monospace" min="0" max="1000000000" step="10000" value="0">
+            <input type="number" name="estimated_cost" id="act_cost_input" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0">
           </div>
 
           <div class="col-12">
@@ -1679,11 +1689,11 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
           <div class="col-md-6">
             <label class="form-label">Số tiền Dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_amount" id="exp_est_field" class="form-control font-monospace" min="0" max="1000000000" step="10000" value="0" required>
+            <input type="number" name="estimated_amount" id="exp_est_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" required>
           </div>
           <div class="col-md-6">
             <label class="form-label">Số tiền Thực tế đã chi (VNĐ)</label>
-            <input type="number" name="actual_amount" id="exp_act_field" class="form-control font-monospace" min="0" max="1000000000" step="10000" value="0" required>
+            <input type="number" name="actual_amount" id="exp_act_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" required>
           </div>
           <div class="col-12">
             <label class="form-label">Ghi chú</label>
@@ -1756,11 +1766,11 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
           <div class="col-md-6">
             <label class="form-label">Tổng chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="750000">
+            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="750000">
           </div>
           <div class="col-md-6">
             <label class="form-label">Chi phí thực tế đã trả (VNĐ)</label>
-            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="0">
+            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0">
           </div>
           <div class="col-md-6">
             <label class="form-label">Liên hệ chủ nhà / Lễ tân (Ẩn khi chia sẻ)</label>
@@ -1831,11 +1841,11 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
           <div class="col-md-4">
             <label class="form-label">Chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="500000">
+            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="500000">
           </div>
           <div class="col-md-4">
             <label class="form-label">Chi phí thực tế (VNĐ)</label>
-            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="1000000000" step="50000" value="0">
+            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0">
           </div>
           <div class="col-md-4">
             <label class="form-label">Mã vé / Đặt chỗ (Riêng tư)</label>

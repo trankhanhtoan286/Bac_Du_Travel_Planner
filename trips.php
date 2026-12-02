@@ -41,9 +41,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $paxCount = max(1, min(50, (int)($_POST['pax_count'] ?? 2)));
         $departurePoint = trim($_POST['departure_point'] ?? 'Hà Nội');
         $budgetClamped = false;
-        $totalBudget = sanitize_money_input($_POST['total_budget'] ?? 4000000, 4000000.0, BACDU_MAX_MONEY, $budgetClamped);
+        $totalBudget = sanitize_money_input($_POST['total_budget'] ?? 4000000, 4000000.0, BACDU_MAX_TRIP_BUDGET, $budgetClamped);
         if ($budgetClamped) {
-            set_flash('warning', t('Ngân sách vượt giới hạn tối đa 1.000.000.000 đ nên đã được tự động giới hạn về 1.000.000.000 đ.', 'Budget exceeded the 1,000,000,000 VND limit and was capped automatically.'));
+            set_flash('danger', t('Tổng ngân sách chuyến đi không được vượt quá 200.000.000 đ. Vui lòng nhập số tiền hợp lệ.', 'Trip budget cannot exceed 200,000,000 VND. Please enter a valid amount.'));
+            header('Location: trips.php?action=new');
+            exit;
         }
         $coverUrl = trim($_POST['cover_image_url'] ?? '');
         $description = trim($_POST['description'] ?? '');
@@ -416,7 +418,7 @@ require_once __DIR__ . '/includes/header.php';
 
           <div class="col-md-6">
             <label class="form-label">Tổng ngân sách dự kiến (VNĐ)</label>
-            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="1000000000" step="100000" value="5000000" required>
+            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="100000" value="5000000" required>
           </div>
 
           <div class="col-md-6">

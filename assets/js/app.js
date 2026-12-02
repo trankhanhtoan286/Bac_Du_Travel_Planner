@@ -200,10 +200,125 @@ document.addEventListener('DOMContentLoaded', () => {
   if (paxInput && budgetInput && paxInput.dataset.refPerPerson) {
     const refPerPerson = parseFloat(paxInput.dataset.refPerPerson) || 0;
     paxInput.addEventListener('input', () => {
-      const pax = Math.max(1, parseInt(paxInput.value || '1', 10));
-      budgetInput.value = Math.round(refPerPerson * pax);
+      const pax = Math.max(1, Math.min(50, parseInt(paxInput.value || '1', 10)));
+      const maxVal = parseFloat(budgetInput.getAttribute('max')) || 200000000;
+      budgetInput.value = Math.min(maxVal, Math.round(refPerPerson * pax));
+      budgetInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
   }
+
+  // Khống chế nhập số tiền quá lớn trên toàn bộ form tiền tệ (chặn e/E/+/-, cắt cứng theo max & xem trước định dạng VNĐ)
+  const moneyFieldSelector = [
+    'input[type="number"][name="total_budget"]',
+    'input[type="number"][name="planned_budget"]',
+    'input[type="number"][name="estimated_amount"]',
+    'input[type="number"][name="actual_amount"]',
+    'input[type="number"][name="estimated_cost"]',
+    'input[type="number"][name="actual_cost"]',
+    'input[type="number"][name="ref_price"]',
+    'input[type="number"][name="ref_budget_per_person"]',
+  ].join(',');
+
+  const fmtMoneyPreview = (val) => {
+    const num = Math.max(0, Math.round(Number(val) || 0));
+    return BACDU_IS_EN()
+      ? num.toLocaleString('en-US') + ' VND'
+      : num.toLocaleString('vi-VN') + ' đ';
+  };
+
+  const initMoneyInputGuard = (inp) => {
+    if (!inp || inp.id === 'bdAiBudget' || inp.dataset.moneyGuardReady === '1') return;
+    inp.dataset.moneyGuardReady = '1';
+
+    const isTripBudget = inp.name === 'total_budget' || inp.name === 'planned_budget';
+    const maxVal = Math.max(100000, parseInt(inp.getAttribute('max') || (isTripBudget ? '200000000' : '100000000'), 10));
+    inp.setAttribute('min', '0');
+    inp.setAttribute('max', String(maxVal));
+    inp.setAttribute('inputmode', 'numeric');
+
+    let hint = inp.parentElement ? inp.parentElement.querySelector('.bd-money-guard-hint') : null;
+    if (!hint && inp.parentElement) {
+      hint = document.createElement('div');
+      hint.className = 'bd-money-guard-hint font-monospace text-muted mt-1';
+      hint.style.fontSize = '0.7rem';
+      inp.insertAdjacentElement('afterend', hint);
+    }
+
+    const renderHint = (wasCapped) => {
+      if (!hint) return;
+      const cur = parseInt(String(inp.value || '').replace(/\D+/g, ''), 10) || 0;
+      const maxLabel = fmtMoneyPreview(maxVal);
+      if (wasCapped) {
+        hint.classList.remove('text-muted');
+        hint.classList.add('text-danger', 'fw-semibold');
+        hint.textContent = BACDU_IS_EN()
+          ? `Max allowed: ${maxLabel}`
+          : `Chỉ cho phép tối đa ${maxLabel}`;
+      } else {
+        hint.classList.remove('text-danger', 'fw-semibold');
+        hint.classList.add('text-muted');
+        hint.textContent = BACDU_IS_EN()
+          ? `= ${fmtMoneyPreview(cur)} · Max ${maxLabel}`
+          : `= ${fmtMoneyPreview(cur)} · Tối đa ${maxLabel}`;
+      }
+    };
+
+    const enforceCap = () => {
+      const rawStr = String(inp.value || '');
+      if (rawStr === '') {
+        renderHint(false);
+        return;
+      }
+      const digitsOnly = rawStr.replace(/\D+/g, '');
+      if (digitsOnly === '') {
+        inp.value = '0';
+        renderHint(false);
+        return;
+      }
+      // Chặn ngay chuỗi quá nhiều chữ số trước khi chuyển sang Number
+      const maxDigits = String(maxVal).length;
+      let wasCapped = false;
+      let numericVal = Number(digitsOnly);
+      if (digitsOnly.length > maxDigits || !Number.isFinite(numericVal) || numericVal > maxVal) {
+        numericVal = maxVal;
+        wasCapped = true;
+      }
+      if (String(numericVal) !== rawStr) {
+        inp.value = String(numericVal);
+      }
+      renderHint(wasCapped);
+    };
+
+    inp.addEventListener('keydown', (e) => {
+      if (['e', 'E', '+', '-', '.', ','].includes(e.key)) {
+        e.preventDefault();
+        return;
+      }
+      // Nếu người dùng gõ thêm chữ số khi đã chạm/vượt trần (và không bôi đen thay thế) -> chặn ngay
+      if (/^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const curDigits = String(inp.value || '').replace(/\D+/g, '');
+        const hasSelection = typeof inp.selectionStart === 'number' && inp.selectionStart !== inp.selectionEnd;
+        if (!hasSelection && curDigits.length >= String(maxVal).length && Number(curDigits) >= maxVal) {
+          e.preventDefault();
+          renderHint(true);
+        }
+      }
+    });
+
+    inp.addEventListener('input', enforceCap);
+    inp.addEventListener('change', enforceCap);
+    inp.addEventListener('paste', () => setTimeout(enforceCap, 0));
+
+    // Đồng bộ lại dòng gợi ý mỗi khi mở Modal (trường hợp editExpense / editActivity gán .value bằng JS)
+    const parentModal = inp.closest('.modal');
+    if (parentModal) {
+      parentModal.addEventListener('shown.bs.modal', () => enforceCap());
+    }
+
+    renderHint(false);
+  };
+
+  document.querySelectorAll(moneyFieldSelector).forEach(initMoneyInputGuard);
 
   // Tự động ẩn các thông báo Floating Toast sau 4.6 giây (tạm dừng khi rê chuột vào)
   const scheduleToastDismiss = (toastEl) => {

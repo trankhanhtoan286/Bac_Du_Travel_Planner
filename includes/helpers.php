@@ -82,11 +82,19 @@ function sanitize_safe_url(?string $url, bool $allowRelative = false): ?string
 }
 
 /**
- * Giới hạn tiền tệ tối đa cho mỗi chuyến đi / khoản chi (1 tỷ VNĐ)
+ * Giới hạn tiền tệ an toàn & thực tế cho du lịch miền Bắc:
+ * - Tổng ngân sách chuyến đi tối đa: 200.000.000 đ (200 triệu VNĐ)
+ * - Từng khoản chi / hoạt động / lưu trú / phương tiện tối đa: 100.000.000 đ (100 triệu VNĐ)
  * Đảm bảo tương thích tuyệt đối cột MySQL DECIMAL(12,0), tránh tràn float SQLite & vỡ giao diện.
  */
+if (!defined('BACDU_MAX_TRIP_BUDGET')) {
+    define('BACDU_MAX_TRIP_BUDGET', 200000000.0);
+}
+if (!defined('BACDU_MAX_ITEM_COST')) {
+    define('BACDU_MAX_ITEM_COST', 100000000.0);
+}
 if (!defined('BACDU_MAX_MONEY')) {
-    define('BACDU_MAX_MONEY', 1000000000.0);
+    define('BACDU_MAX_MONEY', BACDU_MAX_TRIP_BUDGET);
 }
 
 /**

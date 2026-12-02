@@ -818,7 +818,7 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
             $budgetMode = 'auto';
             $budgetExplicit = false;
         } else {
-            $budget = max(200000, min(500000000, round($budget)));
+            $budget = max(200000, min(BACDU_MAX_TRIP_BUDGET, round($budget)));
         }
     } else {
         $budget = 0.0;
@@ -1000,7 +1000,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
         }
         $rawAuto = $autoStayCost + ($cheapestFoodCost * $mealsCount) + $topAttrSum + $idealTransport;
         $totalBudget = max(1000000.0, ceil(($rawAuto * 1.15) / 500000.0) * 500000.0);
-        $totalBudget = min(500000000.0, $totalBudget);
+        $totalBudget = min(BACDU_MAX_TRIP_BUDGET, $totalBudget);
     }
 
     $transportReserve = min($idealTransport, floor($totalBudget * 0.18));
