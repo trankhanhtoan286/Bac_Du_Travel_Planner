@@ -738,7 +738,10 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
         <div>
           <span class="status-mark status-warn me-2">Cần hoàn tất chuẩn bị</span>
           <span class="small">
-            Còn <strong><?= $checklistTotal - $checklistDone ?>/<?= $checklistTotal ?> mục</strong> trong Checklist hành lý chưa đánh dấu hoàn thành trước giờ khởi hành.
+            <?= t(
+                'Còn <strong>' . ($checklistTotal - $checklistDone) . '/' . $checklistTotal . ' mục</strong> trong Checklist hành lý chưa đánh dấu hoàn thành trước giờ khởi hành.',
+                '<strong>' . ($checklistTotal - $checklistDone) . '/' . $checklistTotal . '</strong> packing checklist items are still unchecked before departure.'
+            ) ?>
           </span>
         </div>
         <a href="trip_detail.php?id=<?= $tripId ?>&tab=checklist" class="btn-cin-ink py-1 px-3">Mở Checklist (<?= $checklistPercent ?>%)</a>
