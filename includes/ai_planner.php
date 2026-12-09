@@ -333,6 +333,26 @@ function ai_matches_subregion(array $loc, string $subregionHint): bool
 }
 
 /**
+ * Check whether a catalog location belongs to a competing sub-region inside the same dual-area province.
+ */
+function ai_matches_other_subregion(array $loc, int $provinceId, string $subregionHint): bool
+{
+    if ($subregionHint === '' || ai_matches_subregion($loc, $subregionHint)) {
+        return false;
+    }
+    $map = ai_subregion_map();
+    if (!isset($map[$provinceId])) {
+        return false;
+    }
+    foreach (array_keys($map[$provinceId]) as $otherSub) {
+        if ($otherSub !== $subregionHint && ai_matches_subregion($loc, $otherSub)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * Clean display name for destination titles respecting pinned sub-regions and language.
  */
 function ai_destination_display_name(string $provinceName, string $subregionHint, bool $en): string
@@ -1030,6 +1050,9 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
     $fallbackStays = [];
     foreach ($allLocs as $loc) {
         $lid = (int)$loc['id'];
+        if ($subregionHint !== '' && ai_matches_other_subregion($loc, $provinceId, $subregionHint)) {
+            continue;
+        }
         $subMatch = ($subregionHint !== '' && ai_matches_subregion($loc, $subregionHint));
         $loc['_subregion_match'] = $subMatch;
         $loc['_score'] = ai_score_location($loc, $style) + ($subMatch ? 25.0 : 0.0);
@@ -1100,6 +1123,8 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             $autoStayCost = ($style === 'relax' && count($stayTotalsAuto) > 1)
                 ? $stayTotalsAuto[min(1, count($stayTotalsAuto) - 1)]
                 : $stayTotalsAuto[0];
+        } elseif ($nights > 0) {
+            $autoStayCost = ai_calc_location_cost(['ref_price' => 650000, 'price_unit' => 'phòng/đêm'], $pax, $nights);
         }
         $topAttrSum = 0.0;
         $attrSampleCount = min(count($attractions), $days * 2);
@@ -1236,6 +1261,22 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 $transportReserve = min($transportReserve, floor($totalBudget * 0.15));
             }
         }
+    } elseif ($nights > 0) {
+        $virtualStay = [
+            'id'           => 0,
+            'name'         => $en ? "Cozy Homestay in {$shortPlace}" : "Homestay nhỏ xinh tại {$shortPlace}",
+            'address'      => $shortPlace,
+            'ref_price'    => 650000,
+            'price_unit'   => 'phòng/đêm',
+            'stay_type'    => '',
+            'contact_info' => '',
+            '_is_budget_capped' => true,
+        ];
+        $estLocalStay = ai_calc_location_cost($virtualStay, $pax, $nights);
+        $cappedLocalStay = max(0.0, min($estLocalStay, floor($totalBudget * 0.48)));
+        $selectedStay = $virtualStay;
+        $stayCostTotal = $cappedLocalStay;
+        $runningTotal += $stayCostTotal;
     }
 
     if ($runningTotal + $transportReserve > $totalBudget) {

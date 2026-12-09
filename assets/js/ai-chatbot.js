@@ -168,7 +168,7 @@
     paxLabel: '04 · Travelers',
     budgetLabel: '05 · Max Budget (VND)',
     runBtn: 'Build Budget Itinerary',
-    placeholder: 'Ask about seasons, food, or plan a trip…',
+    placeholder: 'Ask seasons, food, or plan a trip…',
     sendLabel: 'Send message',
     welcome: userName
       ? `Hi ${userName}! Planning a trip up North? Ask about seasons, weather, or local eats, or pick your filters above for a budget-friendly itinerary.`
@@ -1069,13 +1069,13 @@
 
     const vv = window.visualViewport;
     const vpWidth = Math.round(vv ? vv.width : window.innerWidth);
-    const vpHeight = Math.round(vv ? vv.height : window.innerHeight);
+    const vpHeight = Math.round(vv ? Math.min(vv.height, window.innerHeight || vv.height) : window.innerHeight);
     const vpOffsetTop = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
 
     if (!baselineVpHeight || Math.abs(vpWidth - lastVpWidth) > 40) {
       baselineVpHeight = Math.max(window.innerHeight, vpHeight);
-    } else {
-      baselineVpHeight = Math.max(baselineVpHeight, window.innerHeight, vpHeight);
+    } else if (vpHeight > baselineVpHeight) {
+      baselineVpHeight = vpHeight;
     }
     lastVpWidth = vpWidth;
 
@@ -1086,10 +1086,10 @@
     panel.style.height = `${vpHeight}px`;
     panel.style.bottom = 'auto';
 
-    const kbOpen = (baselineVpHeight - vpHeight) > 110;
+    const kbOpen = (baselineVpHeight - vpHeight) > 110 || (vpHeight <= 560 && baselineVpHeight >= 660);
     panel.classList.toggle('is-kb-open', kbOpen);
 
-    if (kbOpen && document.activeElement === elInput && elFilters && !elFilters.classList.contains('is-collapsed')) {
+    if (kbOpen && elFilters && !elFilters.contains(document.activeElement) && !elFilters.classList.contains('is-collapsed')) {
       setFilterCollapsed(true);
     }
 
@@ -1219,11 +1219,15 @@
     });
   });
 
+  const onViewportResize = () => {
+    syncMobileViewport();
+    scheduleMobileViewportSync();
+  };
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', scheduleMobileViewportSync);
+    window.visualViewport.addEventListener('resize', onViewportResize);
     window.visualViewport.addEventListener('scroll', scheduleMobileViewportSync);
   }
-  window.addEventListener('resize', scheduleMobileViewportSync);
+  window.addEventListener('resize', onViewportResize);
   window.addEventListener('orientationchange', () => {
     baselineVpHeight = 0;
     scheduleDelayedViewportSync([120, 320]);
@@ -1285,8 +1289,25 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && panel.classList.contains('is-open')) {
+    if (!panel.classList.contains('is-open')) return;
+    if (e.key === 'Escape') {
       closePanel();
+      return;
+    }
+    if (e.key === 'Tab' && isPhoneViewport()) {
+      const focusables = Array.from(panel.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 

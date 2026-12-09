@@ -76,6 +76,30 @@
   transform: translateY(0) scale(1);
 }
 
+/* Hide AI FAB/panel whenever a Bootstrap modal is open so bottom buttons are never occluded */
+body.modal-open .bd-ai-fab,
+body.modal-open .bd-ai-panel {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 575.98px) {
+  .bd-ai-icon-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .bd-ai-field select,
+  .bd-ai-field input,
+  .bd-ai-chip,
+  .bd-ai-prompt-pill,
+  .bd-ai-refine-chip,
+  .bd-ai-place-pill,
+  .bd-ai-qa-plan-cta {
+    min-height: 44px !important;
+  }
+}
+
 .bd-ai-header {
   flex-shrink: 0;
   background: linear-gradient(135deg, #0b1914 0%, #122c21 100%);
