@@ -115,19 +115,6 @@ body.cinematic-app .navbar-bacdu {
   padding: 0.52rem 0;
 }
 
-@media (min-width: 992px) and (max-width: 1440px) {
-  .navbar-bacdu .nav-link {
-    font-size: 0.8rem !important;
-    padding: 0.3rem 0.42rem !important;
-    gap: 0.22rem !important;
-  }
-  .navbar-bacdu .cin-account-name {
-    max-width: 108px !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
 body.cinematic-subpage .brand-logo,
 body.cinematic-app .brand-logo {
   color: var(--cin-cream) !important;
@@ -171,6 +158,51 @@ body.cinematic-app .navbar-bacdu .nav-link:hover,
 body.cinematic-app .navbar-bacdu .nav-link.active {
   color: var(--cin-cream);
   background: rgba(224, 159, 62, 0.18);
+}
+
+@media (min-width: 992px) and (max-width: 1440px) {
+  body.cinematic-home .navbar-bacdu .container-xxl,
+  body.cinematic-subpage .navbar-bacdu .container-xxl,
+  body.cinematic-app .navbar-bacdu .container-xxl {
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .navbar-brand,
+  body.cinematic-subpage .navbar-bacdu .navbar-brand,
+  body.cinematic-app .navbar-bacdu .navbar-brand {
+    margin-right: 0.65rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .navbar-nav,
+  body.cinematic-subpage .navbar-bacdu .navbar-nav,
+  body.cinematic-app .navbar-bacdu .navbar-nav {
+    gap: 0.12rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .nav-link,
+  body.cinematic-subpage .navbar-bacdu .nav-link,
+  body.cinematic-app .navbar-bacdu .nav-link {
+    font-size: 0.77rem !important;
+    padding: 0.28rem 0.36rem !important;
+    gap: 0.18rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .nav-link i.me-1,
+  body.cinematic-subpage .navbar-bacdu .nav-link i.me-1,
+  body.cinematic-app .navbar-bacdu .nav-link i.me-1 {
+    margin-right: 0.12rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .cin-account-chip,
+  body.cinematic-subpage .navbar-bacdu .cin-account-chip,
+  body.cinematic-app .navbar-bacdu .cin-account-chip {
+    padding: 0.2rem 0.42rem 0.2rem 0.28rem !important;
+    gap: 0.32rem !important;
+    font-size: 0.78rem !important;
+  }
+  body.cinematic-home .navbar-bacdu .cin-account-name,
+  body.cinematic-subpage .navbar-bacdu .cin-account-name,
+  body.cinematic-app .navbar-bacdu .cin-account-name {
+    max-width: 84px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 body.cinematic-subpage .navbar-bacdu .btn-outline-dark,
@@ -691,7 +723,7 @@ body.cinematic-app {
   background: var(--cin-paper);
   border: 1px solid rgba(20, 34, 27, 0.16);
   border-radius: 3px;
-  padding: 0.45rem 0.5rem;
+  padding: 0.42rem 0.32rem;
   text-decoration: none;
   color: var(--cin-ink);
   display: flex;
@@ -713,10 +745,12 @@ body.cinematic-app {
 
 .matrix-month-cell .mm-val {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--cin-jade);
+  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .matrix-month-cell .mm-sub {

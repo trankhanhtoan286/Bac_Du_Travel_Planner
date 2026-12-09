@@ -43,13 +43,15 @@ if ($currentUser) {
   <?php if ($needsMap): ?>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/style.css?v=20">
+  <link rel="stylesheet" href="assets/css/style.css?v=21">
   <?php if ($currentPage === 'index.php'): ?>
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=17">
-  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=18">
+  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=19">
+  <?php if ($currentPage !== 'auth.php'): ?>
   <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=13">
+  <?php endif; ?>
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];
@@ -138,7 +140,7 @@ if ($currentUser) {
         <?php if ($currentUser): ?>
           <a href="favorites.php" class="btn-cin-ghost py-1 px-2 position-relative text-nowrap d-inline-flex align-items-center gap-1" title="Sổ tay tọa độ yêu thích" aria-label="Sổ tay tọa độ yêu thích">
             <i class="bi bi-heart-fill text-danger"></i>
-            <span class="d-none d-xl-inline small">Đã lưu</span>
+            <span class="d-none d-xxl-inline small">Đã lưu</span>
             <span id="navFavBadge" class="slip-tag slip-tag-amber py-0 px-1 <?= $favCount > 0 ? '' : 'd-none' ?>" style="font-size: 0.65rem;"><?= $favCount ?></span>
           </a>
 

@@ -37,6 +37,7 @@ window.BacDuMap = {
     const el = document.getElementById(containerId);
     if (!el || typeof L === 'undefined') return;
 
+    this.containerEl = el;
     this.allPoints = Array.isArray(points) ? points : [];
     if (this.mapInstance) {
       this.mapInstance.remove();
@@ -155,7 +156,7 @@ window.BacDuMap = {
         </div>
       `;
 
-      const containerW = el.clientWidth || window.innerWidth;
+      const containerW = (this.containerEl && this.containerEl.clientWidth) || window.innerWidth;
       const maxPopW = Math.min(255, Math.max(185, containerW - 48));
       const marker = L.marker([lat, lng], { icon: this.createCustomIcon(pt.type) }).bindPopup(popupHtml, {
         maxWidth: maxPopW,
@@ -421,10 +422,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const cardCol = form.closest('[class*="col-"]') || form.closest('.field-slip');
             const gridRow = cardCol ? cardCol.parentElement : null;
             if (cardCol) cardCol.remove();
-            const favBannerCount = document.querySelector('.fav-total-count');
-            if (favBannerCount) {
-              favBannerCount.textContent = String(data.fav_count);
-            }
+            const visibleFavCount = gridRow ? gridRow.children.length : data.fav_count;
+            document.querySelectorAll('.fav-total-count').forEach((countEl) => {
+              countEl.textContent = String(visibleFavCount);
+            });
             if (gridRow && gridRow.children.length === 0) {
               gridRow.innerHTML = BACDU_IS_EN()
                 ? '<div class="col-12"><div class="app-calm-callout"><div>No saved places left in this view. <a href="locations.php" class="fw-bold ms-1">Explore Places Now</a></div></div></div>'
@@ -459,6 +460,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) btn.disabled = false;
       }
     });
+  });
+
+  document.addEventListener('show.bs.modal', (ev) => {
+    const modalEl = ev.target;
+    if (modalEl && modalEl.parentElement && modalEl.parentElement !== document.body) {
+      document.body.appendChild(modalEl);
+    }
   });
 });
 
