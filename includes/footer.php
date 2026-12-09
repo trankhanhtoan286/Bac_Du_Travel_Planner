@@ -108,7 +108,7 @@ $aiConfigPayload = [
 <script src="assets/js/app.js?v=20"></script>
 <script src="assets/js/cinematic-app.js?v=17"></script>
 <?php if ($aiCurrentScript !== 'auth.php'): ?>
-<script src="assets/js/ai-chatbot.js?v=17"></script>
+<script src="assets/js/ai-chatbot.js?v=20"></script>
 <?php endif; ?>
 </body>
 </html>
