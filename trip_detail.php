@@ -789,7 +789,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
     <div class="row g-3 align-items-center">
       <!-- 2. DAY-BY-DAY EXPEDITION ROUTE STRIP -->
       <div class="col-lg-7">
-        <div class="d-flex justify-content-between align-items-center mb-1">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-1 mb-1">
           <span class="cin-eyebrow text-dark">Trục ngày hành trình (<?= count($daysData) ?> ngày · <?= $totalActivitiesCount ?> điểm dừng)</span>
           <span class="small font-monospace text-muted">Nhấp để lọc bản đồ và cuộn tới ngày</span>
         </div>
