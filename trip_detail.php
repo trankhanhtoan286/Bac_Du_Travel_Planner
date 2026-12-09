@@ -885,7 +885,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
               <i class="bi bi-calendar-plus"></i> + Thêm ngày
             </button>
             <button type="button" class="btn-cin-amber py-1 px-3" data-bs-toggle="modal" data-bs-target="#addActivityModal" data-key="a" data-palette-label="Thêm hoạt động mới vào ngày">
-              <i class="bi bi-plus-circle"></i> + Thêm hoạt động
+              <i class="bi bi-plus-circle"></i> Thêm hoạt động
             </button>
           </div>
         </div>
@@ -1068,10 +1068,10 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
               <span class="cin-eyebrow text-dark">Sổ cái đối soát (Tabular Numerals)</span>
-              <h5 class="field-slip-title mb-0">Danh sách Khoản chi (Dự kiến vs Thực tế)</h5>
+              <h2 class="field-slip-title h5 mb-0">Danh sách Khoản chi (Dự kiến vs Thực tế)</h2>
             </div>
             <button type="button" class="btn-cin-amber py-1 px-3" data-bs-toggle="modal" data-bs-target="#addExpenseModal" data-key="e" data-palette-label="Thêm khoản chi mới vào ngân sách">
-              <i class="bi bi-plus-circle"></i> + Thêm khoản chi
+              <i class="bi bi-plus-circle"></i> Thêm khoản chi
             </button>
           </div>
 
@@ -1150,7 +1150,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
       <div class="col-lg-4">
         <div class="app-work-surface mb-4">
           <span class="cin-eyebrow text-dark">Cơ cấu 6 nhóm chi phí</span>
-          <h5 class="field-slip-title mb-2">Phân bổ dự toán và thực chi</h5>
+          <h2 class="field-slip-title h5 mb-2">Phân bổ dự toán và thực chi</h2>
           <canvas id="budgetChart" height="220" class="mb-3"></canvas>
           <div class="d-flex flex-column gap-2 small">
             <?php foreach ($budgetSummary['by_category'] as $catRow): ?>

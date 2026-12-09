@@ -695,12 +695,12 @@ foreach ($allTemplates as $tplItem) {
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
           <span class="cin-eyebrow text-dark">Hiệu suất chuyển đổi mẫu</span>
-          <h4 class="field-slip-title mb-0">
+          <h2 class="field-slip-title h4 mb-0">
             Bảng Quản trị Lịch trình Mẫu và Phân tích Chuyển đổi
-          </h4>
+          </h2>
         </div>
         <button type="button" class="btn-cin-amber py-1 px-3" data-bs-toggle="modal" data-bs-target="#templateEditorModal" onclick="resetTemplateModal()">
-          <i class="bi bi-plus-circle"></i> + Biên soạn lịch trình mẫu mới
+          <i class="bi bi-plus-circle"></i> Biên soạn lịch trình mẫu mới
         </button>
       </div>
 
