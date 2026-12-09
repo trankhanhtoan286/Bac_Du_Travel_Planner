@@ -50,7 +50,7 @@ if ($currentUser) {
   <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=17">
   <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=19">
   <?php if ($currentPage !== 'auth.php'): ?>
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=13">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=14">
   <?php endif; ?>
 </head>
 <?php
