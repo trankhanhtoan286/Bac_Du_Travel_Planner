@@ -842,7 +842,9 @@ function ai_parse_constraints(string $message, array $filters, array $provinces,
     $subregionHint = $basePlan ? trim((string)($basePlan['subregion_hint'] ?? '')) : trim((string)($filters['subregion_hint'] ?? ''));
 
     $forcePlan = ((string)($filters['force_plan'] ?? '') === '1');
-    $uiBudgetExplicit = $forcePlan || ((string)($filters['budget_is_explicit'] ?? '') === '1');
+    $uiBudgetExplicit = isset($filters['budget_is_explicit'])
+        ? ((string)$filters['budget_is_explicit'] === '1')
+        : $forcePlan;
     $keepBudgetLocked = (bool)preg_match(
         '/(?:giữ nguyên|vẫn trong|vẫn chỉ|cùng ngân sách|cố định ngân sách|không tăng(?: tiền| ngân sách)?|chỉ có bấy nhiêu|keep(?:\s+the)?\s+(?:same\s+)?budget|same\s+budget|fixed\s+budget)/u',
         $lower

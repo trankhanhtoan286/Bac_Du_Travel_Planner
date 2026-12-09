@@ -246,7 +246,7 @@
     budgetLabel: '05 · Ngân sách (VNĐ)',
     budgetMaxNote: '· Tối đa 200 triệu',
     runBtn: 'Lên lịch trình theo bộ lọc',
-    placeholder: 'Hỏi mùa đẹp, món ngon hoặc lập lịch…',
+    placeholder: 'Hỏi mùa đẹp, món ngon…',
     sendLabel: 'Gửi tin nhắn',
     welcome: userName
       ? `Chào ${userName}! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.`
@@ -1067,13 +1067,14 @@
     clampPax(true);
     commitBudgetOnBlurOrSubmit();
 
+    const useExplicitBudget = userEditedBudget || Boolean(extraOpts && extraOpts.explicitBudget);
     const provText = elProv.options[elProv.selectedIndex] ? elProv.options[elProv.selectedIndex].text : '';
     const displayUser = msg || [
       provText,
       elStartDate ? String(elStartDate.value || '').trim() : '',
       `${elDays ? elDays.value : '2'} ${isEn() ? 'days' : 'ngày'}`,
       `${elPax ? elPax.value : '2'} ${isEn() ? 'travelers' : 'người'}`,
-      userEditedBudget ? fmtVnd(elBudget.value) : L.autoCapLabel,
+      useExplicitBudget ? fmtVnd(elBudget.value) : L.autoCapLabel,
     ].filter(Boolean).join(' · ');
     appendUserMsg(displayUser, true);
 
@@ -1093,7 +1094,7 @@
       fd.append('days', elDays.value || '2');
       fd.append('pax_count', elPax.value || '2');
       fd.append('total_budget', elBudget.value || '4000000');
-      fd.append('budget_is_explicit', userEditedBudget ? '1' : '0');
+      fd.append('budget_is_explicit', useExplicitBudget ? '1' : '0');
       fd.append('subregion_hint', subHint);
       fd.append('style', activeStyle);
 
@@ -1377,8 +1378,16 @@
   });
 
   const onViewportResize = () => {
-    syncMobileViewport();
-    scheduleMobileViewportSync();
+    if (isPhoneViewport()) {
+      syncMobileViewport();
+      scheduleDelayedViewportSync([50, 180]);
+    } else {
+      syncMobileViewport();
+      scheduleMobileViewportSync();
+      if (panel.classList.contains('is-open') && window.innerHeight <= 760 && elMessages.querySelector('.bd-ai-plan-card')) {
+        setFilterCollapsed(true);
+      }
+    }
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', onViewportResize);
@@ -1465,7 +1474,7 @@
     });
   });
 
-  elRunFilter.addEventListener('click', () => submitRequest('', true));
+  elRunFilter.addEventListener('click', () => submitRequest('', true, { explicitBudget: true }));
   elForm.addEventListener('submit', (e) => {
     e.preventDefault();
     submitRequest(undefined, false);
