@@ -102,6 +102,8 @@ function get_db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
     $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+    $pdo->exec('PRAGMA journal_mode = WAL');
 
     if ($needInit && is_file($sqlFile)) {
         import_sqlite_from_mysql_dump($pdo, $sqlFile);
@@ -177,6 +179,8 @@ function import_sqlite_from_mysql_dump(PDO $pdo, string $sqlFile): void
         $pdo->exec($stmt);
     }
     $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+    $pdo->exec('PRAGMA journal_mode = WAL');
 }
 
 /**

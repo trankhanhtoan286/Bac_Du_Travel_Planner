@@ -38,6 +38,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $redirectTab = 'moderation';
     }
 
+    // 1b. XÓA VĨNH VIỄN BÀI TRẢI NGHIỆM (Dọn bài rác / bài test)
+    elseif ($action === 'delete_post') {
+        $postId = (int)($_POST['post_id'] ?? 0);
+        if ($postId > 0) {
+            $pdo->prepare('DELETE FROM experience_posts WHERE id = ?')->execute([$postId]);
+            set_flash('info', 'Đã xóa vĩnh viễn bài viết khỏi hệ thống.');
+        }
+        $redirectTab = 'moderation';
+    }
+
     // 2. QUẢN LÝ LỊCH TRÌNH MẪU (Tạo mới / Cập nhật / Đổi trạng thái Nháp - Xuất bản - Lưu trữ)
     elseif ($action === 'save_template') {
         $tplId = (int)($_POST['template_id'] ?? 0);
@@ -478,7 +488,7 @@ foreach ($allTemplates as $tplItem) {
           <i class="bi bi-eye"></i> Xem trang Khách
         </a>
         <button type="button" class="btn-cin-amber py-1 px-3" data-bs-toggle="modal" data-bs-target="#templateEditorModal" onclick="resetTemplateModal()" data-key="n" data-palette-label="Biên soạn lịch trình mẫu mới">
-          <i class="bi bi-plus-circle"></i> + Biên soạn mẫu mới
+          <i class="bi bi-plus-circle" aria-hidden="true"></i> Biên soạn mẫu mới
         </button>
       </div>
     </div>
@@ -558,7 +568,7 @@ foreach ($allTemplates as $tplItem) {
   </section>
 
   <!-- THANH ĐIỀU HƯỚNG 6 PHÂN KHU QUẢN TRỊ (Phím 1-6) -->
-  <nav class="app-view-tabs" role="tablist" aria-label="Các phân khu quản trị">
+  <nav class="app-view-tabs" aria-label="Các phân khu quản trị">
     <a class="app-view-tab <?= $tab === 'moderation' ? 'active' : '' ?>"
        href="admin.php?tab=moderation" data-key="1">
       <i class="bi bi-check2-circle"></i> 1. Kiểm duyệt Bài viết
@@ -596,7 +606,7 @@ foreach ($allTemplates as $tplItem) {
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
           <span class="cin-eyebrow text-dark">Hàng đợi biên tập</span>
-          <h4 class="field-slip-title mb-0">Kiểm duyệt Bài trải nghiệm Cộng đồng</h4>
+          <h2 class="field-slip-title mb-0">Kiểm duyệt Bài trải nghiệm Cộng đồng</h2>
           <small class="text-muted">Duyệt công khai, Từ chối kèm lý do để tác giả chỉnh sửa gửi lại, hoặc Ẩn bài không phù hợp.</small>
         </div>
         <span class="font-monospace small text-muted"><?= count($allPosts) ?> BẢN GHI</span>
@@ -625,8 +635,8 @@ foreach ($allTemplates as $tplItem) {
                   Chi phí: <strong><?= format_vnd($p['ref_cost'], true) ?></strong>
                 </div>
               </div>
-              <a href="experiences.php?post_id=<?= (int)$p['id'] ?>" target="_blank" class="btn-cin-outline py-1 px-2" style="font-size:0.76rem;">
-                <i class="bi bi-box-arrow-up-right"></i> Xem bài
+              <a href="experiences.php?post_id=<?= (int)$p['id'] ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-1 px-2" style="font-size:0.76rem;">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem bài
               </a>
             </div>
 
@@ -638,28 +648,39 @@ foreach ($allTemplates as $tplItem) {
               </div>
             <?php endif; ?>
 
-            <form action="admin.php?tab=moderation" method="post" class="row g-2 align-items-center pt-2 border-top">
-              <?= csrf_field() ?>
-              <input type="hidden" name="action" value="moderate_post">
-              <input type="hidden" name="post_id" value="<?= (int)$p['id'] ?>">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+              <form action="admin.php?tab=moderation" method="post" class="row g-2 align-items-center flex-grow-1 m-0">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="moderate_post">
+                <input type="hidden" name="post_id" value="<?= (int)$p['id'] ?>">
 
-              <div class="col-md-6">
-                <input type="text" name="rejection_reason" class="form-control form-control-sm"
-                       value="<?= e($p['rejection_reason'] ?? '') ?>"
-                       placeholder="Nhập lý do từ chối cụ thể (bắt buộc nếu chọn Từ chối)...">
-              </div>
-              <div class="col-md-6 d-flex flex-wrap justify-content-md-end gap-2">
-                <button type="submit" name="new_status" value="approved" class="btn-cin-ink py-1 px-3" style="font-size:0.78rem;">
-                  <i class="bi bi-check-circle"></i> Duyệt công khai
+                <div class="col-md-6 ps-0">
+                  <input type="text" name="rejection_reason" class="form-control form-control-sm"
+                         aria-label="Lý do từ chối bài viết #<?= (int)$p['id'] ?>"
+                         value="<?= e($p['rejection_reason'] ?? '') ?>"
+                         placeholder="Nhập lý do từ chối cụ thể (bắt buộc nếu chọn Từ chối)…" autocomplete="off">
+                </div>
+                <div class="col-md-6 d-flex flex-wrap justify-content-md-end gap-2 pe-0">
+                  <button type="submit" name="new_status" value="approved" class="btn-cin-ink py-1 px-3" style="font-size:0.78rem;">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i> Duyệt công khai
+                  </button>
+                  <button type="submit" name="new_status" value="rejected" class="btn btn-sm btn-danger rounded-1 px-3" style="font-size:0.78rem;">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Từ chối kèm lý do
+                  </button>
+                  <button type="submit" name="new_status" value="hidden" class="btn-cin-outline py-1 px-3" style="font-size:0.78rem;">
+                    <i class="bi bi-eye-slash" aria-hidden="true"></i> Ẩn bài
+                  </button>
+                </div>
+              </form>
+              <form action="admin.php?tab=moderation" method="post" class="m-0" onsubmit="return confirm('Xóa vĩnh viễn bài viết #<?= (int)$p['id'] ?> khỏi hệ thống?');">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="delete_post">
+                <input type="hidden" name="post_id" value="<?= (int)$p['id'] ?>">
+                <button type="submit" class="btn btn-sm btn-outline-danger rounded-1 px-2" style="font-size:0.78rem;" title="Xóa vĩnh viễn bài viết" aria-label="Xóa vĩnh viễn bài viết #<?= (int)$p['id'] ?>">
+                  <i class="bi bi-trash3" aria-hidden="true"></i> Xóa vĩnh viễn
                 </button>
-                <button type="submit" name="new_status" value="rejected" class="btn btn-sm btn-danger rounded-1 px-3" style="font-size:0.78rem;">
-                  <i class="bi bi-x-circle me-1"></i>Từ chối kèm lý do
-                </button>
-                <button type="submit" name="new_status" value="hidden" class="btn-cin-outline py-1 px-3" style="font-size:0.78rem;">
-                  <i class="bi bi-eye-slash"></i> Ẩn bài
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         <?php endforeach; ?>
       </div>
@@ -760,11 +781,11 @@ foreach ($allTemplates as $tplItem) {
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
           <span class="cin-eyebrow text-dark">Lưu trữ tọa độ 3 nhóm</span>
-          <h4 class="field-slip-title mb-0">Quản lý Địa điểm Tham quan, Ăn uống và Lưu trú</h4>
+          <h2 class="field-slip-title mb-0">Quản lý Địa điểm Tham quan, Ăn uống và Lưu trú</h2>
           <small class="text-muted">Ưu tiên chuyển trạng thái Lưu trữ thay vì xóa cứng để bảo toàn lịch sử các chuyến đi.</small>
         </div>
         <button type="button" class="btn-cin-amber py-1 px-3" data-bs-toggle="modal" data-bs-target="#locationEditorModal" onclick="resetLocationModal()">
-          <i class="bi bi-plus-circle"></i> + Thêm địa điểm mới
+          <i class="bi bi-plus-circle" aria-hidden="true"></i> Thêm địa điểm mới
         </button>
       </div>
 
@@ -831,7 +852,7 @@ foreach ($allTemplates as $tplItem) {
     <div class="app-work-surface">
       <div class="mb-3">
         <span class="cin-eyebrow text-dark">Phân quyền và Trạng thái</span>
-        <h4 class="field-slip-title mb-0">Quản lý Tài khoản Người dùng và Phân quyền</h4>
+        <h2 class="field-slip-title mb-0">Quản lý Tài khoản Người dùng và Phân quyền</h2>
       </div>
       <div class="table-responsive">
         <table class="app-table">
@@ -941,8 +962,8 @@ foreach ($allTemplates as $tplItem) {
         </div>
         <form action="admin.php" method="get" class="d-flex flex-wrap align-items-center gap-2 m-0 w-100 w-md-auto">
           <input type="hidden" name="tab" value="template_days">
-          <label class="small fw-bold text-nowrap font-monospace">CHỌN MẪU:</label>
-          <select name="template_id" class="form-select form-select-sm flex-grow-1" style="min-width: 0; max-width: 100%;" onchange="this.form.submit()">
+          <label for="td_select_template" class="small fw-bold text-nowrap font-monospace">CHỌN MẪU:</label>
+          <select id="td_select_template" name="template_id" class="form-select form-select-sm flex-grow-1" style="min-width: 0; max-width: 100%;" onchange="this.form.submit()">
             <?php foreach ($allTemplates as $tplOpt): ?>
               <option value="<?= (int)$tplOpt['id'] ?>" <?= (int)$tplOpt['id'] === $selectedTplId ? 'selected' : '' ?>>
                 #<?= (int)$tplOpt['id'] ?> — <?= e($tplOpt['title']) ?> (<?= (int)$tplOpt['duration_days'] ?>N<?= (int)$tplOpt['duration_nights'] ?>Đ)
@@ -955,23 +976,23 @@ foreach ($allTemplates as $tplItem) {
       <div class="cin-day-body p-4">
         <!-- Form thêm / cập nhật Ngày trong lịch trình mẫu -->
         <div class="field-spec-box mt-0 mb-4 p-3">
-          <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle text-success me-1"></i>Thêm hoặc cập nhật Ngày trong lịch trình mẫu</h6>
+          <h3 class="h6 fw-bold mb-2"><i class="bi bi-plus-circle text-success me-1"></i>Thêm hoặc cập nhật Ngày trong lịch trình mẫu</h3>
           <form action="admin.php?tab=template_days&template_id=<?= $selectedTplId ?>" method="post" class="row g-2 align-items-end">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save_template_day">
             <input type="hidden" name="template_id" value="<?= $selectedTplId ?>">
             <input type="hidden" name="template_day_id" id="tday_id_input" value="0">
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Ngày thứ *</label>
-              <input type="number" name="day_number" id="tday_num_input" class="form-control form-control-sm font-monospace" min="1" max="15" value="<?= count($tDaysList) + 1 ?>" required>
+              <label for="tday_num_input" class="form-label small fw-bold mb-1">Ngày thứ *</label>
+              <input type="number" name="day_number" id="tday_num_input" class="form-control form-control-sm font-monospace" min="1" max="15" value="<?= count($tDaysList) + 1 ?>" autocomplete="off" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold mb-1">Tiêu đề ngày *</label>
-              <input type="text" name="title" id="tday_title_input" class="form-control form-control-sm" placeholder="VD: Ngày 1: Hà Nội – Đèo Đá Trắng – Bản Lác" required>
+              <label for="tday_title_input" class="form-label small fw-bold mb-1">Tiêu đề ngày *</label>
+              <input type="text" name="title" id="tday_title_input" class="form-control form-control-sm" placeholder="VD: Ngày 1: Hà Nội – Đèo Đá Trắng – Bản Lác" autocomplete="off" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold mb-1">Tóm tắt lịch trình trong ngày</label>
-              <input type="text" name="summary" id="tday_sum_input" class="form-control form-control-sm" placeholder="Mô tả ngắn trọng tâm trong ngày...">
+              <label for="tday_sum_input" class="form-label small fw-bold mb-1">Tóm tắt lịch trình trong ngày</label>
+              <input type="text" name="summary" id="tday_sum_input" class="form-control form-control-sm" placeholder="Mô tả ngắn trọng tâm trong ngày…" autocomplete="off">
             </div>
             <div class="col-md-2">
               <button type="submit" class="btn-cin-ink w-100 justify-content-center py-1"><i class="bi bi-save"></i>Lưu Ngày</button>
@@ -982,7 +1003,7 @@ foreach ($allTemplates as $tplItem) {
         <!-- Form thêm / sửa Hoạt động trong Ngày mẫu -->
         <div class="field-spec-box mt-0 mb-4 p-3" id="tplActivityFormBox">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold mb-0" id="tactFormTitle"><i class="bi bi-clock-history text-warning me-1"></i>Thêm Hoạt động mới vào Ngày mẫu</h6>
+            <h3 class="h6 fw-bold mb-0" id="tactFormTitle"><i class="bi bi-clock-history text-warning me-1"></i>Thêm Hoạt động mới vào Ngày mẫu</h3>
             <button type="button" class="btn-cin-outline py-0 px-2" onclick="resetTplActForm()">Làm mới form</button>
           </div>
           <form action="admin.php?tab=template_days&template_id=<?= $selectedTplId ?>" method="post" class="row g-2">
@@ -992,7 +1013,7 @@ foreach ($allTemplates as $tplItem) {
             <input type="hidden" name="template_activity_id" id="tact_id_input" value="0">
 
             <div class="col-md-3">
-              <label class="form-label small fw-bold mb-1">Thuộc Ngày *</label>
+              <label for="tact_day_input" class="form-label small fw-bold mb-1">Thuộc Ngày *</label>
               <select name="template_day_id" id="tact_day_input" class="form-select form-select-sm" required>
                 <?php foreach ($tDaysList as $td): ?>
                   <option value="<?= (int)$td['id'] ?>">Ngày <?= (int)$td['day_number'] ?>: <?= e($td['title'] ?? $td['day_title'] ?? '') ?></option>
@@ -1000,11 +1021,11 @@ foreach ($allTemplates as $tplItem) {
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold mb-1">Tên hoạt động *</label>
-              <input type="text" name="title" id="tact_title_input" class="form-control form-control-sm" placeholder="VD: Săn mây đỉnh Tà Xùa" required>
+              <label for="tact_title_input" class="form-label small fw-bold mb-1">Tên hoạt động *</label>
+              <input type="text" name="title" id="tact_title_input" class="form-control form-control-sm" placeholder="VD: Săn mây đỉnh Tà Xùa" autocomplete="off" required>
             </div>
             <div class="col-md-3">
-              <label class="form-label small fw-bold mb-1">Liên kết Địa điểm</label>
+              <label for="tact_loc_input" class="form-label small fw-bold mb-1">Liên kết Địa điểm</label>
               <select name="location_id" id="tact_loc_input" class="form-select form-select-sm">
                 <option value="0">-- Tự nhập / Không gắn --</option>
                 <?php foreach ($allLocations as $locOpt): ?>
@@ -1013,7 +1034,7 @@ foreach ($allTemplates as $tplItem) {
               </select>
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Loại HĐ</label>
+              <label for="tact_type_input" class="form-label small fw-bold mb-1">Loại HĐ</label>
               <select name="activity_type" id="tact_type_input" class="form-select form-select-sm">
                 <option value="sightseeing">Tham quan</option>
                 <option value="food">Ăn uống</option>
@@ -1023,28 +1044,28 @@ foreach ($allTemplates as $tplItem) {
               </select>
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Bắt đầu</label>
-              <input type="time" name="start_time" id="tact_start_input" class="form-control form-control-sm font-monospace" value="08:00">
+              <label for="tact_start_input" class="form-label small fw-bold mb-1">Bắt đầu</label>
+              <input type="time" name="start_time" id="tact_start_input" class="form-control form-control-sm font-monospace" value="08:00" autocomplete="off">
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Kết thúc</label>
-              <input type="time" name="end_time" id="tact_end_input" class="form-control form-control-sm font-monospace" value="10:00">
+              <label for="tact_end_input" class="form-label small fw-bold mb-1">Kết thúc</label>
+              <input type="time" name="end_time" id="tact_end_input" class="form-control form-control-sm font-monospace" value="10:00" autocomplete="off">
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Chi phí/người (đ)</label>
-              <input type="number" name="estimated_cost" id="tact_cost_input" class="form-control form-control-sm font-monospace" min="0" max="100000000" step="10000" value="0">
+              <label for="tact_cost_input" class="form-label small fw-bold mb-1">Chi phí/người (đ)</label>
+              <input type="number" name="estimated_cost" id="tact_cost_input" class="form-control form-control-sm font-monospace" min="0" max="100000000" step="10000" value="0" autocomplete="off">
             </div>
             <div class="col-md-2">
-              <label class="form-label small fw-bold mb-1">Thứ tự sắp xếp</label>
-              <input type="number" name="sort_order" id="tact_sort_input" class="form-control form-control-sm font-monospace" value="1">
+              <label for="tact_sort_input" class="form-label small fw-bold mb-1">Thứ tự sắp xếp</label>
+              <input type="number" name="sort_order" id="tact_sort_input" class="form-control form-control-sm font-monospace" value="1" autocomplete="off">
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold mb-1">Ghi chú di chuyển</label>
-              <input type="text" name="transport_note" id="tact_trans_input" class="form-control form-control-sm" placeholder="VD: Đi xe máy 15km đường đèo">
+              <label for="tact_trans_input" class="form-label small fw-bold mb-1">Ghi chú di chuyển</label>
+              <input type="text" name="transport_note" id="tact_trans_input" class="form-control form-control-sm" placeholder="VD: Đi xe máy 15km đường đèo" autocomplete="off">
             </div>
             <div class="col-md-5">
-              <label class="form-label small fw-bold mb-1">Mô tả chi tiết</label>
-              <input type="text" name="description" id="tact_desc_input" class="form-control form-control-sm" placeholder="Gợi ý trải nghiệm...">
+              <label for="tact_desc_input" class="form-label small fw-bold mb-1">Mô tả chi tiết</label>
+              <input type="text" name="description" id="tact_desc_input" class="form-control form-control-sm" placeholder="Gợi ý trải nghiệm…" autocomplete="off">
             </div>
             <div class="col-md-5">
               <label class="form-label small fw-bold mb-1">Lưu ý quan trọng</label>
@@ -1164,30 +1185,30 @@ foreach ($allTemplates as $tplItem) {
               <input type="hidden" name="action" value="save_province">
               <input type="hidden" name="province_id" id="prov_id_input" value="0">
               <div class="col-md-5">
-                <label class="form-label small fw-bold mb-1">Tên tỉnh/thành *</label>
-                <input type="text" name="name" id="prov_name_input" class="form-control form-control-sm" placeholder="VD: Bắc Kạn" required>
+                <label for="prov_name_input" class="form-label small fw-bold mb-1">Tên tỉnh/thành *</label>
+                <input type="text" name="name" id="prov_name_input" class="form-control form-control-sm" placeholder="VD: Bắc Kạn" autocomplete="off" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label small fw-bold mb-1">Tiểu vùng</label>
-                <input type="text" name="region_sub" id="prov_reg_input" class="form-control form-control-sm" value="Đông Bắc">
+                <label for="prov_reg_input" class="form-label small fw-bold mb-1">Tiểu vùng</label>
+                <input type="text" name="region_sub" id="prov_reg_input" class="form-control form-control-sm" value="Đông Bắc" autocomplete="off">
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-bold mb-1">Trạng thái</label>
+                <label for="prov_status_input" class="form-label small fw-bold mb-1">Trạng thái</label>
                 <select name="status" id="prov_status_input" class="form-select form-select-sm">
                   <option value="active">Hoạt động</option>
                   <option value="archived">Ẩn</option>
                 </select>
               </div>
               <div class="col-md-6">
-                <label class="form-label small fw-bold mb-1">Vĩ độ (Lat)</label>
-                <input type="number" step="0.0001" name="center_lat" id="prov_lat_input" class="form-control form-control-sm font-monospace" value="22.1470">
+                <label for="prov_lat_input" class="form-label small fw-bold mb-1">Vĩ độ (Lat)</label>
+                <input type="number" step="0.0001" name="center_lat" id="prov_lat_input" class="form-control form-control-sm font-monospace" value="22.1470" autocomplete="off">
               </div>
               <div class="col-md-6">
-                <label class="form-label small fw-bold mb-1">Kinh độ (Lng)</label>
-                <input type="number" step="0.0001" name="center_lng" id="prov_lng_input" class="form-control form-control-sm font-monospace" value="105.8348">
+                <label for="prov_lng_input" class="form-label small fw-bold mb-1">Kinh độ (Lng)</label>
+                <input type="number" step="0.0001" name="center_lng" id="prov_lng_input" class="form-control form-control-sm font-monospace" value="105.8348" autocomplete="off">
               </div>
               <div class="col-md-9">
-                <input type="text" name="featured_summary" id="prov_sum_input" class="form-control form-control-sm" placeholder="Đặc trưng nổi bật (VD: Hồ Ba Bể, rừng nguyên sinh)...">
+                <input type="text" name="featured_summary" id="prov_sum_input" class="form-control form-control-sm" aria-label="Đặc trưng nổi bật của tỉnh/thành" placeholder="Đặc trưng nổi bật (VD: Hồ Ba Bể, rừng nguyên sinh)…" autocomplete="off">
               </div>
               <div class="col-md-3">
                 <button type="submit" class="btn-cin-amber w-100 justify-content-center py-1">Lưu Tỉnh</button>
@@ -1251,11 +1272,11 @@ foreach ($allTemplates as $tplItem) {
               <input type="hidden" name="action" value="save_category">
               <input type="hidden" name="category_id" id="cat_id_input" value="0">
               <div class="col-md-5">
-                <label class="form-label small fw-bold mb-1">Tên danh mục *</label>
-                <input type="text" name="name" id="cat_name_input" class="form-control form-control-sm" placeholder="VD: Thác nước và Suối" required>
+                <label for="cat_name_input" class="form-label small fw-bold mb-1">Tên danh mục *</label>
+                <input type="text" name="name" id="cat_name_input" class="form-control form-control-sm" placeholder="VD: Thác nước và Suối" autocomplete="off" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label small fw-bold mb-1">Nhóm chính</label>
+                <label for="cat_type_input" class="form-label small fw-bold mb-1">Nhóm chính</label>
                 <select name="location_type" id="cat_type_input" class="form-select form-select-sm">
                   <option value="sightseeing">Điểm tham quan</option>
                   <option value="food">Ăn uống</option>
@@ -1263,11 +1284,11 @@ foreach ($allTemplates as $tplItem) {
                 </select>
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-bold mb-1">Icon Bootstrap</label>
-                <input type="text" name="icon_class" id="cat_icon_input" class="form-control form-control-sm font-monospace" value="bi-geo-alt">
+                <label for="cat_icon_input" class="form-label small fw-bold mb-1">Icon Bootstrap</label>
+                <input type="text" name="icon_class" id="cat_icon_input" class="form-control form-control-sm font-monospace" value="bi-geo-alt" autocomplete="off">
               </div>
               <div class="col-md-9">
-                <select name="status" id="cat_status_input" class="form-select form-select-sm">
+                <select name="status" id="cat_status_input" class="form-select form-select-sm" aria-label="Trạng thái danh mục">
                   <option value="active">Trạng thái: Đang hoạt động</option>
                   <option value="archived">Trạng thái: Ngừng sử dụng</option>
                 </select>
@@ -1330,14 +1351,14 @@ foreach ($allTemplates as $tplItem) {
 
 <!-- MODAL BIÊN SOẠN LỊCH TRÌNH MẪU -->
 <div class="modal fade" id="templateEditorModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">BAN BIÊN TẬP</span>
           <h5 class="modal-title mb-0" id="tplModalTitle">Biên soạn Lịch trình mẫu theo tháng</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="admin.php?tab=templates" method="post" class="row g-3">
@@ -1346,11 +1367,11 @@ foreach ($allTemplates as $tplItem) {
           <input type="hidden" name="template_id" id="tpl_id_input" value="0">
 
           <div class="col-md-8">
-            <label class="form-label">Tên lịch trình mẫu *</label>
-            <input type="text" name="title" id="tpl_title_input" class="form-control" required>
+            <label for="tpl_title_input" class="form-label">Tên lịch trình mẫu *</label>
+            <input type="text" name="title" id="tpl_title_input" class="form-control" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Trạng thái</label>
+            <label for="tpl_status_input" class="form-label">Trạng thái</label>
             <select name="status" id="tpl_status_input" class="form-select">
               <option value="published">Xuất bản công khai</option>
               <option value="draft">Lưu bản nháp</option>
@@ -1358,7 +1379,7 @@ foreach ($allTemplates as $tplItem) {
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Tỉnh / Thành</label>
+            <label for="tpl_prov_input" class="form-label">Tỉnh / Thành</label>
             <select name="province_id" id="tpl_prov_input" class="form-select">
               <?php foreach ($provinces as $prov): ?>
                 <option value="<?= (int)$prov['id'] ?>"><?= e($prov['name']) ?></option>
@@ -1366,28 +1387,28 @@ foreach ($allTemplates as $tplItem) {
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Điểm đến chính *</label>
-            <input type="text" name="main_destination" id="tpl_dest_input" class="form-control" required>
+            <label for="tpl_dest_input" class="form-label">Điểm đến chính *</label>
+            <input type="text" name="main_destination" id="tpl_dest_input" class="form-control" autocomplete="off" required>
           </div>
           <div class="col-md-3">
-            <label class="form-label">Số ngày</label>
-            <input type="number" name="duration_days" id="tpl_days_input" class="form-control font-monospace" min="1" value="3">
+            <label for="tpl_days_input" class="form-label">Số ngày</label>
+            <input type="number" name="duration_days" id="tpl_days_input" class="form-control font-monospace" min="1" value="3" autocomplete="off">
           </div>
           <div class="col-md-3">
-            <label class="form-label">Số đêm</label>
-            <input type="number" name="duration_nights" id="tpl_nights_input" class="form-control font-monospace" min="0" value="2">
+            <label for="tpl_nights_input" class="form-label">Số đêm</label>
+            <input type="number" name="duration_nights" id="tpl_nights_input" class="form-control font-monospace" min="0" value="2" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Ngân sách tham khảo / 1 người (VNĐ)</label>
-            <input type="number" name="ref_budget_per_person" id="tpl_budget_input" class="form-control font-monospace" min="0" max="100000000" step="50000" value="2450000">
+            <label for="tpl_budget_input" class="form-label">Ngân sách tham khảo / 1 người (VNĐ)</label>
+            <input type="number" name="ref_budget_per_person" id="tpl_budget_input" class="form-control font-monospace" min="0" max="100000000" step="50000" value="2450000" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Phương tiện gợi ý</label>
-            <input type="text" name="suggested_transport" id="tpl_trans_input" class="form-control" value="Xe limousine + Thuê xe máy">
+            <label for="tpl_trans_input" class="form-label">Phương tiện gợi ý</label>
+            <input type="text" name="suggested_transport" id="tpl_trans_input" class="form-control" value="Xe limousine + Thuê xe máy" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Ảnh đại diện (URL)</label>
-            <input type="url" name="thumbnail_url" id="tpl_thumb_input" class="form-control" value="https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tea_plantation_Khe_Mo.jpg/960px-Tea_plantation_Khe_Mo.jpg">
+            <label for="tpl_thumb_input" class="form-label">Ảnh đại diện (URL)</label>
+            <input type="url" name="thumbnail_url" id="tpl_thumb_input" class="form-control" value="https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tea_plantation_Khe_Mo.jpg/960px-Tea_plantation_Khe_Mo.jpg" autocomplete="off">
           </div>
 
           <div class="col-12">
@@ -1427,14 +1448,14 @@ foreach ($allTemplates as $tplItem) {
 
 <!-- MODAL THÊM / SỬA ĐỊA ĐIỂM -->
 <div class="modal fade" id="locationEditorModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">HỒ SƠ TỌA ĐỘ</span>
           <h5 class="modal-title mb-0" id="locModalTitle">Thêm / Cập nhật Địa điểm</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="admin.php?tab=locations" method="post" class="row g-3">
@@ -1443,11 +1464,11 @@ foreach ($allTemplates as $tplItem) {
           <input type="hidden" name="location_id" id="loc_id_input" value="0">
 
           <div class="col-md-6">
-            <label class="form-label">Tên địa điểm *</label>
-            <input type="text" name="name" id="loc_name_input" class="form-control" required>
+            <label for="loc_name_input" class="form-label">Tên địa điểm *</label>
+            <input type="text" name="name" id="loc_name_input" class="form-control" autocomplete="off" required>
           </div>
           <div class="col-md-3">
-            <label class="form-label">Nhóm địa điểm</label>
+            <label for="loc_type_input" class="form-label">Nhóm địa điểm</label>
             <select name="location_type" id="loc_type_input" class="form-select">
               <option value="attraction">Tham quan</option>
               <option value="food">Ăn uống</option>
@@ -1455,7 +1476,7 @@ foreach ($allTemplates as $tplItem) {
             </select>
           </div>
           <div class="col-md-3">
-            <label class="form-label">Danh mục</label>
+            <label for="loc_cat_input" class="form-label">Danh mục</label>
             <select name="category_id" id="loc_cat_input" class="form-select">
               <?php foreach ($categories as $cat): ?>
                 <option value="<?= (int)$cat['id'] ?>"><?= e($cat['name']) ?></option>
@@ -1464,7 +1485,7 @@ foreach ($allTemplates as $tplItem) {
           </div>
 
           <div class="col-md-5">
-            <label class="form-label">Tỉnh / Thành</label>
+            <label for="loc_prov_input" class="form-label">Tỉnh / Thành</label>
             <select name="province_id" id="loc_prov_input" class="form-select">
               <?php foreach ($provinces as $prov): ?>
                 <option value="<?= (int)$prov['id'] ?>"><?= e($prov['name']) ?></option>
@@ -1472,48 +1493,48 @@ foreach ($allTemplates as $tplItem) {
             </select>
           </div>
           <div class="col-md-7">
-            <label class="form-label">Địa chỉ</label>
-            <input type="text" name="address" id="loc_addr_input" class="form-control" required>
+            <label for="loc_addr_input" class="form-label">Địa chỉ</label>
+            <input type="text" name="address" id="loc_addr_input" class="form-control" autocomplete="off" required>
           </div>
 
           <div class="col-md-3">
-            <label class="form-label">Vĩ độ (Latitude)</label>
-            <input type="text" name="latitude" id="loc_lat_input" class="form-control font-monospace" value="20.8448">
+            <label for="loc_lat_input" class="form-label">Vĩ độ (Latitude)</label>
+            <input type="text" name="latitude" id="loc_lat_input" class="form-control font-monospace" value="20.8448" autocomplete="off">
           </div>
           <div class="col-md-3">
-            <label class="form-label">Kinh độ (Longitude)</label>
-            <input type="text" name="longitude" id="loc_lng_input" class="form-control font-monospace" value="104.6391">
+            <label for="loc_lng_input" class="form-label">Kinh độ (Longitude)</label>
+            <input type="text" name="longitude" id="loc_lng_input" class="form-control font-monospace" value="104.6391" autocomplete="off">
           </div>
           <div class="col-md-3">
-            <label class="form-label">Giá tham khảo (VNĐ)</label>
-            <input type="number" name="ref_price" id="loc_price_input" class="form-control font-monospace" min="0" max="100000000" value="50000">
+            <label for="loc_price_input" class="form-label">Giá tham khảo (VNĐ)</label>
+            <input type="number" name="ref_price" id="loc_price_input" class="form-control font-monospace" min="0" max="100000000" value="50000" autocomplete="off">
           </div>
           <div class="col-md-3">
-            <label class="form-label">Đơn vị tính</label>
-            <input type="text" name="price_unit" id="loc_unit_input" class="form-control" value="người">
+            <label for="loc_unit_input" class="form-label">Đơn vị tính</label>
+            <input type="text" name="price_unit" id="loc_unit_input" class="form-control" value="người" autocomplete="off">
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Giờ hoạt động</label>
-            <input type="text" name="opening_hours" id="loc_hours_input" class="form-control font-monospace" value="07:00 - 18:00">
+            <label for="loc_hours_input" class="form-label">Giờ hoạt động</label>
+            <input type="text" name="opening_hours" id="loc_hours_input" class="form-control font-monospace" value="07:00 - 18:00" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Ảnh đại diện (URL)</label>
-            <input type="url" name="thumbnail_url" id="loc_thumb_input" class="form-control" value="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg">
+            <label for="loc_thumb_input" class="form-label">Ảnh đại diện (URL)</label>
+            <input type="url" name="thumbnail_url" id="loc_thumb_input" class="form-control" value="https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg/960px-View_of_sea_from_Titov_Island%2C_Ha_Long_Bay%2C_Vietnam%2C_20240128_1337_3732.jpg" autocomplete="off">
           </div>
 
           <div class="col-12">
-            <label class="form-label">Mô tả ngắn</label>
-            <input type="text" name="short_desc" id="loc_desc_input" class="form-control" required>
+            <label for="loc_desc_input" class="form-label">Mô tả ngắn</label>
+            <input type="text" name="short_desc" id="loc_desc_input" class="form-control" autocomplete="off" required>
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Lưu ý theo mùa (Tham quan) / Món nổi bật (Ăn uống)</label>
-            <input type="text" name="seasonal_note" id="loc_seasonal_input" class="form-control">
+            <label for="loc_seasonal_input" class="form-label">Lưu ý theo mùa (Tham quan) / Món nổi bật (Ăn uống)</label>
+            <input type="text" name="seasonal_note" id="loc_seasonal_input" class="form-control" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Thời lượng tham quan / Tiện ích lưu trú</label>
-            <input type="text" name="visit_duration" id="loc_dur_input" class="form-control">
+            <label for="loc_dur_input" class="form-label">Thời lượng tham quan / Tiện ích lưu trú</label>
+            <input type="text" name="visit_duration" id="loc_dur_input" class="form-control" autocomplete="off">
           </div>
 
           <div class="col-12">
@@ -1621,7 +1642,8 @@ function editTplAct(ta) {
   document.getElementById('tact_trans_input').value = ta.transport_note || '';
   document.getElementById('tact_desc_input').value = ta.description || '';
   document.getElementById('tact_note_input').value = ta.important_note || '';
-  document.getElementById('tplActivityFormBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('tplActivityFormBox').scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'center' });
 }
 
 function editProvince(pr) {

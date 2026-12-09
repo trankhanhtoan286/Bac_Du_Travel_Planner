@@ -117,8 +117,8 @@ require_once __DIR__ . '/includes/header.php';
   <div class="cin-filter-console">
     <form action="templates.php" method="get" class="row g-3 align-items-end">
       <div class="col-md-3">
-        <label class="form-label">01 · Tháng khởi hành</label>
-        <select name="month" class="form-select">
+        <label for="fTplMonth" class="form-label">01 · Tháng khởi hành</label>
+        <select id="fTplMonth" name="month" class="form-select">
           <option value="0">Tất cả 12 tháng</option>
           <?php foreach ($monthsCatalog as $mNum => $mData): ?>
             <option value="<?= $mNum ?>" <?= $month === $mNum ? 'selected' : '' ?>>
@@ -129,8 +129,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-3">
-        <label class="form-label">02 · Điểm đến chính</label>
-        <select name="province_id" class="form-select">
+        <label for="fTplProv" class="form-label">02 · Điểm đến chính</label>
+        <select id="fTplProv" name="province_id" class="form-select">
           <option value="0">Tất cả điểm đến miền Bắc</option>
           <?php foreach ($provinces as $prov): ?>
             <option value="<?= (int)$prov['id'] ?>" <?= $provinceId === (int)$prov['id'] ? 'selected' : '' ?>>
@@ -141,18 +141,19 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2">
-        <label class="form-label">03 · Thời lượng</label>
-        <select name="duration" class="form-select">
+        <label for="fTplDuration" class="form-label">03 · Thời lượng</label>
+        <select id="fTplDuration" name="duration" class="form-select">
           <option value="0">Mọi thời lượng</option>
           <option value="2" <?= $duration === 2 ? 'selected' : '' ?>>2 Ngày 1 Đêm</option>
           <option value="3" <?= $duration === 3 ? 'selected' : '' ?>>3 Ngày 2 Đêm</option>
           <option value="4" <?= $duration === 4 ? 'selected' : '' ?>>4 Ngày 3 Đêm</option>
+          <option value="5" <?= $duration === 5 ? 'selected' : '' ?>>5 Ngày 4 Đêm</option>
         </select>
       </div>
 
       <div class="col-md-2">
-        <label class="form-label">04 · Ngân sách / người</label>
-        <select name="max_budget" class="form-select">
+        <label for="fTplBudget" class="form-label">04 · Ngân sách / người</label>
+        <select id="fTplBudget" name="max_budget" class="form-select">
           <option value="0">Mọi mức ngân sách</option>
           <option value="2000000" <?= (int)$maxBudget === 2000000 ? 'selected' : '' ?>>Dưới 2.000.000đ</option>
           <option value="2600000" <?= (int)$maxBudget === 2600000 ? 'selected' : '' ?>>Dưới 2.600.000đ</option>
@@ -161,7 +162,7 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc mẫu</button>
+        <button type="submit" class="btn-cin-ink flex-grow-1 text-nowrap"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc mẫu</button>
         <a href="templates.php" class="btn-cin-outline px-3" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
       </div>
     </form>
@@ -181,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
   <?php if (empty($templates)): ?>
     <div class="almanac-dossier-box text-center py-5">
       <i class="bi bi-calendar2-x fs-1 text-muted"></i>
-      <h4 class="cin-display-h2 fs-3 mt-2">Chưa có hồ sơ lịch trình khớp bộ lọc</h4>
+      <h2 class="cin-display-h2 fs-3 mt-2">Chưa có hồ sơ lịch trình khớp bộ lọc</h2>
       <p class="text-muted small mb-3">Hãy thử chọn "Tất cả điểm đến" hoặc "Mọi thời lượng" để xem thêm gợi ý trong tháng.</p>
       <a href="templates.php?month=<?= $month ?>" class="btn-cin-amber">Xem tất cả mẫu trong tháng</a>
     </div>
@@ -213,11 +214,11 @@ require_once __DIR__ . '/includes/header.php';
                 </span>
               </div>
 
-              <h3 class="field-slip-title">
+              <h2 class="field-slip-title">
                 <a href="template_detail.php?id=<?= (int)$tpl['id'] ?><?= $month > 0 ? '&month=' . $month : '' ?>">
                   <?= e($tpl['title']) ?>
                 </a>
-              </h3>
+              </h2>
 
               <div class="field-reason-box">
                 <div class="fw-bold mb-1">

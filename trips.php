@@ -252,7 +252,7 @@ require_once __DIR__ . '/includes/header.php';
   <?php if (empty($trips)): ?>
     <div class="app-work-surface p-5 text-center">
       <i class="bi bi-luggage fs-1 text-muted"></i>
-      <h4 class="cin-display-h2 fs-3 mt-2">
+      <h2 class="cin-display-h2 fs-3 mt-2">
         <?= $statusFilter === 'all' ? 'Chưa có hồ sơ chuyến đi nào' : 'Không có chuyến đi nào khớp bộ lọc trạng thái này' ?>
       </h4>
       <?php if ($statusFilter !== 'all'): ?>
@@ -283,7 +283,7 @@ require_once __DIR__ . '/includes/header.php';
               <img src="<?= e($tr['cover_image_url']) ?>" alt="<?= e($tr['title']) ?>" loading="lazy" decoding="async">
               <div class="field-slip-badges">
                 <span class="slip-tag">
-                  <?= e($st['label']) ?>
+                  <?= e($tr['main_destination']) ?>
                 </span>
                 <?php if ((int)$tr['is_shared'] === 1): ?>
                   <span class="slip-tag slip-tag-jade" title="Đang bật liên kết chia sẻ chỉ đọc">
@@ -301,7 +301,7 @@ require_once __DIR__ . '/includes/header.php';
 
               <?php if (!empty($tr['template_title'])): ?>
                 <div class="small text-success fw-semibold font-monospace mb-1" style="font-size:0.72rem;">
-                  <i class="bi bi-magic me-1"></i>GỐC MẪU: <?= e(mb_strimwidth(bacdu_t_db($tr['template_title']), 0, 36, '...')) ?>
+                  <i class="bi bi-magic me-1"></i>GỐC MẪU: <?= e(mb_strimwidth(bacdu_t_db($tr['template_title']), 0, 36, '…')) ?>
                 </div>
               <?php else: ?>
                 <div class="small text-muted font-monospace mb-1" style="font-size:0.72rem;">
@@ -309,9 +309,9 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
               <?php endif; ?>
 
-              <h3 class="field-slip-title">
+              <h2 class="field-slip-title">
                 <a href="trip_detail.php?id=<?= (int)$tr['id'] ?>"><?= e($tr['title']) ?></a>
-              </h3>
+              </h2>
 
               <div class="small text-muted mb-3 d-flex flex-column gap-1">
                 <div><i class="bi bi-geo-alt-fill text-success me-1"></i>Điểm đến: <strong><?= e($tr['main_destination']) ?></strong> (từ <?= e($tr['departure_point']) ?>)</div>
@@ -343,8 +343,8 @@ require_once __DIR__ . '/includes/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="delete_trip">
                   <input type="hidden" name="trip_id" value="<?= (int)$tr['id'] ?>">
-                  <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa chuyến đi">
-                    <i class="bi bi-trash"></i>
+                  <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa chuyến đi" aria-label="Xóa chuyến đi <?= e($tr['title']) ?>">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
                   </button>
                 </form>
 
@@ -362,14 +362,14 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- MODAL TẠO CHUYẾN ĐI MỚI TỪ ĐẦU -->
 <div class="modal fade" id="createTripModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.65rem;">KHỞI TẠO HỒ SƠ CHUYẾN ĐI</span>
           <h5 class="modal-title mb-0">Tự tạo chuyến đi mới từ đầu</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trips.php" method="post" class="row g-3">
@@ -377,13 +377,13 @@ require_once __DIR__ . '/includes/header.php';
           <input type="hidden" name="action" value="create_trip">
 
           <div class="col-md-7">
-            <label class="form-label">Tên chuyến đi</label>
-            <input type="text" name="title" class="form-control" placeholder="VD: Khám phá Hà Giang mùa hoa tam giác mạch" required>
+            <label for="ct_title" class="form-label">Tên chuyến đi</label>
+            <input type="text" id="ct_title" name="title" class="form-control" placeholder="VD: Khám phá Hà Giang mùa hoa tam giác mạch" autocomplete="off" required>
           </div>
 
           <div class="col-md-5">
-            <label class="form-label">Tỉnh / Thành miền Bắc</label>
-            <select name="province_id" class="form-select">
+            <label for="ct_prov" class="form-label">Tỉnh / Thành miền Bắc</label>
+            <select id="ct_prov" name="province_id" class="form-select">
               <option value="">-- Chọn tỉnh/thành --</option>
               <?php foreach ($provinces as $prov): ?>
                 <option value="<?= (int)$prov['id'] ?>"><?= e($prov['name']) ?></option>
@@ -392,43 +392,43 @@ require_once __DIR__ . '/includes/header.php';
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Điểm đến chính</label>
-            <input type="text" name="main_destination" class="form-control" placeholder="VD: Đồng Văn - Mèo Vạc" required>
+            <label for="ct_dest" class="form-label">Điểm đến chính</label>
+            <input type="text" id="ct_dest" name="main_destination" class="form-control" placeholder="VD: Đồng Văn - Mèo Vạc" autocomplete="off" required>
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Điểm xuất phát</label>
-            <input type="text" name="departure_point" class="form-control" value="<?= e($user['hometown'] ?: 'Hà Nội') ?>" required>
+            <label for="ct_dep" class="form-label">Điểm xuất phát</label>
+            <input type="text" id="ct_dep" name="departure_point" class="form-control" value="<?= e($user['hometown'] ?: 'Hà Nội') ?>" autocomplete="off" required>
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Ngày đi</label>
-            <input type="date" name="start_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" required>
+            <label for="ct_start" class="form-label">Ngày đi</label>
+            <input type="date" id="ct_start" name="start_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" autocomplete="off" required>
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Ngày về</label>
-            <input type="date" name="end_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+9 days')) ?>" required>
+            <label for="ct_end" class="form-label">Ngày về</label>
+            <input type="date" id="ct_end" name="end_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+9 days')) ?>" autocomplete="off" required>
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Số người</label>
-            <input type="number" name="pax_count" class="form-control font-monospace" min="1" max="50" value="2" required>
+            <label for="ct_pax" class="form-label">Số người</label>
+            <input type="number" id="ct_pax" name="pax_count" class="form-control font-monospace" min="1" max="50" value="2" autocomplete="off" required>
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Tổng ngân sách dự kiến (VNĐ)</label>
-            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="100000" value="5000000" required>
+            <label for="ct_budget" class="form-label">Tổng ngân sách dự kiến (VNĐ)</label>
+            <input type="number" id="ct_budget" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="100000" value="5000000" autocomplete="off" required>
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Ảnh bìa chuyến đi (URL tùy chọn)</label>
-            <input type="url" name="cover_image_url" class="form-control" placeholder="https://upload.wikimedia.org/wikipedia/commons/...">
+            <label for="ct_cover" class="form-label">Ảnh bìa chuyến đi (URL tùy chọn)</label>
+            <input type="url" id="ct_cover" name="cover_image_url" class="form-control" placeholder="https://upload.wikimedia.org/wikipedia/commons/…" autocomplete="off">
           </div>
 
           <div class="col-12">
-            <label class="form-label">Mô tả / Ghi chú chung</label>
-            <textarea name="description" rows="2" class="form-control" placeholder="Mục tiêu chuyến đi, lưu ý thành viên..."></textarea>
+            <label for="ct_desc" class="form-label">Mô tả / Ghi chú chung</label>
+            <textarea id="ct_desc" name="description" rows="2" class="form-control" placeholder="Mục tiêu chuyến đi, lưu ý thành viên…" autocomplete="off"></textarea>
           </div>
 
           <div class="col-12 pt-2">

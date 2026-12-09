@@ -106,9 +106,24 @@ function sanitize_money_input($raw, float $default = 0.0, float $max = BACDU_MAX
     if ($raw === null || $raw === '') {
         return max(0.0, min($max, round($default)));
     }
+    if (is_float($raw) && !is_finite($raw)) {
+        if (is_nan($raw) || $raw < 0) {
+            return 0.0;
+        }
+        $wasClamped = true;
+        return $max;
+    }
     $str = trim((string)$raw);
     if ($str === '') {
         return max(0.0, min($max, round($default)));
+    }
+    $lowerStr = strtolower($str);
+    if (in_array($lowerStr, ['inf', '+inf', 'infinity', '+infinity'], true)) {
+        $wasClamped = true;
+        return $max;
+    }
+    if (in_array($lowerStr, ['-inf', '-infinity', 'nan'], true)) {
+        return 0.0;
     }
     // Hỗ trợ trường hợp người dùng dán số có dấu chấm/phẩy phân tách hàng nghìn (vd: 5.000.000)
     if (preg_match('/^-?\d{1,3}(?:[.,]\d{3})+$/', $str)) {

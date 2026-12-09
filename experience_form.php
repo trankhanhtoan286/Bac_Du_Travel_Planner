@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $visitMonth = max(1, min(12, (int)($_POST['visit_month'] ?? 2)));
     $visitYear = max(2020, min(2030, (int)($_POST['visit_year'] ?? date('Y'))));
     $rating = max(1, min(5, (int)($_POST['rating'] ?? 5)));
-    $refCost = !empty($_POST['ref_cost']) ? (float)$_POST['ref_cost'] : null;
+    $refCost = (trim((string)($_POST['ref_cost'] ?? '')) !== '') ? sanitize_money_input($_POST['ref_cost'], 0.0, BACDU_MAX_ITEM_COST) : null;
     $costUnit = trim($_POST['cost_unit'] ?? 'người');
     $content = trim($_POST['content'] ?? '');
     $prosLiked = trim($_POST['pros_liked'] ?? '');
@@ -193,7 +193,7 @@ require_once __DIR__ . '/includes/header.php';
       <?php elseif ($post && $post['status'] === 'approved'): ?>
         <div class="cin-season-callout mb-4">
           <div>
-            <span class="cin-eyebrow" style="color: var(--cin-amber-bright);">QUY TẮC KIỂM DUYỆT LẠI · MỤC 4.8</span>
+            <span class="cin-eyebrow" style="color: var(--cin-amber-bright);">QUY TẮC KIỂM DUYỆT LẠI</span>
             <div class="small mt-1" style="color: rgba(244,239,228,0.85);">
               Bài viết này hiện đang được công khai. Nếu bạn chỉnh sửa nội dung và nhấn <strong>Gửi duyệt công khai</strong>, bài viết sẽ chuyển về trạng thái <strong>Chờ duyệt lại</strong> bởi Admin.
             </div>
@@ -221,8 +221,8 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="post_id" value="<?= (int)($post['id'] ?? 0) ?>">
 
             <div class="col-md-8">
-              <label class="form-label small fw-bold">1. Tọa độ bạn đã trải nghiệm *</label>
-              <select name="location_id" class="form-select" required>
+              <label for="exp_location_id" class="form-label small fw-bold">1. Tọa độ bạn đã trải nghiệm *</label>
+              <select id="exp_location_id" name="location_id" class="form-select" required>
                 <option value="">-- Chọn điểm tham quan / quán ăn / nơi lưu trú --</option>
                 <?php foreach ($locations as $loc): ?>
                   <?php
@@ -237,8 +237,8 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="col-md-4">
-              <label class="form-label small fw-bold">2. Đánh giá tổng thể (1–5 sao) *</label>
-              <select name="rating" class="form-select fw-bold" style="color: var(--cin-amber);">
+              <label for="exp_rating" class="form-label small fw-bold">2. Đánh giá tổng thể (1–5 sao) *</label>
+              <select id="exp_rating" name="rating" class="form-select fw-bold" style="color: var(--cin-amber);">
                 <?php for ($r = 5; $r >= 1; $r--): ?>
                   <option value="<?= $r ?>" <?= (int)$formVal['rating'] === $r ? 'selected' : '' ?>>
                     <?= $r ?> Sao <?= $r === 5 ? '— Rất tuyệt vời' : ($r === 4 ? '— Đáng trải nghiệm' : '') ?>
@@ -248,15 +248,15 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="col-12">
-              <label class="form-label small fw-bold">3. Tiêu đề bài chia sẻ *</label>
-              <input type="text" name="title" class="form-control"
+              <label for="exp_title" class="form-label small fw-bold">3. Tiêu đề bài chia sẻ *</label>
+              <input id="exp_title" type="text" name="title" class="form-control"
                      value="<?= e((string)$formVal['title']) ?>"
-                     placeholder="VD: Kinh nghiệm săn hoa mận Nà Ka đầu tháng 2: Giờ chụp đẹp và góc vắng người" required>
+                     placeholder="VD: Kinh nghiệm săn hoa mận Nà Ka đầu tháng 2: Giờ chụp đẹp và góc vắng người" autocomplete="off" required>
             </div>
 
             <div class="col-md-3">
-              <label class="form-label small fw-bold">Tháng đã đi</label>
-              <select name="visit_month" class="form-select font-monospace">
+              <label for="exp_visit_month" class="form-label small fw-bold">Tháng đã đi</label>
+              <select id="exp_visit_month" name="visit_month" class="form-select font-monospace">
                 <?php for ($m = 1; $m <= 12; $m++): ?>
                   <option value="<?= $m ?>" <?= (int)$formVal['visit_month'] === $m ? 'selected' : '' ?>>Tháng <?= $m ?></option>
                 <?php endfor; ?>
@@ -264,45 +264,45 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="col-md-3">
-              <label class="form-label small fw-bold">Năm trải nghiệm</label>
-              <input type="number" name="visit_year" class="form-control font-monospace" value="<?= (int)$formVal['visit_year'] ?>" min="2020" max="2030">
+              <label for="exp_visit_year" class="form-label small fw-bold">Năm trải nghiệm</label>
+              <input id="exp_visit_year" type="number" name="visit_year" class="form-control font-monospace" value="<?= (int)$formVal['visit_year'] ?>" min="2020" max="2030" autocomplete="off">
             </div>
 
             <div class="col-md-3">
-              <label class="form-label small fw-bold">Chi phí thực tế (VND)</label>
-              <input type="number" name="ref_cost" class="form-control font-monospace" step="10000" value="<?= e((string)$formVal['ref_cost']) ?>" placeholder="VD: 150000">
+              <label for="exp_ref_cost" class="form-label small fw-bold">Chi phí thực tế (VND)</label>
+              <input type="number" id="exp_ref_cost" name="ref_cost" class="form-control font-monospace" min="0" max="<?= (int)BACDU_MAX_ITEM_COST ?>" data-money-max="<?= (int)BACDU_MAX_ITEM_COST ?>" step="10000" value="<?= e((string)$formVal['ref_cost']) ?>" placeholder="VD: 150000" autocomplete="off">
             </div>
 
             <div class="col-md-3">
-              <label class="form-label small fw-bold">Đơn vị tính</label>
-              <input type="text" name="cost_unit" class="form-control" value="<?= e((string)$formVal['cost_unit']) ?>" placeholder="người / phòng/đêm">
+              <label for="exp_cost_unit" class="form-label small fw-bold">Đơn vị tính</label>
+              <input id="exp_cost_unit" type="text" name="cost_unit" class="form-control" value="<?= e((string)$formVal['cost_unit']) ?>" placeholder="người / phòng/đêm" autocomplete="off">
             </div>
 
             <div class="col-12">
-              <label class="form-label small fw-bold">4. Nội dung trải nghiệm chi tiết *</label>
-              <textarea name="content" rows="5" class="form-control"
-                        placeholder="Chia sẻ chi tiết về khung cảnh thực tế, đường đi, chất lượng món ăn/phòng nghỉ..." required><?= e((string)$formVal['content']) ?></textarea>
+              <label for="exp_content" class="form-label small fw-bold">4. Nội dung trải nghiệm chi tiết *</label>
+              <textarea id="exp_content" name="content" rows="5" class="form-control"
+                        placeholder="Chia sẻ chi tiết về khung cảnh thực tế, đường đi, chất lượng món ăn/phòng nghỉ…" required><?= e((string)$formVal['content']) ?></textarea>
             </div>
 
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-success"><i class="bi bi-hand-thumbs-up-fill me-1"></i>Điều yêu thích</label>
-              <textarea name="pros_liked" rows="3" class="form-control" placeholder="Cảnh đẹp, đồ ăn tươi, chủ nhà nhiệt tình..."><?= e((string)$formVal['pros_liked']) ?></textarea>
+              <label for="exp_pros" class="form-label small fw-bold text-success"><i class="bi bi-hand-thumbs-up-fill me-1"></i>Điều yêu thích</label>
+              <textarea id="exp_pros" name="pros_liked" rows="3" class="form-control" placeholder="Cảnh đẹp, đồ ăn tươi, chủ nhà nhiệt tình…"><?= e((string)$formVal['pros_liked']) ?></textarea>
             </div>
 
             <div class="col-md-4">
-              <label class="form-label small fw-bold text-danger"><i class="bi bi-exclamation-circle-fill me-1"></i>Điểm bất tiện</label>
-              <textarea name="cons_inconvenient" rows="3" class="form-control" placeholder="Đường dốc, cuối tuần đông khách..."><?= e((string)$formVal['cons_inconvenient']) ?></textarea>
+              <label for="exp_cons" class="form-label small fw-bold text-danger"><i class="bi bi-exclamation-circle-fill me-1"></i>Điểm bất tiện</label>
+              <textarea id="exp_cons" name="cons_inconvenient" rows="3" class="form-control" placeholder="Đường dốc, cuối tuần đông khách…"><?= e((string)$formVal['cons_inconvenient']) ?></textarea>
             </div>
 
             <div class="col-md-4">
-              <label class="form-label small fw-bold" style="color: var(--cin-amber);"><i class="bi bi-lightbulb-fill me-1"></i>Lời khuyên cho người đi sau</label>
-              <textarea name="tips_advice" rows="3" class="form-control" placeholder="Nên đi giờ nào, mang trang phục gì..."><?= e((string)$formVal['tips_advice']) ?></textarea>
+              <label for="exp_tips" class="form-label small fw-bold" style="color: var(--cin-amber);"><i class="bi bi-lightbulb-fill me-1"></i>Lời khuyên cho người đi sau</label>
+              <textarea id="exp_tips" name="tips_advice" rows="3" class="form-control" placeholder="Nên đi giờ nào, mang trang phục gì…"><?= e((string)$formVal['tips_advice']) ?></textarea>
             </div>
 
             <div class="col-12">
-              <label class="form-label small fw-bold">5. Ảnh thực tế (Mỗi dòng 1 URL hình ảnh)</label>
-              <textarea name="image_urls" rows="2" class="form-control font-monospace small"
-                        placeholder="https://upload.wikimedia.org/wikipedia/commons/..."><?= e($defaultImageLines) ?></textarea>
+              <label for="exp_images" class="form-label small fw-bold">5. Ảnh thực tế (Mỗi dòng 1 URL hình ảnh)</label>
+              <textarea id="exp_images" name="image_urls" rows="2" class="form-control font-monospace small"
+                        placeholder="https://upload.wikimedia.org/wikipedia/commons/…"><?= e($defaultImageLines) ?></textarea>
             </div>
 
             <div class="col-12 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">

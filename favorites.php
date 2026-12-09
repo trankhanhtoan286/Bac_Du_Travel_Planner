@@ -3,17 +3,24 @@ require_once __DIR__ . '/includes/helpers.php';
 
 $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') || (($_POST['ajax'] ?? '') === '1');
 
-if ($isAjax && $_SERVER['REQUEST_METHOD'] === 'POST' && !is_logged_in()) {
-    $reqRedirect = $_POST['redirect'] ?? 'locations.php';
-    $safeRedir = safe_redirect_path($reqRedirect, 'locations.php');
-    set_flash('warning', t('Vui lòng đăng nhập để lưu địa điểm yêu thích vào sổ tay tọa độ của bạn.', 'Please sign in to save places to your favorites.'));
-    header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode([
-        'ok'            => false,
-        'require_login' => true,
-        'login_url'     => 'auth.php?tab=login&redirect=' . urlencode($safeRedir),
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+if ($isAjax && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verify_csrf()) {
+        header('Content-Type: application/json; charset=UTF-8', true, 403);
+        echo json_encode(['ok' => false, 'message' => t('Phiên làm việc không hợp lệ.', 'Invalid session token.')], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (!is_logged_in()) {
+        $reqRedirect = $_POST['redirect'] ?? 'locations.php';
+        $safeRedir = safe_redirect_path($reqRedirect, 'locations.php');
+        set_flash('warning', t('Vui lòng đăng nhập để lưu địa điểm yêu thích vào sổ tay tọa độ của bạn.', 'Please sign in to save places to your favorites.'));
+        header('Content-Type: application/json; charset=UTF-8', true, 401);
+        echo json_encode([
+            'ok'            => false,
+            'require_login' => true,
+            'login_url'     => 'auth.php?tab=login&redirect=' . urlencode($safeRedir),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 $user = require_login('favorites.php');
@@ -195,7 +202,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
       <div>
         <span class="cin-eyebrow mb-2" style="color: var(--cin-amber-bright);">
-          SỔ TAY TỌA ĐỘ CÁ NHÂN · <?= count($favorites) ?> ĐỊA ĐIỂM ĐÃ LƯU
+          SỔ TAY TỌA ĐỘ CÁ NHÂN · <span class="fav-total-count"><?= count($favorites) ?></span> ĐỊA ĐIỂM ĐÃ LƯU
         </span>
         <h1 class="cin-subhero-title">
           Tọa Độ <span class="sw">Đã Lưu</span> Cho Hành Trình Sắp Tới
@@ -218,7 +225,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <main id="mainContent" class="container py-4">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div class="app-view-tabs" role="tablist">
+    <nav class="app-view-tabs" aria-label="Lọc địa điểm đã lưu theo nhóm">
       <a href="favorites.php?type=all" class="app-view-tab <?= $filterType === 'all' ? 'active' : '' ?>" data-key="1">
         Tất cả nhóm
       </a>
@@ -231,14 +238,14 @@ require_once __DIR__ . '/includes/header.php';
       <a href="favorites.php?type=stay" class="app-view-tab <?= $filterType === 'stay' ? 'active' : '' ?>" data-key="4">
         <i class="bi bi-house-heart me-1"></i>Lưu trú
       </a>
-    </div>
-    <span class="font-monospace small text-muted">ĐANG HIỂN THỊ: <strong><?= count($favorites) ?></strong> TỌA ĐỘ</span>
+    </nav>
+    <span class="font-monospace small text-muted">ĐANG HIỂN THỊ: <strong class="fav-total-count"><?= count($favorites) ?></strong> TỌA ĐỘ</span>
   </div>
 
   <?php if (empty($favorites)): ?>
     <div class="cin-empty-state">
       <i class="bi bi-heart fs-1 text-danger"></i>
-      <h3 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Sổ tay tọa độ yêu thích đang trống</h3>
+      <h2 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Sổ tay tọa độ yêu thích đang trống</h2>
       <p class="small text-muted mb-4">Hãy khám phá các điểm tham quan, quán ăn đặc sản và homestay miền Bắc để lưu lại cho chuyến đi sắp tới.</p>
       <a href="locations.php" class="btn-cin-amber">Khám phá địa điểm ngay</a>
     </div>
@@ -260,8 +267,8 @@ require_once __DIR__ . '/includes/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="toggle">
                   <input type="hidden" name="location_id" value="<?= (int)$loc['id'] ?>">
-                  <button type="submit" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Bỏ lưu yêu thích">
-                    <i class="bi bi-heart-fill text-danger"></i>
+                  <button type="submit" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Bỏ lưu yêu thích" aria-label="Bỏ lưu yêu thích <?= e($loc['name']) ?>">
+                    <i class="bi bi-heart-fill text-danger" aria-hidden="true"></i>
                   </button>
                 </form>
               </div>
@@ -273,9 +280,9 @@ require_once __DIR__ . '/includes/header.php';
                 <span><?= number_format((float)$loc['latitude'], 2) ?>°N · <?= number_format((float)$loc['longitude'], 2) ?>°E</span>
               </div>
 
-              <h3 class="field-slip-title mb-2">
+              <h2 class="field-slip-title mb-2">
                 <a href="location_detail.php?id=<?= (int)$loc['id'] ?>" data-kb-primary><?= e($loc['name']) ?></a>
-              </h3>
+              </h2>
               <p class="small mb-3" style="color: var(--cin-ink-muted);"><?= e($loc['short_desc']) ?></p>
 
               <div class="mt-auto">
@@ -288,10 +295,10 @@ require_once __DIR__ . '/includes/header.php';
                       <i class="bi bi-plus-circle-fill text-warning me-1"></i>Chèn vào ngày chuyến đi:
                     </div>
                     <div class="d-flex gap-1">
-                      <select name="trip_day_id" class="form-select form-select-sm" style="border-radius: 3px; font-size: 0.76rem;" required>
+                      <select name="trip_day_id" class="form-select form-select-sm text-truncate" style="border-radius: 3px; font-size: 0.76rem; min-width: 0;" aria-label="Chọn ngày chuyến đi để chèn <?= e($loc['name']) ?>" required>
                         <?php foreach ($userTripDays as $td): ?>
                           <option value="<?= (int)$td['trip_day_id'] ?>">
-                            <?= e(mb_strimwidth(bacdu_t_db($td['trip_title']), 0, 20, '...')) ?> - Ngày <?= (int)$td['day_number'] ?> (<?= format_date_vn($td['trip_date']) ?>)
+                            <?= e(mb_strimwidth(bacdu_t_db($td['trip_title']), 0, 20, '…')) ?> - Ngày <?= (int)$td['day_number'] ?> (<?= format_date_vn($td['trip_date']) ?>)
                           </option>
                         <?php endforeach; ?>
                       </select>
@@ -309,8 +316,8 @@ require_once __DIR__ . '/includes/header.php';
                   </div>
                   <div class="d-flex gap-2">
                     <a href="<?= e(google_maps_view_url($loc['latitude'], $loc['longitude'], $loc['google_maps_url'])) ?>"
-                       target="_blank" rel="noopener" class="btn-cin-outline px-2" title="Xem trên Google Maps">
-                      <i class="bi bi-geo-alt-fill text-danger"></i>
+                       target="_blank" rel="noopener noreferrer" class="btn-cin-outline px-2" title="Xem trên Google Maps" aria-label="Xem <?= e($loc['name']) ?> trên Google Maps">
+                      <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i>
                     </a>
                     <a href="location_detail.php?id=<?= (int)$loc['id'] ?>" class="btn-cin-ink">
                       Hồ sơ &rarr;

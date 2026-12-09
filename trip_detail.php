@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($affectedDays)) {
             set_flash(
                 'warning',
-                'Đã cập nhật thông tin chuyến đi! <strong>Lưu ý (Quy tắc bảo toàn dữ liệu Mục 4.5):</strong> Khoảng ngày đi/về mới ngắn hơn lịch trình hiện tại. Các ngày đang nằm ngoài khoảng mới gồm: <strong>' . implode(', ', $affectedDays) . '</strong>. Hệ thống giữ nguyên các ngày và hoạt động này để bạn chủ động chuyển hoạt động trước khi xóa ngày.'
+                'Đã cập nhật thông tin chuyến đi! <strong>Lưu ý bảo toàn dữ liệu:</strong> Khoảng ngày đi/về mới ngắn hơn lịch trình hiện tại. Các ngày đang nằm ngoài khoảng mới gồm: <strong>' . implode(', ', $affectedDays) . '</strong>. Hệ thống giữ nguyên các ngày và hoạt động này để bạn chủ động chuyển hoạt động trước khi xóa ngày.'
             );
         } elseif (empty($dateAdjusted)) {
             set_flash('success', 'Đã cập nhật thông tin chuyến đi và đồng bộ mốc ngày lịch trình.');
@@ -740,7 +740,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <i class="bi bi-sliders"></i> Sửa chuyến đi
         </button>
         <?php if ((int)$trip['is_shared'] === 1): ?>
-          <a href="share.php?token=<?= urlencode((string)$trip['share_token']) ?>" target="_blank" class="btn-cin-amber py-1 px-3">
+          <a href="share.php?token=<?= urlencode((string)$trip['share_token']) ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-amber py-1 px-3">
             <i class="bi bi-box-arrow-up-right"></i> Xem bản Chia sẻ
           </a>
         <?php endif; ?>
@@ -846,7 +846,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
   </section>
 
   <!-- THANH ĐIỀU HƯỚNG CÁC PHÂN KHU TRIP DASHBOARD (Phím 1-5) -->
-  <nav class="app-view-tabs" role="tablist" aria-label="Các phân khu quản lý chuyến đi">
+  <nav class="app-view-tabs" aria-label="Các phân khu quản lý chuyến đi">
     <a class="app-view-tab <?= $activeTab === 'itinerary' ? 'active' : '' ?>"
        href="trip_detail.php?id=<?= $tripId ?>&tab=itinerary" data-key="1">
       <i class="bi bi-calendar2-week"></i> 1. Lịch trình và Bản đồ (<?= count($daysData) ?> ngày)
@@ -878,7 +878,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
             <span class="cin-eyebrow text-dark">Điều phối hoạt động (Phím j/k chọn · Enter sửa)</span>
-            <h4 class="cin-display-h2 fs-3 mb-0">Timeline lịch trình theo ngày</h4>
+            <h2 class="cin-display-h2 fs-3 mb-0">Timeline lịch trình theo ngày</h2>
           </div>
           <div class="d-flex gap-2">
             <button type="button" class="btn-cin-outline py-1 px-3" data-bs-toggle="modal" data-bs-target="#addDayModal" data-key="d" data-palette-label="Thêm ngày mới vào chuyến đi">
@@ -914,8 +914,8 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="delete_trip_day">
                     <input type="hidden" name="trip_day_id" value="<?= (int)$day['id'] ?>">
-                    <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa ngày này khỏi lịch trình">
-                      <i class="bi bi-trash3"></i>
+                    <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa ngày này khỏi lịch trình" aria-label="Xóa ngày <?= (int)$day['day_number'] ?>">
+                      <i class="bi bi-trash3" aria-hidden="true"></i>
                     </button>
                   </form>
                 <?php endif; ?>
@@ -991,11 +991,11 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                           </a>
                           <div class="d-flex gap-1">
                             <a href="<?= e(google_maps_view_url($act['latitude'], $act['longitude'], $act['google_maps_url'])) ?>"
-                               target="_blank" rel="noopener" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;">
-                              <i class="bi bi-geo-alt-fill text-danger"></i> Google Maps
+                               target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;">
+                              <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i> Google Maps
                             </a>
                             <a href="<?= e(google_maps_directions_url($act['latitude'], $act['longitude'])) ?>"
-                               target="_blank" rel="noopener" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;">
+                               target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-0 px-2" style="font-size:0.75rem;">
                               <i class="bi bi-sign-turn-right-fill text-primary"></i> Chỉ đường
                             </a>
                           </div>
@@ -1052,10 +1052,10 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
         <i class="bi bi-shield-check fs-4 text-warning"></i>
         <div class="small">
           <?php if (is_en()): ?>
-            <strong class="text-warning">Anti-Double-Counting Budget Rule (Spec Sec. 4.9):</strong>
+            <strong class="text-warning">Anti-Double-Counting Budget Rule:</strong>
             The <strong>Expense</strong> table below is the single source of truth for calculating your Total Estimate and Total Actual Spend. Activity, Lodging, and Transport costs link directly here so reference prices are never counted twice.
           <?php else: ?>
-            <strong class="text-warning">Quy tắc chống tính trùng ngân sách (Mục 4.9 Đặc tả):</strong>
+            <strong class="text-warning">Quy tắc chống tính trùng ngân sách:</strong>
             Bảng <strong>Khoản chi</strong> dưới đây là nguồn duy nhất dùng để tính Tổng dự toán và Tổng thực tế đã chi của chuyến đi. Chi phí của Hoạt động, Lưu trú hoặc Phương tiện được liên kết trực tiếp vào khoản chi tương ứng, tuyệt đối không cộng chồng giá tham khảo hai lần.
           <?php endif; ?>
         </div>
@@ -1205,10 +1205,10 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete_accommodation">
                         <input type="hidden" name="accommodation_id" value="<?= (int)$acc['id'] ?>">
-                        <button type="submit" class="btn-cin-outline py-0 px-2 text-danger" title="Xóa"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn-cin-outline py-0 px-2 text-danger" title="Xóa" aria-label="Xóa nơi lưu trú <?= e($acc['stay_name']) ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
                       </form>
                     </div>
-                    <h3 class="h6 fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.12rem;"><?= e($acc['stay_name']) ?></h3>
+                    <h2 class="h6 fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.12rem;"><?= e($acc['stay_name']) ?></h2>
                     <div class="small text-muted mb-2"><i class="bi bi-geo-alt me-1"></i><?= e($acc['address']) ?></div>
                     <div class="field-spec-box mb-2">
                       <div class="row g-2 small">
@@ -1262,10 +1262,10 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete_transport">
                         <input type="hidden" name="transport_id" value="<?= (int)$tr['id'] ?>">
-                        <button type="submit" class="btn-cin-outline py-0 px-2 text-danger" title="Xóa"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn-cin-outline py-0 px-2 text-danger" title="Xóa" aria-label="Xóa phương tiện <?= e($tr['transport_type']) ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
                       </form>
                     </div>
-                    <h3 class="h6 fw-bold mb-2" style="font-family: var(--font-display); font-size: 1.12rem;">
+                    <h2 class="h6 fw-bold mb-2" style="font-family: var(--font-display); font-size: 1.12rem;">
                       <?= e($tr['departure_point']) ?> <i class="bi bi-arrow-right mx-1 text-success"></i> <?= e($tr['arrival_point']) ?>
                     </h3>
                     <div class="field-spec-box mb-2">
@@ -1315,12 +1315,12 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
               <input type="hidden" name="item_id" id="ck_item_id" value="0">
 
               <div class="mb-3">
-                <label class="form-label small fw-bold">Tên đồ dùng / Công việc</label>
-                <input type="text" name="item_name" id="ck_item_name" class="form-control" placeholder="VD: Áo giữ nhiệt, Thuốc say xe, Đặt cọc xe máy..." required>
+                <label for="ck_item_name" class="form-label small fw-bold">Tên đồ dùng / Công việc</label>
+                <input type="text" name="item_name" id="ck_item_name" class="form-control" placeholder="VD: Áo giữ nhiệt, Thuốc say xe, Đặt cọc xe máy…" autocomplete="off" required>
               </div>
 
               <div class="mb-3">
-                <label class="form-label small fw-bold">Nhóm chuẩn bị</label>
+                <label for="ck_category" class="form-label small fw-bold">Nhóm chuẩn bị</label>
                 <select name="category" id="ck_category" class="form-select">
                   <option value="Giấy tờ và Tiền mặt">Giấy tờ và Tiền mặt</option>
                   <option value="Trang phục">Trang phục theo mùa</option>
@@ -1363,8 +1363,8 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="toggle_checklist">
                     <input type="hidden" name="item_id" value="<?= (int)$ck['id'] ?>">
-                    <button type="submit" class="<?= (int)$ck['is_completed'] === 1 ? 'btn-cin-ink' : 'btn-cin-outline' ?> py-1 px-2" title="Đánh dấu hoàn thành">
-                      <i class="bi <?= (int)$ck['is_completed'] === 1 ? 'bi-check-lg' : 'bi-square' ?>"></i>
+                    <button type="submit" class="<?= (int)$ck['is_completed'] === 1 ? 'btn-cin-ink' : 'btn-cin-outline' ?> py-1 px-2" title="Đánh dấu hoàn thành" aria-label="Đánh dấu hoàn thành: <?= e($ck['item_name']) ?>" aria-pressed="<?= (int)$ck['is_completed'] === 1 ? 'true' : 'false' ?>">
+                      <i class="bi <?= (int)$ck['is_completed'] === 1 ? 'bi-check-lg' : 'bi-square' ?>" aria-hidden="true"></i>
                     </button>
                     <div>
                       <div class="fw-semibold <?= (int)$ck['is_completed'] === 1 ? 'text-decoration-line-through text-muted' : 'text-dark' ?>">
@@ -1385,7 +1385,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
                       <?= csrf_field() ?>
                       <input type="hidden" name="action" value="delete_checklist">
                       <input type="hidden" name="item_id" value="<?= (int)$ck['id'] ?>">
-                      <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa mục checklist"><i class="bi bi-trash"></i></button>
+                      <button type="submit" class="btn-cin-outline py-1 px-2 text-danger" title="Xóa mục checklist" aria-label="Xóa mục <?= e($ck['item_name']) ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </form>
                   </div>
                 </article>
@@ -1417,7 +1417,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
           <div class="cin-day-body p-4">
             <div class="field-spec-box mb-4 mt-0">
-              <div class="fw-bold text-dark mb-1"><i class="bi bi-shield-check text-success me-1"></i>Quy tắc bảo mật khi chia sẻ chuyến đi (Mục 4.12 Đặc tả):</div>
+              <div class="fw-bold text-dark mb-1"><i class="bi bi-shield-check text-success me-1"></i>Quy tắc bảo mật khi chia sẻ chuyến đi:</div>
               <ul class="mb-0 ps-3 small">
                 <li>Người có liên kết chỉ có quyền <strong>xem kế hoạch lịch trình, bản đồ và tổng dự toán</strong> (không thể chỉnh sửa).</li>
                 <li>Hệ thống tự động <strong>ẩn toàn bộ mã đặt chỗ (booking code), thông tin liên hệ cá nhân và ghi chú riêng tư</strong>.</li>
@@ -1427,13 +1427,13 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
             <?php if ((int)$trip['is_shared'] === 1): ?>
               <div class="mb-4">
-                <label class="form-label small fw-bold">Liên kết chia sẻ chỉ đọc của chuyến đi:</label>
+                <label for="shareLinkInput" class="form-label small fw-bold">Liên kết chia sẻ chỉ đọc của chuyến đi:</label>
                 <div class="d-flex flex-wrap gap-2">
                   <input type="text" id="shareLinkInput" class="form-control bg-light font-monospace flex-grow-1" style="max-width: 460px;" value="<?= e($shareUrl) ?>" readonly>
                   <button type="button" class="btn-cin-amber" onclick="copyToClipboard('shareLinkInput', this)">
                     <i class="bi bi-clipboard"></i>Sao chép liên kết
                   </button>
-                  <a href="share.php?token=<?= urlencode((string)$trip['share_token']) ?>" target="_blank" class="btn-cin-ink">
+                  <a href="share.php?token=<?= urlencode((string)$trip['share_token']) ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-ink">
                     <i class="bi bi-box-arrow-up-right"></i>Mở xem thử
                   </a>
                 </div>
@@ -1457,14 +1457,14 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL SỬA THÔNG TIN CHUYẾN ĐI & NGÀY ĐI/VỀ -->
 <div class="modal fade" id="editTripModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">ĐIỀU CHỈNH HỒ SƠ</span>
           <h5 class="modal-title mb-0">Cập nhật thông tin chuyến đi</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="row g-3">
@@ -1473,36 +1473,36 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <input type="hidden" name="redirect_tab" value="<?= e($activeTab) ?>">
 
           <div class="col-md-8">
-            <label class="form-label">Tên chuyến đi</label>
-            <input type="text" name="title" class="form-control" value="<?= e($trip['title']) ?>" required>
+            <label for="et_title" class="form-label">Tên chuyến đi</label>
+            <input id="et_title" type="text" name="title" class="form-control" value="<?= e($trip['title']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Số người</label>
-            <input type="number" name="pax_count" class="form-control font-monospace" min="1" max="50" value="<?= (int)$trip['pax_count'] ?>" required>
+            <label for="et_pax" class="form-label">Số người</label>
+            <input id="et_pax" type="number" name="pax_count" class="form-control font-monospace" min="1" max="50" value="<?= (int)$trip['pax_count'] ?>" autocomplete="off" required>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Điểm đến chính</label>
-            <input type="text" name="main_destination" class="form-control" value="<?= e($trip['main_destination']) ?>" required>
+            <label for="et_dest" class="form-label">Điểm đến chính</label>
+            <input id="et_dest" type="text" name="main_destination" class="form-control" value="<?= e($trip['main_destination']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Điểm xuất phát</label>
-            <input type="text" name="departure_point" class="form-control" value="<?= e($trip['departure_point']) ?>" required>
+            <label for="et_dep" class="form-label">Điểm xuất phát</label>
+            <input id="et_dep" type="text" name="departure_point" class="form-control" value="<?= e($trip['departure_point']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ngày đi</label>
-            <input type="date" name="start_date" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>" required>
+            <label for="et_start" class="form-label">Ngày đi</label>
+            <input id="et_start" type="date" name="start_date" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ngày về</label>
-            <input type="date" name="end_date" class="form-control font-monospace" value="<?= e($trip['end_date']) ?>" required>
+            <label for="et_end" class="form-label">Ngày về</label>
+            <input id="et_end" type="date" name="end_date" class="form-control font-monospace" value="<?= e($trip['end_date']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ngân sách tổng (VNĐ)</label>
-            <input type="number" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="50000" value="<?= (float)$trip['total_budget'] ?>" required>
+            <label for="et_budget" class="form-label">Ngân sách tổng (VNĐ)</label>
+            <input id="et_budget" type="number" name="total_budget" class="form-control font-monospace" min="0" max="200000000" step="50000" value="<?= (float)$trip['total_budget'] ?>" autocomplete="off" required>
           </div>
           <div class="col-12">
-            <label class="form-label">Mô tả chuyến đi</label>
-            <textarea name="description" rows="2" class="form-control"><?= e($trip['description']) ?></textarea>
+            <label for="et_desc" class="form-label">Mô tả chuyến đi</label>
+            <textarea id="et_desc" name="description" rows="2" class="form-control" autocomplete="off"><?= e($trip['description']) ?></textarea>
           </div>
           <div class="col-12">
             <div class="field-spec-box mt-0">
@@ -1522,26 +1522,26 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL THÊM NGÀY LỊCH TRÌNH -->
 <div class="modal fade" id="addDayModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">MỞ RỘNG LỘ TRÌNH</span>
           <h5 class="modal-title mb-0">Thêm ngày vào lịch trình</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="add_trip_day">
           <div class="mb-3">
-            <label class="form-label">Tiêu đề ngày mới</label>
-            <input type="text" name="day_title" class="form-control" placeholder="VD: Ngày 4: Khám phá thêm điểm lân cận" required>
+            <label for="ad_day_title" class="form-label">Tiêu đề ngày mới</label>
+            <input id="ad_day_title" type="text" name="day_title" class="form-control" placeholder="VD: Ngày 4: Khám phá thêm điểm lân cận" autocomplete="off" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">Ghi chú di chuyển trong ngày</label>
-            <input type="text" name="day_notes" class="form-control" placeholder="VD: Thuê xe máy đi bản...">
+            <label for="ad_day_notes" class="form-label">Ghi chú di chuyển trong ngày</label>
+            <input id="ad_day_notes" type="text" name="day_notes" class="form-control" placeholder="VD: Thuê xe máy đi bản…" autocomplete="off">
           </div>
           <button type="submit" class="btn-cin-amber w-100 justify-content-center py-2">
             <i class="bi bi-plus-circle"></i>Thêm ngày lịch trình
@@ -1554,14 +1554,14 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL THÊM / CHỈNH SỬA HOẠT ĐỘNG VÀO NGÀY (UC07.8 & UC07.9) -->
 <div class="modal fade" id="addActivityModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">ĐIỀU PHỐI HOẠT ĐỘNG</span>
           <h5 class="modal-title mb-0" id="activityModalTitle">Thêm hoạt động vào lịch trình cá nhân</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="row g-3">
@@ -1570,7 +1570,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <input type="hidden" name="activity_id" id="act_id_input" value="0">
 
           <div class="col-md-6">
-            <label class="form-label">Chọn Ngày thực hiện</label>
+            <label for="modal_trip_day_id" class="form-label">Chọn Ngày thực hiện</label>
             <select name="trip_day_id" id="modal_trip_day_id" class="form-select" required>
               <?php foreach ($daysData as $dOpt): ?>
                 <option value="<?= (int)$dOpt['id'] ?>">
@@ -1581,7 +1581,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Loại hoạt động</label>
+            <label for="act_type_input" class="form-label">Loại hoạt động</label>
             <select name="activity_type" id="act_type_input" class="form-select">
               <option value="attraction">Tham quan</option>
               <option value="food">Ăn uống</option>
@@ -1592,7 +1592,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Gắn với Địa điểm trong hệ thống (tùy chọn)</label>
+            <label for="act_loc_input" class="form-label">Gắn với Địa điểm trong hệ thống (tùy chọn)</label>
             <select name="location_id" id="act_loc_input" class="form-select" onchange="fillActivityFromLocation(this)">
               <option value="">-- Hoạt động tự nhập (không gắn địa điểm cố định) --</option>
               <?php foreach ($allLocations as $al): ?>
@@ -1604,31 +1604,31 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Tên hoạt động</label>
-            <input type="text" name="title" id="act_title_input" class="form-control" placeholder="VD: Ngắm bình minh đồi chè / Ăn trưa bê chao" required>
+            <label for="act_title_input" class="form-label">Tên hoạt động</label>
+            <input type="text" name="title" id="act_title_input" class="form-control" placeholder="VD: Ngắm bình minh đồi chè / Ăn trưa bê chao" autocomplete="off" required>
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Giờ bắt đầu</label>
-            <input type="time" name="start_time" id="act_start_input" class="form-control font-monospace" value="08:30">
+            <label for="act_start_input" class="form-label">Giờ bắt đầu</label>
+            <input type="time" name="start_time" id="act_start_input" class="form-control font-monospace" value="08:30" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Giờ kết thúc</label>
-            <input type="time" name="end_time" id="act_end_input" class="form-control font-monospace" value="10:30">
+            <label for="act_end_input" class="form-label">Giờ kết thúc</label>
+            <input type="time" name="end_time" id="act_end_input" class="form-control font-monospace" value="10:30" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" id="act_cost_input" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0">
-          </div>
-
-          <div class="col-12">
-            <label class="form-label">Mô tả hoạt động</label>
-            <input type="text" name="description" id="act_desc_input" class="form-control" placeholder="Chi tiết trải nghiệm, món ăn dự định gọi...">
+            <label for="act_cost_input" class="form-label">Chi phí dự kiến (VNĐ)</label>
+            <input type="number" name="estimated_cost" id="act_cost_input" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" autocomplete="off">
           </div>
 
           <div class="col-12">
-            <label class="form-label">Ghi chú riêng</label>
-            <input type="text" name="notes" id="act_notes_input" class="form-control" placeholder="VD: Nhớ mang áo khoác, đặt bàn trước 30p...">
+            <label for="act_desc_input" class="form-label">Mô tả hoạt động</label>
+            <input type="text" name="description" id="act_desc_input" class="form-control" placeholder="Chi tiết trải nghiệm, món ăn dự định gọi…" autocomplete="off">
+          </div>
+
+          <div class="col-12">
+            <label for="act_notes_input" class="form-label">Ghi chú riêng</label>
+            <input type="text" name="notes" id="act_notes_input" class="form-control" placeholder="VD: Nhớ mang áo khoác, đặt bàn trước 30p…" autocomplete="off">
           </div>
 
           <div class="col-12">
@@ -1653,14 +1653,14 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL THÊM / SỬA KHOẢN CHI (M6) -->
 <div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">SỔ CÁI NGÂN SÁCH</span>
           <h5 class="modal-title mb-0" id="expenseModalTitle">Thêm / Cập nhật Khoản chi</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="row g-3">
@@ -1669,7 +1669,7 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <input type="hidden" name="expense_id" id="exp_id_field" value="0">
 
           <div class="col-md-5">
-            <label class="form-label">Nhóm chi phí</label>
+            <label for="exp_cat_field" class="form-label">Nhóm chi phí</label>
             <select name="expense_category" id="exp_cat_field" class="form-select">
               <option value="food">Ăn uống</option>
               <option value="transport">Di chuyển</option>
@@ -1680,24 +1680,24 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
             </select>
           </div>
           <div class="col-md-7">
-            <label class="form-label">Ngày chi</label>
-            <input type="date" name="expense_date" id="exp_date_field" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>">
+            <label for="exp_date_field" class="form-label">Ngày chi</label>
+            <input type="date" name="expense_date" id="exp_date_field" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>" autocomplete="off">
           </div>
           <div class="col-12">
-            <label class="form-label">Tên khoản chi</label>
-            <input type="text" name="title" id="exp_title_field" class="form-control" placeholder="VD: Ăn trưa cá hồi / Vé đò Tràng An..." required>
+            <label for="exp_title_field" class="form-label">Tên khoản chi</label>
+            <input type="text" name="title" id="exp_title_field" class="form-control" placeholder="VD: Ăn trưa cá hồi / Vé đò Tràng An…" autocomplete="off" required>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Số tiền Dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_amount" id="exp_est_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" required>
+            <label for="exp_est_field" class="form-label">Số tiền Dự kiến (VNĐ)</label>
+            <input type="number" name="estimated_amount" id="exp_est_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" autocomplete="off" required>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Số tiền Thực tế đã chi (VNĐ)</label>
-            <input type="number" name="actual_amount" id="exp_act_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" required>
+            <label for="exp_act_field" class="form-label">Số tiền Thực tế đã chi (VNĐ)</label>
+            <input type="number" name="actual_amount" id="exp_act_field" class="form-control font-monospace" min="0" max="100000000" step="10000" value="0" autocomplete="off" required>
           </div>
           <div class="col-12">
-            <label class="form-label">Ghi chú</label>
-            <input type="text" name="notes" id="exp_notes_field" class="form-control" placeholder="Ghi chú hóa đơn, người thanh toán...">
+            <label for="exp_notes_field" class="form-label">Ghi chú</label>
+            <input type="text" name="notes" id="exp_notes_field" class="form-control" placeholder="Ghi chú hóa đơn, người thanh toán…" autocomplete="off">
           </div>
           <div class="col-12">
             <button type="submit" class="btn-cin-amber w-100 justify-content-center py-2">
@@ -1712,14 +1712,14 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL THÊM LƯU TRÚ (M6) -->
 <div class="modal fade" id="addAccommodationModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">Kế hoạch lưu trú</span>
           <h5 class="modal-title mb-0">Thêm nơi lưu trú cho chuyến đi</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="row g-3">
@@ -1727,8 +1727,8 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <input type="hidden" name="action" value="add_accommodation">
 
           <div class="col-md-6">
-            <label class="form-label">Chọn nơi lưu trú trong hệ thống (tùy chọn)</label>
-            <select name="location_id" class="form-select">
+            <label for="acc_loc_id" class="form-label">Chọn nơi lưu trú trong hệ thống (tùy chọn)</label>
+            <select id="acc_loc_id" name="location_id" class="form-select">
               <option value="">-- Tự nhập nơi lưu trú ngoài danh sách --</option>
               <?php foreach ($allLocations as $al): ?>
                 <?php if ($al['location_type'] === 'stay'): ?>
@@ -1738,51 +1738,51 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Tên Homestay / Khách sạn</label>
-            <input type="text" name="stay_name" class="form-control" placeholder="Nhập tên hoặc để trống nếu đã chọn ở trên">
+            <label for="acc_stay_name" class="form-label">Tên Homestay / Khách sạn</label>
+            <input id="acc_stay_name" type="text" name="stay_name" class="form-control" placeholder="Nhập tên hoặc để trống nếu đã chọn ở trên" autocomplete="off">
           </div>
           <div class="col-md-8">
-            <label class="form-label">Địa chỉ</label>
-            <input type="text" name="address" class="form-control" placeholder="Địa chỉ nơi lưu trú">
+            <label for="acc_address" class="form-label">Địa chỉ</label>
+            <input id="acc_address" type="text" name="address" class="form-control" placeholder="Địa chỉ nơi lưu trú" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Trạng thái đặt phòng</label>
-            <select name="booking_status" class="form-select">
+            <label for="acc_booking_status" class="form-label">Trạng thái đặt phòng</label>
+            <select id="acc_booking_status" name="booking_status" class="form-select">
               <option value="planned">Dự kiến</option>
               <option value="booked">Đã đặt phòng</option>
             </select>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ngày Check-in</label>
-            <input type="date" name="checkin_date" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>">
+            <label for="acc_checkin" class="form-label">Ngày Check-in</label>
+            <input id="acc_checkin" type="date" name="checkin_date" class="form-control font-monospace" value="<?= e($trip['start_date']) ?>" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ngày Check-out</label>
-            <input type="date" name="checkout_date" class="form-control font-monospace" value="<?= e($trip['end_date']) ?>">
+            <label for="acc_checkout" class="form-label">Ngày Check-out</label>
+            <input id="acc_checkout" type="date" name="checkout_date" class="form-control font-monospace" value="<?= e($trip['end_date']) ?>" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Số lượng phòng</label>
-            <input type="number" name="room_count" class="form-control font-monospace" min="1" max="100" value="1">
+            <label for="acc_rooms" class="form-label">Số lượng phòng</label>
+            <input id="acc_rooms" type="number" name="room_count" class="form-control font-monospace" min="1" max="100" value="1" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Tổng chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="750000">
+            <label for="acc_est_cost" class="form-label">Tổng chi phí dự kiến (VNĐ)</label>
+            <input id="acc_est_cost" type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="750000" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Chi phí thực tế đã trả (VNĐ)</label>
-            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0">
+            <label for="acc_act_cost" class="form-label">Chi phí thực tế đã trả (VNĐ)</label>
+            <input id="acc_act_cost" type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Liên hệ chủ nhà / Lễ tân (Ẩn khi chia sẻ)</label>
-            <input type="text" name="contact_info" class="form-control font-monospace" placeholder="09xxxxxxxx">
+            <label for="acc_contact" class="form-label">Liên hệ chủ nhà / Lễ tân (Ẩn khi chia sẻ)</label>
+            <input id="acc_contact" type="text" name="contact_info" class="form-control font-monospace" placeholder="09xxxxxxxx" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Mã đặt chỗ (Ẩn khi chia sẻ)</label>
-            <input type="text" name="booking_code" class="form-control font-monospace" placeholder="VD: BKG-8892">
+            <label for="acc_booking_code" class="form-label">Mã đặt chỗ (Ẩn khi chia sẻ)</label>
+            <input id="acc_booking_code" type="text" name="booking_code" class="form-control font-monospace" placeholder="VD: BKG-8892" autocomplete="off">
           </div>
           <div class="col-12">
-            <label class="form-label">Ghi chú</label>
-            <input type="text" name="notes" class="form-control" placeholder="Giờ nhận phòng, tiền cọc...">
+            <label for="acc_notes" class="form-label">Ghi chú</label>
+            <input id="acc_notes" type="text" name="notes" class="form-control" placeholder="Giờ nhận phòng, tiền cọc…" autocomplete="off">
           </div>
           <div class="col-12">
             <div class="form-check field-spec-box mt-0">
@@ -1805,14 +1805,14 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
 
 <!-- MODAL THÊM PHƯƠNG TIỆN (M6) -->
 <div class="modal fade" id="addTransportModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.64rem;">Phương tiện di chuyển</span>
           <h5 class="modal-title mb-0">Thêm phương tiện di chuyển</h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <form action="trip_detail.php?id=<?= $tripId ?>" method="post" class="row g-3">
@@ -1820,40 +1820,40 @@ $hasUnfinishedChecklist = $checklistDone < $checklistTotal;
           <input type="hidden" name="action" value="add_transport">
 
           <div class="col-md-4">
-            <label class="form-label">Loại phương tiện</label>
-            <input type="text" name="transport_type" class="form-control" value="Xe Limousine khứ hồi" required>
+            <label for="tr_type" class="form-label">Loại phương tiện</label>
+            <input id="tr_type" type="text" name="transport_type" class="form-control" value="Xe Limousine khứ hồi" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Điểm đi</label>
-            <input type="text" name="departure_point" class="form-control" value="<?= e($trip['departure_point']) ?>" required>
+            <label for="tr_dep_pt" class="form-label">Điểm đi</label>
+            <input id="tr_dep_pt" type="text" name="departure_point" class="form-control" value="<?= e($trip['departure_point']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Điểm đến</label>
-            <input type="text" name="arrival_point" class="form-control" value="<?= e($trip['main_destination']) ?>" required>
+            <label for="tr_arr_pt" class="form-label">Điểm đến</label>
+            <input id="tr_arr_pt" type="text" name="arrival_point" class="form-control" value="<?= e($trip['main_destination']) ?>" autocomplete="off" required>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Thời gian khởi hành</label>
-            <input type="datetime-local" name="departure_datetime" class="form-control font-monospace">
+            <label for="tr_dep_dt" class="form-label">Thời gian khởi hành</label>
+            <input id="tr_dep_dt" type="datetime-local" name="departure_datetime" class="form-control font-monospace" autocomplete="off">
           </div>
           <div class="col-md-6">
-            <label class="form-label">Thời gian đến dự kiến</label>
-            <input type="datetime-local" name="arrival_datetime" class="form-control font-monospace">
+            <label for="tr_arr_dt" class="form-label">Thời gian đến dự kiến</label>
+            <input id="tr_arr_dt" type="datetime-local" name="arrival_datetime" class="form-control font-monospace" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Chi phí dự kiến (VNĐ)</label>
-            <input type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="500000">
+            <label for="tr_est" class="form-label">Chi phí dự kiến (VNĐ)</label>
+            <input id="tr_est" type="number" name="estimated_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="500000" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Chi phí thực tế (VNĐ)</label>
-            <input type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0">
+            <label for="tr_act" class="form-label">Chi phí thực tế (VNĐ)</label>
+            <input id="tr_act" type="number" name="actual_cost" class="form-control font-monospace" min="0" max="100000000" step="50000" value="0" autocomplete="off">
           </div>
           <div class="col-md-4">
-            <label class="form-label">Mã vé / Đặt chỗ (Riêng tư)</label>
-            <input type="text" name="booking_code" class="form-control font-monospace" placeholder="VD: LIM-992">
+            <label for="tr_booking" class="form-label">Mã vé / Đặt chỗ (Riêng tư)</label>
+            <input id="tr_booking" type="text" name="booking_code" class="form-control font-monospace" placeholder="VD: LIM-992" autocomplete="off">
           </div>
           <div class="col-12">
-            <label class="form-label">Ghi chú nhà xe / biển số</label>
-            <input type="text" name="notes" class="form-control">
+            <label for="tr_notes" class="form-label">Ghi chú nhà xe / biển số</label>
+            <input id="tr_notes" type="text" name="notes" class="form-control" autocomplete="off">
           </div>
           <div class="col-12">
             <div class="form-check field-spec-box mt-0">
