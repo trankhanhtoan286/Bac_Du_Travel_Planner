@@ -14,6 +14,7 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
   ));
 
+  const MIN_AI_BUDGET = 200000;
   const MAX_AI_BUDGET = 200000000;
   const fmtVnd = (n) => {
     const raw = Number(n);
@@ -26,12 +27,15 @@
     return val.toLocaleString('vi-VN') + ' đ';
   };
 
-  // Compute upcoming Saturday as default departure date (YYYY-MM-DD)
+  // Compute upcoming Saturday as default departure date in local time (YYYY-MM-DD)
   const nextSaturdayIso = () => {
     const d = new Date();
     const diff = (6 - d.getDay() + 7) % 7 || 7;
     d.setDate(d.getDate() + diff);
-    return d.toISOString().slice(0, 10);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   };
 
   const userName = String(cfg.userName || '').trim();
@@ -45,6 +49,16 @@
   } : {
     1: 'Mộc Châu', 2: 'Hà Giang', 3: 'Sa Pa', 4: 'Ninh Bình',
     5: 'Hạ Long', 6: 'Cao Bằng', 7: 'Hà Nội', 8: 'Pù Luông',
+  };
+
+  const SUBREGION_LABELS = isEn() ? {
+    moc_chau: 'Moc Chau', ta_xua: 'Ta Xua', sa_pa: 'Sa Pa', y_ty: 'Y Ty',
+    ha_long: 'Ha Long', co_to: 'Co To', yen_tu: 'Yen Tu',
+    mai_chau: 'Mai Chau', pu_luong: 'Pu Luong',
+  } : {
+    moc_chau: 'Mộc Châu', ta_xua: 'Tà Xùa', sa_pa: 'Sa Pa', y_ty: 'Y Tý',
+    ha_long: 'Hạ Long', co_to: 'Cô Tô', yen_tu: 'Yên Tử',
+    mai_chau: 'Mai Châu', pu_luong: 'Pù Luông',
   };
 
   const SEASON_STARTERS = {
@@ -166,7 +180,8 @@
     dateLabel: '02 · Departure Date',
     daysLabel: '03 · Duration',
     paxLabel: '04 · Travelers',
-    budgetLabel: '05 · Max Budget (VND)',
+    budgetLabel: '05 · Budget Cap (VND)',
+    budgetMaxNote: '· Max 200M VND',
     runBtn: 'Build Budget Itinerary',
     placeholder: 'Ask seasons, food, or plan a trip…',
     sendLabel: 'Send message',
@@ -228,9 +243,10 @@
     dateLabel: '02 · Ngày khởi hành',
     daysLabel: '03 · Thời gian',
     paxLabel: '04 · Số người',
-    budgetLabel: '05 · Ngân sách tối đa (VNĐ)',
+    budgetLabel: '05 · Ngân sách (VNĐ)',
+    budgetMaxNote: '· Tối đa 200 triệu',
     runBtn: 'Lên lịch trình theo bộ lọc',
-    placeholder: 'Hỏi mùa đẹp, món ngon hoặc nhập yêu cầu đi chơi…',
+    placeholder: 'Hỏi mùa đẹp, món ngon hoặc lập lịch…',
     sendLabel: 'Gửi tin nhắn',
     welcome: userName
       ? `Chào ${userName}! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.`
@@ -285,6 +301,8 @@
   let sessionExpired = false;
   let hasRestored = false;
   let userEditedBudget = false;
+  let budgetCappedNotice = false;
+  let lastSubregion = '';
   let savedTurns = [];
 
   const isAuthenticated = () => Boolean(cfg.isLoggedIn) && !sessionExpired;
@@ -317,6 +335,7 @@
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'false');
   panel.setAttribute('aria-label', L.title);
+  panel.setAttribute('tabindex', '-1');
   panel.innerHTML = `
     <div class="bd-ai-header">
       <div>
@@ -356,8 +375,8 @@
         </div>
         <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
-          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="200000000" step="100000" value="4000000">
-          <div class="bd-ai-field-hint" id="bdAiBudgetHint"></div>
+          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="200000000" step="100000" value="4000000" aria-describedby="bdAiBudgetHint">
+          <div class="bd-ai-field-hint" id="bdAiBudgetHint" aria-live="polite"></div>
         </div>
       </div>
       <div class="bd-ai-style-chips" id="bdAiStyles">${styleChipsHtml}</div>
@@ -395,16 +414,59 @@
   const elForm = document.getElementById('bdAiForm');
   const elInput = document.getElementById('bdAiInput');
 
+  function computeSuggestedBudget() {
+    const p = Math.max(1, Math.min(20, parseInt(elPax ? elPax.value : '2', 10) || 2));
+    const d = Math.max(1, Math.min(5, parseInt(elDays ? elDays.value : '2', 10) || 2));
+    return Math.min(MAX_AI_BUDGET, Math.max(2000000, Math.round((p * d * 1000000) / 500000) * 500000));
+  }
+
+  function clampPax(commitEmpty = false) {
+    if (!elPax) return 2;
+    const rawStr = String(elPax.value || '').trim();
+    if (rawStr === '') {
+      if (commitEmpty) elPax.value = '2';
+      return 2;
+    }
+    const parsed = parseInt(rawStr, 10);
+    if (!Number.isFinite(parsed)) {
+      if (commitEmpty) elPax.value = '2';
+      return 2;
+    }
+    const clamped = Math.max(1, Math.min(20, parsed));
+    if (String(clamped) !== rawStr) {
+      elPax.value = String(clamped);
+    }
+    return clamped;
+  }
+
+  function commitBudgetOnBlurOrSubmit() {
+    if (!elBudget) return;
+    const rawStr = String(elBudget.value || '').trim();
+    const raw = Number(rawStr);
+    if (rawStr === '' || !Number.isFinite(raw) || raw < MIN_AI_BUDGET) {
+      elBudget.value = String(userEditedBudget ? MIN_AI_BUDGET : computeSuggestedBudget());
+      budgetCappedNotice = false;
+    } else if (raw > MAX_AI_BUDGET) {
+      elBudget.value = String(MAX_AI_BUDGET);
+      budgetCappedNotice = true;
+    }
+    updateBudgetHint();
+    writeStorage();
+  }
+
   function updateBudgetHint() {
     if (!elBudgetHint || !elBudget || !elPax) return;
     const paxVal = Math.max(1, Math.min(20, parseInt(elPax.value, 10) || 2));
-    const budVal = Math.max(0, Number(elBudget.value) || 0);
-    if (budVal <= 0) {
-      elBudgetHint.textContent = '';
+    const budVal = Number(elBudget.value);
+    const capNote = budgetCappedNotice ? L.budgetMaxNote : '';
+    if (!Number.isFinite(budVal) || budVal <= 0) {
+      elBudgetHint.textContent = capNote;
       return;
     }
     const perPax = Math.round(budVal / paxVal);
-    elBudgetHint.textContent = `≈ ${fmtVnd(perPax)} ${L.perPersonUnit}`;
+    elBudgetHint.textContent = capNote
+      ? `≈ ${fmtVnd(perPax)} ${L.perPersonUnit} ${capNote}`
+      : `≈ ${fmtVnd(perPax)} ${L.perPersonUnit}`;
   }
   updateBudgetHint();
 
@@ -436,6 +498,7 @@
           pax: elPax ? elPax.value : '2',
           budget: elBudget ? elBudget.value : '4000000',
           budgetExplicit: userEditedBudget,
+          subregion: lastSubregion,
           style: activeStyle,
         },
       };
@@ -571,9 +634,14 @@
     }
     if (pf.start_date && elStartDate) elStartDate.value = String(pf.start_date);
     if (pf.days && elDays) elDays.value = String(pf.days);
-    if (pf.pax_count && elPax) elPax.value = String(pf.pax_count);
-    if (pf.total_budget && elBudget) elBudget.value = String(Math.round(pf.total_budget));
+    if (pf.pax_count && elPax) elPax.value = String(Math.max(1, Math.min(20, parseInt(pf.pax_count, 10) || 2)));
+    if (pf.total_budget && elBudget) {
+      const clampedBud = Math.max(MIN_AI_BUDGET, Math.min(MAX_AI_BUDGET, Math.round(Number(pf.total_budget) || MIN_AI_BUDGET)));
+      elBudget.value = String(clampedBud);
+      budgetCappedNotice = Number(pf.total_budget) > MAX_AI_BUDGET;
+    }
     if (typeof pf.budget_explicit === 'boolean') userEditedBudget = pf.budget_explicit;
+    if (typeof pf.subregion_hint === 'string') lastSubregion = pf.subregion_hint.trim();
     if (pf.style) applyStyleSelection(pf.style);
     updateBudgetHint();
     writeStorage();
@@ -591,31 +659,48 @@
       const placesWrap = document.createElement('div');
       placesWrap.className = 'bd-ai-qa-places';
       data.related_locations.forEach((loc) => {
-        const a = document.createElement('a');
-        a.className = 'bd-ai-place-pill';
-        a.href = `location_detail.php?id=${Number(loc.id)}`;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span><i class="bi bi-arrow-up-right bd-ai-pill-ext" aria-hidden="true"></i>`;
-        placesWrap.appendChild(a);
+        const locId = parseInt(loc.id, 10);
+        if (Number.isFinite(locId) && locId > 0) {
+          const a = document.createElement('a');
+          a.className = 'bd-ai-place-pill';
+          a.href = `location_detail.php?id=${locId}`;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span><i class="bi bi-arrow-up-right bd-ai-pill-ext" aria-hidden="true"></i>`;
+          placesWrap.appendChild(a);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'bd-ai-place-pill';
+          span.innerHTML = `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>${esc(loc.name)}</span>`;
+          placesWrap.appendChild(span);
+        }
       });
       div.appendChild(placesWrap);
     }
 
     const sugProvId = Number(data.suggested_province || 0);
+    const ctaSubregion = String(data.suggested_subregion || '').trim();
+    const focusSub = String(data.suggested_subregion_name || '').trim()
+      || (ctaSubregion ? (SUBREGION_LABELS[ctaSubregion] || '') : '');
     if (sugProvId > 0) {
       const sugProvName = String(data.suggested_province_name || SHORT_PROVINCES[sugProvId] || '').trim();
-      const ctaLabel = sugProvName ? L.qaPlanNamed(sugProvName) : L.qaPlanBtn;
+      const ctaTargetName = focusSub || sugProvName;
+      const ctaLabel = ctaTargetName ? L.qaPlanNamed(ctaTargetName) : L.qaPlanBtn;
       const cta = document.createElement('button');
       cta.type = 'button';
       cta.className = 'bd-ai-qa-plan-cta';
       cta.innerHTML = `<i class="bi bi-magic" aria-hidden="true"></i><span>${esc(ctaLabel)}</span>`;
       cta.addEventListener('click', () => {
         if (elProv) {
-          elProv.value = String(sugProvId);
-          writeStorage();
+          const hasOpt = Array.from(elProv.options).some((o) => o.value === String(sugProvId));
+          if (hasOpt) elProv.value = String(sugProvId);
         }
-        submitRequest('', true);
+        lastSubregion = ctaSubregion;
+        writeStorage();
+        const ctaPrompt = focusSub
+          ? (isEn() ? `Plan a ${focusSub} trip` : `Lập lịch trình ${focusSub}`)
+          : '';
+        submitRequest(ctaPrompt, true, { subregionHint: ctaSubregion });
       });
       div.appendChild(cta);
     }
@@ -629,6 +714,8 @@
         related_locations: Array.isArray(data.related_locations) ? data.related_locations : [],
         suggested_province: sugProvId,
         suggested_province_name: String(data.suggested_province_name || SHORT_PROVINCES[sugProvId] || ''),
+        suggested_subregion: ctaSubregion,
+        suggested_subregion_name: focusSub,
       });
     }
   }
@@ -646,7 +733,8 @@
       const card = document.createElement('div');
       card.className = 'bd-ai-plan-card';
 
-      const pct = Math.min(100, Math.max(0, Number(plan.budget_percent || 0)));
+      const rawPct = Number(plan.budget_percent);
+      const pct = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, Math.round(rawPct))) : 0;
       const isWarn = plan.budget_status === 'under_minimum' || plan.budget_status === 'tight';
       const br = plan.breakdown || {};
       const paxCount = Math.max(1, Number(plan.pax_count || 1));
@@ -663,8 +751,9 @@
 
       const daysHtml = (plan.days_list || []).map((day) => {
         const actsHtml = (day.activities || []).map((a) => {
-          const titlePart = a.location_id
-            ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(a.location_id)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>`
+          const actLocId = parseInt(a.location_id, 10);
+          const titlePart = Number.isFinite(actLocId) && actLocId > 0
+            ? `<a class="bd-ai-act-link" href="location_detail.php?id=${actLocId}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>`
             : `<span>${esc(a.title)}</span>`;
           const costText = a.display_cost_label ? String(a.display_cost_label) : fmtVnd(a.estimated_cost);
           const costCls = a.display_cost_label ? 'bd-ai-act-cost bd-ai-act-cost--ref' : 'bd-ai-act-cost';
@@ -681,8 +770,9 @@
       let logisticsRows = '';
       if (plan.accommodation) {
         const acc = plan.accommodation;
-        const accNameHtml = acc.location_id
-          ? `<a class="bd-ai-act-link" href="location_detail.php?id=${Number(acc.location_id)}" target="_blank" rel="noopener noreferrer">${esc(acc.stay_name)}</a>`
+        const accLocId = parseInt(acc.location_id, 10);
+        const accNameHtml = Number.isFinite(accLocId) && accLocId > 0
+          ? `<a class="bd-ai-act-link" href="location_detail.php?id=${accLocId}" target="_blank" rel="noopener noreferrer">${esc(acc.stay_name)}</a>`
           : `<strong>${esc(acc.stay_name)}</strong>`;
         const accRooms = Math.max(1, Number(acc.room_count || 1));
         const accNights = Math.max(1, Number(acc.nights || plan.nights || 1));
@@ -778,9 +868,16 @@
     }
 
     elMessages.appendChild(div);
+    if (plan && window.innerHeight <= 760 && !isPhoneViewport()) {
+      setFilterCollapsed(true);
+    }
     scrollBottom();
 
     if (persist) {
+      if (plan && typeof plan.subregion_hint === 'string') {
+        lastSubregion = plan.subregion_hint.trim();
+        writeStorage();
+      }
       pushTurn('plan', {
         reply: data.reply || '',
         intent: data.intent || 'plan',
@@ -807,28 +904,35 @@
       if (!opts.pax && f.pax && elPax) elPax.value = String(f.pax);
       if (!opts.budget && f.budget && elBudget) elBudget.value = String(f.budget);
       if (typeof f.budgetExplicit === 'boolean') userEditedBudget = f.budgetExplicit;
+      if (typeof f.subregion === 'string') lastSubregion = f.subregion.trim();
       if (f.style) applyStyleSelection(f.style);
+      budgetCappedNotice = false;
       updateBudgetHint();
     }
 
     const turns = saved && Array.isArray(saved.turns) ? saved.turns.slice(-MAX_TURNS) : [];
     savedTurns = turns;
 
-    elMessages.innerHTML = '';
-    appendBotText(L.welcome, turns.length === 0, false);
+    elMessages.setAttribute('aria-live', 'off');
+    try {
+      elMessages.innerHTML = '';
+      appendBotText(L.welcome, turns.length === 0, false);
 
-    turns.forEach((turn) => {
-      if (!turn || typeof turn !== 'object') return;
-      if (turn.kind === 'user') {
-        appendUserMsg(String(turn.payload || ''), false);
-      } else if (turn.kind === 'qa' && turn.payload) {
-        renderQaMessage(turn.payload, false);
-      } else if (turn.kind === 'plan' && turn.payload) {
-        renderPlanMessage(turn.payload, false);
-      } else if (turn.kind === 'text') {
-        appendBotText(String(turn.payload || ''), false, false);
-      }
-    });
+      turns.forEach((turn) => {
+        if (!turn || typeof turn !== 'object') return;
+        if (turn.kind === 'user') {
+          appendUserMsg(String(turn.payload || ''), false);
+        } else if (turn.kind === 'qa' && turn.payload) {
+          renderQaMessage(turn.payload, false);
+        } else if (turn.kind === 'plan' && turn.payload) {
+          renderPlanMessage(turn.payload, false);
+        } else if (turn.kind === 'text') {
+          appendBotText(String(turn.payload || ''), false, false);
+        }
+      });
+    } finally {
+      elMessages.setAttribute('aria-live', 'polite');
+    }
   }
 
   async function handleSavePlan(planToken, btn) {
@@ -837,6 +941,30 @@
       return;
     }
     if (!planToken || btn.disabled) return;
+    const foot = btn.closest('.bd-ai-plan-foot');
+    if (foot) {
+      foot.querySelectorAll('.bd-ai-save-err').forEach((node) => node.remove());
+    }
+    const showSaveError = (errText) => {
+      const msgText = String(errText || L.errGeneric);
+      if (foot) {
+        const errEl = document.createElement('div');
+        errEl.className = 'bd-ai-save-err';
+        errEl.setAttribute('role', 'alert');
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-exclamation-triangle-fill';
+        icon.setAttribute('aria-hidden', 'true');
+        const span = document.createElement('span');
+        span.textContent = msgText;
+        errEl.appendChild(icon);
+        errEl.appendChild(span);
+        foot.appendChild(errEl);
+      }
+      if (window.showBacDuToast) {
+        window.showBacDuToast('danger', esc(msgText));
+      }
+    };
+
     btn.disabled = true;
     const origSpan = btn.querySelector('span');
     const origText = origSpan ? origSpan.textContent : '';
@@ -868,17 +996,13 @@
         }
         return;
       }
-      if (data && data.ok && data.redirect_url) {
+      if (res.ok && data && data.ok && data.redirect_url) {
         window.location.href = data.redirect_url;
         return;
       }
-      if (window.showBacDuToast) {
-        window.showBacDuToast('danger', esc((data && data.message) || L.errGeneric));
-      }
+      showSaveError((data && data.message) || L.errGeneric);
     } catch (e) {
-      if (window.showBacDuToast) {
-        window.showBacDuToast('danger', esc(L.errGeneric));
-      }
+      showSaveError(L.errGeneric);
     } finally {
       btn.disabled = false;
       if (origSpan) origSpan.textContent = origText;
@@ -889,6 +1013,18 @@
     if (isBusy || !isAuthenticated()) return;
     clearStorage();
     userEditedBudget = false;
+    budgetCappedNotice = false;
+    lastSubregion = '';
+    if (elProv) {
+      const defProv = String(cfg.defaultProvinceId || '0');
+      const hasDef = Array.from(elProv.options).some((o) => o.value === defProv);
+      if (hasDef) {
+        elProv.value = defProv;
+      } else if (elProv.options.length > 0) {
+        elProv.selectedIndex = 0;
+      }
+    }
+    if (elStartDate) elStartDate.value = nextSaturdayIso();
     if (elDays) elDays.value = '2';
     if (elPax) elPax.value = '2';
     if (elBudget) elBudget.value = '4000000';
@@ -910,7 +1046,7 @@
     }
   }
 
-  async function submitRequest(customMessage, forcePlan = false) {
+  async function submitRequest(customMessage, forcePlan = false, extraOpts = {}) {
     if (!isAuthenticated()) {
       renderLoginGate();
       return;
@@ -928,13 +1064,25 @@
       return;
     }
 
+    clampPax(true);
+    commitBudgetOnBlurOrSubmit();
+
     const provText = elProv.options[elProv.selectedIndex] ? elProv.options[elProv.selectedIndex].text : '';
-    const displayUser = msg || `${provText} · ${elStartDate.value || ''} · ${elDays.value} ${isEn() ? 'days' : 'ngày'} · ${elPax.value} ${isEn() ? 'travelers' : 'người'} · ${fmtVnd(elBudget.value)}`;
+    const displayUser = msg || [
+      provText,
+      elStartDate ? String(elStartDate.value || '').trim() : '',
+      `${elDays ? elDays.value : '2'} ${isEn() ? 'days' : 'ngày'}`,
+      `${elPax ? elPax.value : '2'} ${isEn() ? 'travelers' : 'người'}`,
+      userEditedBudget ? fmtVnd(elBudget.value) : L.autoCapLabel,
+    ].filter(Boolean).join(' · ');
     appendUserMsg(displayUser, true);
 
     const typingEl = appendTypingIndicator();
 
     try {
+      const subHint = (extraOpts && typeof extraOpts.subregionHint === 'string')
+        ? extraOpts.subregionHint.trim()
+        : (forcePlan ? lastSubregion : '');
       const fd = new FormData();
       fd.append('csrf_token', cfg.csrfToken || '');
       fd.append('action', 'chat');
@@ -945,7 +1093,8 @@
       fd.append('days', elDays.value || '2');
       fd.append('pax_count', elPax.value || '2');
       fd.append('total_budget', elBudget.value || '4000000');
-      fd.append('budget_is_explicit', (forcePlan || userEditedBudget) ? '1' : '0');
+      fd.append('budget_is_explicit', userEditedBudget ? '1' : '0');
+      fd.append('subregion_hint', subHint);
       fd.append('style', activeStyle);
 
       const res = await fetch('api/ai_chat.php', {
@@ -1089,7 +1238,7 @@
     const kbOpen = (baselineVpHeight - vpHeight) > 110 || (vpHeight <= 560 && baselineVpHeight >= 660);
     panel.classList.toggle('is-kb-open', kbOpen);
 
-    if (kbOpen && elFilters && !elFilters.contains(document.activeElement) && !elFilters.classList.contains('is-collapsed')) {
+    if (kbOpen && elFilters && !elFilters.contains(document.activeElement) && document.activeElement !== elToggleFilter && !elFilters.classList.contains('is-collapsed')) {
       setFilterCollapsed(true);
     }
 
@@ -1144,7 +1293,11 @@
     if (!isAuthenticated()) {
       renderLoginGate();
       const loginLink = elMessages.querySelector('.bd-ai-gate-btn--primary');
-      if (loginLink && !isTouch) loginLink.focus();
+      if (isPhone) {
+        panel.focus({ preventScroll: true });
+      } else if (loginLink && !isTouch) {
+        loginLink.focus();
+      }
       return;
     }
 
@@ -1174,7 +1327,9 @@
 
     if (opts.autoRun) {
       submitRequest(opts.message || '', true);
-    } else if (!isTouch && !isPhone) {
+    } else if (isPhone) {
+      panel.focus({ preventScroll: true });
+    } else if (!isTouch) {
       elInput.focus();
     }
   }
@@ -1194,7 +1349,9 @@
     panel.setAttribute('aria-modal', 'false');
     unlockBodyScroll();
     fab.setAttribute('aria-expanded', 'false');
-    if (focusWasInside && !isTouchDevice()) fab.focus();
+    if (!document.body.classList.contains('modal-open')) {
+      fab.focus({ preventScroll: true });
+    }
   }
 
   fab.addEventListener('click', () => {
@@ -1207,7 +1364,7 @@
     setFilterCollapsed(!elFilters.classList.contains('is-collapsed'));
   });
 
-  [elInput, elPax, elBudget, elStartDate].forEach((field) => {
+  [elInput, elProv, elDays, elPax, elBudget, elStartDate].forEach((field) => {
     if (!field) return;
     field.addEventListener('focus', () => {
       if (!isPhoneViewport()) return;
@@ -1235,11 +1392,16 @@
 
   if (elBudget) {
     const onBudgetEdit = () => {
-      const raw = Number(elBudget.value);
-      if (Number.isFinite(raw) && raw > MAX_AI_BUDGET) {
+      const rawStr = String(elBudget.value || '').trim();
+      const raw = Number(rawStr);
+      if (rawStr !== '' && Number.isFinite(raw) && raw > MAX_AI_BUDGET) {
         elBudget.value = String(MAX_AI_BUDGET);
-      } else if (!Number.isFinite(raw) || raw < 0) {
-        elBudget.value = '0';
+        budgetCappedNotice = true;
+      } else {
+        budgetCappedNotice = false;
+        if (rawStr !== '' && (!Number.isFinite(raw) || raw < 0)) {
+          elBudget.value = '0';
+        }
       }
       userEditedBudget = true;
       updateBudgetHint();
@@ -1251,29 +1413,50 @@
       }
     });
     elBudget.addEventListener('input', onBudgetEdit);
-    elBudget.addEventListener('change', onBudgetEdit);
+    elBudget.addEventListener('change', () => {
+      onBudgetEdit();
+      commitBudgetOnBlurOrSubmit();
+    });
+    elBudget.addEventListener('blur', commitBudgetOnBlurOrSubmit);
+  }
+
+  if (elPax) {
+    elPax.addEventListener('keydown', (e) => {
+      if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+    elPax.addEventListener('blur', () => {
+      clampPax(true);
+      updateBudgetHint();
+      writeStorage();
+    });
   }
 
   [elPax, elDays].forEach((ctrl) => {
     if (!ctrl) return;
-    const onGroupOrDaysChange = () => {
+    const onGroupOrDaysChange = (isCommit) => {
+      if (ctrl === elPax) clampPax(Boolean(isCommit));
       if (!userEditedBudget && elBudget && elPax && elDays) {
-        const p = Math.max(1, Math.min(20, parseInt(elPax.value, 10) || 2));
-        const d = Math.max(1, Math.min(5, parseInt(elDays.value, 10) || 2));
-        const suggested = Math.max(2000000, Math.round((p * d * 1000000) / 500000) * 500000);
-        elBudget.value = String(suggested);
+        elBudget.value = String(computeSuggestedBudget());
+        budgetCappedNotice = false;
       }
       updateBudgetHint();
       writeStorage();
     };
-    ctrl.addEventListener('input', onGroupOrDaysChange);
-    ctrl.addEventListener('change', onGroupOrDaysChange);
+    ctrl.addEventListener('input', () => onGroupOrDaysChange(false));
+    ctrl.addEventListener('change', () => onGroupOrDaysChange(true));
   });
 
-  [elProv, elStartDate].forEach((ctrl) => {
-    if (!ctrl) return;
-    ctrl.addEventListener('change', () => writeStorage());
-  });
+  if (elProv) {
+    elProv.addEventListener('change', () => {
+      lastSubregion = '';
+      writeStorage();
+    });
+  }
+  if (elStartDate) {
+    elStartDate.addEventListener('change', () => writeStorage());
+  }
 
   elStyles.querySelectorAll('.bd-ai-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -1289,7 +1472,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (!panel.classList.contains('is-open')) return;
+    if (!panel.classList.contains('is-open') || document.body.classList.contains('modal-open')) return;
     if (e.key === 'Escape') {
       closePanel();
       return;
@@ -1297,11 +1480,14 @@
     if (e.key === 'Tab' && isPhoneViewport()) {
       const focusables = Array.from(panel.querySelectorAll(
         'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )).filter((el) => el.offsetParent !== null);
+      )).filter((el) => el.getClientRects().length > 0);
       if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      if (!panel.contains(document.activeElement) || document.activeElement === panel) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {

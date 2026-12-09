@@ -52,6 +52,7 @@
   z-index: 1060;
   width: min(440px, calc(100vw - 24px));
   height: min(670px, calc(100vh - 104px));
+  height: min(670px, calc(100dvh - 104px));
   display: flex;
   flex-direction: column;
   background: #f7f3ea;
@@ -76,28 +77,18 @@
   transform: translateY(0) scale(1);
 }
 
-/* Hide AI FAB/panel whenever a Bootstrap modal is open so bottom buttons are never occluded */
+/* Keep toasts above the open AI panel, below Bootstrap modals, and hidden while a modal is open */
+body.bd-ai-open .cin-toast-stack {
+  z-index: 1065;
+}
+
+/* Hide AI FAB/panel/toasts whenever a Bootstrap modal is open so bottom buttons are never occluded */
 body.modal-open .bd-ai-fab,
-body.modal-open .bd-ai-panel {
+body.modal-open .bd-ai-panel,
+body.modal-open .cin-toast-stack {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
-}
-
-@media (max-width: 575.98px) {
-  .bd-ai-icon-btn {
-    width: 44px !important;
-    height: 44px !important;
-  }
-  .bd-ai-field select,
-  .bd-ai-field input,
-  .bd-ai-chip,
-  .bd-ai-prompt-pill,
-  .bd-ai-refine-chip,
-  .bd-ai-place-pill,
-  .bd-ai-qa-plan-cta {
-    min-height: 44px !important;
-  }
 }
 
 .bd-ai-header {
@@ -110,6 +101,15 @@ body.modal-open .bd-ai-panel {
   justify-content: space-between;
   gap: 0.65rem;
   border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.bd-ai-header > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.bd-ai-header > div:last-child {
+  flex-shrink: 0;
 }
 
 .bd-ai-title {
@@ -179,7 +179,7 @@ body.modal-open .bd-ai-panel {
 .bd-ai-filter-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  align-items: start;
   gap: 0.45rem 0.55rem;
 }
 
@@ -208,6 +208,20 @@ body.modal-open .bd-ai-panel {
   font-size: 0.78rem;
   padding: 0.34rem 0.5rem;
   transition: border-color 0.15s ease;
+}
+
+.bd-ai-field select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 1.9rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2314221b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 12px 12px;
+}
+
+.bd-ai-field select::picker-icon {
+  display: none;
 }
 
 .bd-ai-field select:focus-visible,
@@ -273,7 +287,7 @@ body.modal-open .bd-ai-panel {
   flex: 1;
   border: 0;
   border-radius: 6px;
-  background: #d97706;
+  background: #b45309;
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 700;
@@ -288,7 +302,7 @@ body.modal-open .bd-ai-panel {
 }
 
 .bd-ai-run-btn:hover {
-  background: #b45309;
+  background: #92400e;
 }
 
 .bd-ai-run-btn:focus-visible {
@@ -465,14 +479,14 @@ body.modal-open .bd-ai-panel {
 }
 
 .bd-ai-gate-btn--primary {
-  background: #d97706;
+  background: #b45309;
   color: #ffffff;
-  border: 1px solid #d97706;
+  border: 1px solid #b45309;
 }
 
 .bd-ai-gate-btn--primary:hover {
-  background: #b45309;
-  border-color: #b45309;
+  background: #92400e;
+  border-color: #92400e;
   color: #ffffff;
 }
 
@@ -716,7 +730,7 @@ body.modal-open .bd-ai-panel {
 .bd-ai-act-time {
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
-  color: #6b7280;
+  color: #465d51;
   font-size: 0.68rem;
   margin-right: 0.25rem;
 }
@@ -779,6 +793,26 @@ body.modal-open .bd-ai-panel {
 .bd-ai-save-btn:disabled {
   opacity: 0.65;
   cursor: wait;
+}
+
+.bd-ai-save-err {
+  margin-top: 0.45rem;
+  padding: 0.42rem 0.58rem;
+  border-radius: 6px;
+  border: 1px solid #b91c1c;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.38rem;
+}
+
+.bd-ai-save-err > i {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
 }
 
 /* Composer Input */
@@ -888,7 +922,8 @@ body.modal-open .bd-ai-panel {
 }
 
 .bd-ai-qa-plan-cta:hover:not(:disabled) {
-  background: #d97706;
+  background: #b45309;
+  border-color: #b45309;
   color: #ffffff;
 }
 
@@ -926,6 +961,27 @@ body.modal-open .bd-ai-panel {
 .bd-ai-refine-chip:focus-visible {
   outline: 2px solid #b45309;
   outline-offset: 2px;
+}
+
+@media (min-width: 576px) and (max-height: 760px) {
+  .bd-ai-fab {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .bd-ai-panel {
+    bottom: 70px;
+    height: min(620px, calc(100vh - 86px));
+    height: min(620px, calc(100dvh - 86px));
+  }
+  .bd-ai-header {
+    padding: 0.58rem 0.9rem;
+  }
+  .bd-ai-filters {
+    padding: 0.48rem 0.75rem;
+    max-height: 46%;
+  }
+  .bd-ai-days {
+    max-height: 185px;
+  }
 }
 
 @media (max-width: 575.98px) {
@@ -968,8 +1024,8 @@ body.modal-open .bd-ai-panel {
     touch-action: none;
   }
   .bd-ai-icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     font-size: 0.96rem;
   }
   .bd-ai-filters {
@@ -981,27 +1037,31 @@ body.modal-open .bd-ai-panel {
   .bd-ai-field select,
   .bd-ai-field input,
   .bd-ai-composer input {
-    font-size: 16px !important;
-    min-height: 42px;
+    font-size: 16px;
+    min-height: 44px;
   }
   .bd-ai-composer input {
     touch-action: pan-x;
   }
   .bd-ai-chip {
-    min-height: 36px;
-    padding: 0.32rem 0.72rem;
+    min-height: 38px;
+    padding: 0.34rem 0.72rem;
     font-size: 0.76rem;
   }
   .bd-ai-run-btn,
-  .bd-ai-save-btn {
+  .bd-ai-save-btn,
+  .bd-ai-qa-plan-cta {
     min-height: 44px;
     font-size: 0.84rem;
   }
+  .bd-ai-qa-plan-cta {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.78rem;
+  }
   .bd-ai-prompt-pill,
   .bd-ai-refine-chip,
-  .bd-ai-place-pill,
-  .bd-ai-qa-plan-cta {
-    min-height: 36px;
+  .bd-ai-place-pill {
+    min-height: 38px;
     padding: 0.36rem 0.68rem;
     font-size: 0.76rem;
   }

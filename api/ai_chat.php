@@ -84,8 +84,9 @@ try {
     $provinces = $pdo->query('SELECT id, name FROM provinces WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
 
     if ($intent === 'qa') {
-        $ctxProv = max(0, (int)($input['province_id'] ?? 0));
-        $qa = ai_answer_qa($pdo, $message, $history, $ctxProv, $lang);
+        $ctxProv = $lastPlan ? (int)($lastPlan['province_id'] ?? 0) : max(0, (int)($input['province_id'] ?? 0));
+        $ctxSub = $lastPlan ? (string)($lastPlan['subregion_hint'] ?? '') : trim((string)($input['subregion_hint'] ?? ''));
+        $qa = ai_answer_qa($pdo, $message, $history, $ctxProv, $lang, $ctxSub, $lastPlan !== null);
 
         // Append turn to multi-turn session memory
         $_SESSION['ai_chat_history'][] = ['role' => 'user', 'content' => $message];
@@ -95,16 +96,18 @@ try {
         }
 
         echo json_encode([
-            'ok'                      => true,
-            'intent'                  => 'qa',
-            'mode'                    => $qa['mode'],
-            'reply'                   => $qa['reply'],
-            'related_locations'       => $qa['related_locations'],
-            'suggested_province'      => $qa['suggested_province'],
-            'suggested_province_name' => $qa['suggested_province_name'] ?? '',
-            'plan'                    => null,
-            'plan_token'              => null,
-            'is_logged_in'            => is_logged_in(),
+            'ok'                       => true,
+            'intent'                   => 'qa',
+            'mode'                     => $qa['mode'],
+            'reply'                    => $qa['reply'],
+            'related_locations'        => $qa['related_locations'],
+            'suggested_province'       => $qa['suggested_province'],
+            'suggested_province_name'  => $qa['suggested_province_name'] ?? '',
+            'suggested_subregion'      => $qa['suggested_subregion'] ?? '',
+            'suggested_subregion_name' => $qa['suggested_subregion_name'] ?? '',
+            'plan'                     => null,
+            'plan_token'               => null,
+            'is_logged_in'             => is_logged_in(),
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -125,19 +128,46 @@ try {
     $mode = $llm['mode'];
 
     if ($llm['text'] !== null) {
-        $plan['ai_advice'] = $llm['text'];
-        $replyText = $llm['text'];
+        $replyText = ai_sanitize_llm_reply((string)$llm['text'], $lang === 'en');
+        $plan['ai_advice'] = $replyText;
     } else {
+        $fmtAdviceMoney = static fn(float $v): string => $lang === 'en'
+            ? (number_format(round($v), 0, '.', ',') . ' VND')
+            : (number_format(round($v), 0, ',', '.') . 'đ');
+        $budgetStatus = (string)($plan['budget_status'] ?? 'ok');
+        $minRec = (float)($plan['min_recommended'] ?? 0);
+
+        $parts = [];
         if (!empty($parsed['removed_names'])) {
             $swapped = implode(', ', $parsed['removed_names']);
-            $replyText = $lang === 'en'
-                ? "All set, I swapped out {$swapped} and adjusted the route below so your stops stay close together. Take a look and tell me if you want to tweak anything else."
-                : "Mình đã đổi {$swapped} sang điểm khác thuận đường hơn rồi nhé. Bạn xem lại lịch bên dưới, cần chỉnh thêm điểm nào cứ bảo mình.";
+            $parts[] = $lang === 'en'
+                ? "All set, I swapped out {$swapped} and adjusted the route below so your stops stay close together."
+                : "Mình đã đổi {$swapped} sang điểm khác thuận đường hơn rồi nhé.";
         } else {
-            $replyText = $lang === 'en'
-                ? "Your route around {$plan['main_destination']} is ready below, grouped by nearby stops so you spend less time on the road. Pack comfortable walking shoes and a light jacket for the evening, and try hitting the morning stop early to beat the crowds."
-                : "Mình đã xếp lịch đi {$plan['main_destination']} bên dưới theo cụm điểm gần nhau để cả nhóm đỡ di chuyển nhiều. Bạn nhớ chuẩn bị giày đi bộ êm chân, thêm áo khoác mỏng cho buổi tối và đi sớm điểm buổi sáng một chút sẽ vắng và mát mẻ hơn nhé.";
+            $parts[] = $lang === 'en'
+                ? "Your route around {$plan['main_destination']} is ready below, grouped by nearby stops so you spend less time on the road."
+                : "Mình đã xếp lịch đi {$plan['main_destination']} bên dưới theo cụm điểm gần nhau để cả nhóm đỡ di chuyển nhiều.";
         }
+
+        if (!empty($parsed['budget_capped_max'])) {
+            $parts[] = $lang === 'en'
+                ? 'Note that trip budgets are capped at ' . $fmtAdviceMoney(BACDU_MAX_TRIP_BUDGET) . ' maximum, which easily covers a luxury itinerary here.'
+                : 'Lưu ý trần ngân sách tối đa mỗi chuyến là ' . $fmtAdviceMoney(BACDU_MAX_TRIP_BUDGET) . ', dư sức đi theo phong cách thoải mái nhất rồi nhé.';
+        } elseif ($budgetStatus === 'under_minimum' && $minRec > 0) {
+            $parts[] = $lang === 'en'
+                ? 'Because ' . $fmtAdviceMoney((float)$plan['total_budget']) . ' is quite tight for overnight stays here, I used a lean homestay estimate, or consider raising the budget to ~' . $fmtAdviceMoney($minRec) . ' for more comfort.'
+                : 'Vì mức ' . $fmtAdviceMoney((float)$plan['total_budget']) . ' hơi sát cho chuyến qua đêm nên mình tạm tính phương án homestay nhỏ gọn để không vượt trần, hoặc bạn cân nhắc nâng lên tầm ' . $fmtAdviceMoney($minRec) . ' sẽ thoải mái hơn.';
+        } elseif ($budgetStatus === 'tight') {
+            $parts[] = $lang === 'en'
+                ? 'I prioritized free viewpoints and value eateries so everything stays neatly within your budget.'
+                : 'Mình đã ưu tiên các điểm cảnh đẹp miễn phí và quán ăn vừa túi tiền để không vượt mức dự trù.';
+        } else {
+            $parts[] = $lang === 'en'
+                ? 'Pack comfortable walking shoes and a light jacket for the evening, and try hitting the morning stop early to beat the crowds.'
+                : 'Bạn nhớ chuẩn bị giày đi bộ êm chân, thêm áo khoác mỏng cho buổi tối và đi sớm điểm buổi sáng một chút sẽ vắng và mát mẻ hơn nhé.';
+        }
+
+        $replyText = implode(' ', $parts);
         $plan['ai_advice'] = $replyText;
     }
 
