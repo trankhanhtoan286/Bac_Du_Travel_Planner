@@ -3,7 +3,7 @@
     <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
       <div class="col-lg-4">
         <div class="mb-3">
-          <h5 class="mb-1 text-white fw-bold font-sans-title"><?= e(APP_NAME) ?> — Travel Planner</h5>
+          <p class="h5 mb-1 text-white fw-bold font-sans-title"><?= e(APP_NAME) ?> — Travel Planner</p>
           <small class="text-white-50">Nền tảng lịch trình 12 tháng và kế hoạch du lịch miền Bắc</small>
         </div>
         <p class="small text-white-50 mb-3">
@@ -20,7 +20,7 @@
       </div>
 
       <div class="col-6 col-lg-2 offset-lg-1">
-        <h6 class="text-white fw-bold font-sans-title mb-3">Khám phá theo mùa</h6>
+        <p class="h6 text-white fw-bold font-sans-title mb-3">Khám phá theo mùa</p>
         <ul class="list-unstyled small d-flex flex-column gap-2">
           <li><a href="templates.php?month=2">Tháng 2: Hoa mận Mộc Châu</a></li>
           <li><a href="templates.php?month=3">Tháng 3: Hoa lê Hà Giang</a></li>
@@ -32,7 +32,7 @@
       </div>
 
       <div class="col-6 col-lg-2">
-        <h6 class="text-white fw-bold font-sans-title mb-3">Công cụ lập kế hoạch</h6>
+        <p class="h6 text-white fw-bold font-sans-title mb-3">Công cụ lập kế hoạch</p>
         <ul class="list-unstyled small d-flex flex-column gap-2">
           <li><a href="templates.php">Lịch trình mẫu 12 tháng</a></li>
           <li><a href="locations.php">Điểm tham quan, Ăn uống, Lưu trú</a></li>
@@ -43,7 +43,7 @@
       </div>
 
       <div class="col-lg-3">
-        <h6 class="text-white fw-bold font-sans-title mb-3">Tài khoản Demo nhanh</h6>
+        <p class="h6 text-white fw-bold font-sans-title mb-3">Tài khoản Demo nhanh</p>
         <div class="p-3 rounded-3 bg-white bg-opacity-10 border border-secondary border-opacity-25 small" style="font-size: 0.78rem; line-height: 1.65;">
           <div class="mb-2 pb-1 border-bottom border-secondary border-opacity-25">
             <span class="badge bg-warning text-dark me-1">Admin</span>
@@ -105,8 +105,8 @@ $aiConfigPayload = [
 <?php if (!empty($needsMap)): ?>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <?php endif; ?>
-<script src="assets/js/app.js?v=18"></script>
-<script src="assets/js/cinematic-app.js?v=16"></script>
-<script src="assets/js/ai-chatbot.js?v=14"></script>
+<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/cinematic-app.js?v=17"></script>
+<script src="assets/js/ai-chatbot.js?v=15"></script>
 </body>
 </html>

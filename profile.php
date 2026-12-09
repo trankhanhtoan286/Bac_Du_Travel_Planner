@@ -180,10 +180,12 @@ require_once __DIR__ . '/includes/header.php';
                  style="border: 3px solid var(--cin-brass); background: #14241c;">
             <button type="button" class="btn-avatar-camera"
                     title="Chọn ảnh đại diện từ máy tính"
+                    aria-label="Chọn ảnh đại diện từ máy tính"
                     onclick="document.getElementById('avatarFileInput').click();">
-              <i class="bi bi-camera-fill"></i>
+              <i class="bi bi-camera-fill" aria-hidden="true"></i>
             </button>
             <input type="file" id="avatarFileInput" name="avatar_file" form="profileForm"
+                   aria-label="Tải tệp ảnh đại diện từ máy tính"
                    accept="image/png, image/jpeg, image/jpg, image/webp"
                    class="d-none" onchange="previewAvatar(this);">
           </div>
@@ -234,33 +236,33 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="remove_avatar" id="removeAvatarInput" value="0">
 
             <div class="col-md-6">
-              <label class="form-label small fw-bold">Họ và tên</label>
-              <input type="text" name="full_name" class="form-control" value="<?= e($user['full_name']) ?>" required>
+              <label for="prof_full_name" class="form-label small fw-bold">Họ và tên</label>
+              <input id="prof_full_name" type="text" name="full_name" class="form-control" value="<?= e($user['full_name']) ?>" autocomplete="name" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold">Username (Cố định)</label>
-              <input type="text" class="form-control bg-light font-monospace" value="@<?= e($user['username']) ?>" disabled>
+              <label for="prof_username_ro" class="form-label small fw-bold">Username (Cố định)</label>
+              <input id="prof_username_ro" type="text" class="form-control bg-light font-monospace" value="@<?= e($user['username']) ?>" disabled>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold">Địa chỉ Email</label>
-              <input type="email" name="email" class="form-control" value="<?= e($user['email']) ?>" required>
+              <label for="prof_email" class="form-label small fw-bold">Địa chỉ Email</label>
+              <input id="prof_email" type="email" name="email" class="form-control" value="<?= e($user['email']) ?>" autocomplete="email" spellcheck="false" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold">Số điện thoại</label>
-              <input type="text" name="phone" class="form-control font-monospace" value="<?= e($user['phone']) ?>" placeholder="09xxxxxxxx">
+              <label for="prof_phone" class="form-label small fw-bold">Số điện thoại</label>
+              <input id="prof_phone" type="text" name="phone" class="form-control font-monospace" value="<?= e($user['phone']) ?>" placeholder="09xxxxxxxx" autocomplete="tel">
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold">Điểm xuất phát thường xuyên</label>
-              <input type="text" name="hometown" class="form-control" value="<?= e($user['hometown'] ?: 'Hà Nội') ?>">
+              <label for="prof_hometown" class="form-label small fw-bold">Điểm xuất phát thường xuyên</label>
+              <input id="prof_hometown" type="text" name="hometown" class="form-control" value="<?= e($user['hometown'] ?: 'Hà Nội') ?>" autocomplete="address-level1">
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-bold">URL Ảnh đại diện (Tùy chọn)</label>
-              <input type="url" name="avatar_url" id="avatarUrlInput" class="form-control" value="<?= e($user['avatar_url']) ?>" placeholder="https://... hoặc tải ảnh từ máy bên trái">
+              <label for="avatarUrlInput" class="form-label small fw-bold">URL Ảnh đại diện (Tùy chọn)</label>
+              <input type="url" name="avatar_url" id="avatarUrlInput" class="form-control" value="<?= e($user['avatar_url']) ?>" placeholder="https://… hoặc tải ảnh từ máy bên trái" autocomplete="url" spellcheck="false">
               <small class="text-muted" style="font-size: 0.72rem;">Ưu tiên chọn ảnh từ máy tính ở khung bên trái hoặc dán URL trực tiếp.</small>
             </div>
             <div class="col-12">
-              <label class="form-label small fw-bold">Giới thiệu ngắn / Sở thích du lịch</label>
-              <textarea name="bio" rows="3" class="form-control"><?= e($user['bio']) ?></textarea>
+              <label for="prof_bio" class="form-label small fw-bold">Giới thiệu ngắn / Sở thích du lịch</label>
+              <textarea id="prof_bio" name="bio" rows="3" class="form-control" autocomplete="off"><?= e($user['bio']) ?></textarea>
             </div>
             <div class="col-12">
               <button type="submit" class="btn-cin-amber">
@@ -280,32 +282,32 @@ require_once __DIR__ . '/includes/header.php';
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="change_password">
             <div class="col-md-4">
-              <label class="form-label small fw-bold">Mật khẩu hiện tại</label>
+              <label for="prof_cur_pw" class="form-label small fw-bold">Mật khẩu hiện tại</label>
               <div class="auth-field-box">
-                <span class="auth-field-icon"><i class="bi bi-lock"></i></span>
-                <input type="password" name="current_password" id="prof_cur_pw" class="form-control" required>
-                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_cur_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                  <i class="bi bi-eye"></i>
+                <span class="auth-field-icon"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                <input type="password" name="current_password" id="prof_cur_pw" class="form-control" autocomplete="current-password" required>
+                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_cur_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu hiện tại" aria-pressed="false">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold">Mật khẩu mới</label>
+              <label for="prof_new_pw" class="form-label small fw-bold">Mật khẩu mới</label>
               <div class="auth-field-box">
-                <span class="auth-field-icon"><i class="bi bi-key"></i></span>
-                <input type="password" name="new_password" id="prof_new_pw" class="form-control" minlength="6" required>
-                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_new_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                  <i class="bi bi-eye"></i>
+                <span class="auth-field-icon"><i class="bi bi-key" aria-hidden="true"></i></span>
+                <input type="password" name="new_password" id="prof_new_pw" class="form-control" minlength="6" autocomplete="new-password" required>
+                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_new_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu mới" aria-pressed="false">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-bold">Xác nhận mật khẩu mới</label>
+              <label for="prof_cfm_pw" class="form-label small fw-bold">Xác nhận mật khẩu mới</label>
               <div class="auth-field-box">
-                <span class="auth-field-icon"><i class="bi bi-check2-circle"></i></span>
-                <input type="password" name="confirm_password" id="prof_cfm_pw" class="form-control" minlength="6" required>
-                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_cfm_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                  <i class="bi bi-eye"></i>
+                <span class="auth-field-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                <input type="password" name="confirm_password" id="prof_cfm_pw" class="form-control" minlength="6" autocomplete="new-password" required>
+                <button type="button" class="auth-pw-toggle" onclick="toggleAuthPw(this, 'prof_cfm_pw')" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu xác nhận" aria-pressed="false">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
                 </button>
               </div>
             </div>

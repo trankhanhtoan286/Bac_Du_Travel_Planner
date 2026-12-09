@@ -146,7 +146,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="d-flex gap-2 mt-2 overflow-auto">
               <?php foreach ($images as $img): ?>
                 <img src="<?= e($img['image_url']) ?>" alt="<?= e($img['caption']) ?>"
-                     class="object-fit-cover" style="border-radius: 3px; border: 1px solid rgba(244,239,228,0.22);" width="96" height="64" title="<?= e($img['caption']) ?>">
+                     class="object-fit-cover" style="border-radius: 3px; border: 1px solid rgba(244,239,228,0.22);" width="96" height="64" loading="lazy" decoding="async" title="<?= e($img['caption']) ?>">
               <?php endforeach; ?>
             </div>
           <?php endif; ?>
@@ -199,7 +199,7 @@ require_once __DIR__ . '/includes/header.php';
             <button type="button" class="btn-cin-amber" data-bs-toggle="modal" data-bs-target="#addToTripModal">
               <i class="bi bi-plus-circle-fill"></i>Đưa vào chuyến đi cá nhân
             </button>
-            <a href="<?= e($gmapDirUrl) ?>" target="_blank" rel="noopener" class="btn-cin-ghost">
+            <a href="<?= e($gmapDirUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-ghost">
               <i class="bi bi-sign-turn-right-fill text-warning"></i>Chỉ đường Google Maps
             </a>
             <form action="favorites.php" method="post" class="d-inline m-0">
@@ -251,7 +251,7 @@ require_once __DIR__ . '/includes/header.php';
               Thông số chuyên biệt — Nhóm <?= e($typeMeta['label']) ?>
             </h2>
           </div>
-          <span class="font-monospace small text-muted">Mục 4.6 đặc tả</span>
+          <span class="font-monospace small text-muted">Thông tin thực tế</span>
         </div>
 
         <div class="cin-day-body">
@@ -354,7 +354,7 @@ require_once __DIR__ . '/includes/header.php';
                   <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="d-flex align-items-center gap-2">
                       <img src="<?= e(get_avatar_url($post['author_avatar'])) ?>"
-                           alt="" class="rounded-circle object-fit-cover" width="36" height="36" loading="lazy" decoding="async">
+                           alt="<?= e($post['author_name']) ?>" class="rounded-circle object-fit-cover" width="36" height="36" loading="lazy" decoding="async">
                       <div>
                         <div class="fw-bold small"><?= e($post['author_name']) ?></div>
                         <div class="font-monospace text-muted" style="font-size: 0.72rem;">
@@ -424,10 +424,10 @@ require_once __DIR__ . '/includes/header.php';
         </div>
         <div id="singleLocationMap" class="leaflet-map-box" style="height: 300px; border-radius: 0; border: 0;"></div>
         <div class="p-3 d-flex gap-2" style="background: var(--cin-paper-card); border-top: 1px solid var(--cin-rule);">
-          <a href="<?= e($gmapViewUrl) ?>" target="_blank" rel="noopener" class="btn-cin-outline flex-grow-1 justify-content-center">
-            <i class="bi bi-box-arrow-up-right"></i>Mở Google Maps
+          <a href="<?= e($gmapViewUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-outline flex-grow-1 justify-content-center">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Mở Google Maps
           </a>
-          <a href="<?= e($gmapDirUrl) ?>" target="_blank" rel="noopener" class="btn-cin-ink flex-grow-1 justify-content-center">
+          <a href="<?= e($gmapDirUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-cin-ink flex-grow-1 justify-content-center">
             <i class="bi bi-sign-turn-right-fill"></i>Dẫn đường tới đây
           </a>
         </div>
@@ -447,7 +447,7 @@ require_once __DIR__ . '/includes/header.php';
               <?php foreach ($relatedTemplates as $rt): ?>
                 <article class="cin-activity-slip p-2">
                   <div class="d-flex gap-3 align-items-center">
-                    <img src="<?= e($rt['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="86" height="68" loading="lazy" decoding="async">
+                    <img src="<?= e($rt['thumbnail_url']) ?>" alt="<?= e($rt['title']) ?>" class="object-fit-cover" style="border-radius: 3px;" width="86" height="68" loading="lazy" decoding="async">
                     <div class="flex-grow-1">
                       <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;"><?= e($rt['months_label']) ?> · <?= (int)$rt['duration_days'] ?>N<?= (int)$rt['duration_nights'] ?>Đ</span>
                       <h3 class="h6 fw-bold mt-1 mb-1" style="font-family: var(--font-display); font-size: 1.04rem;">
@@ -478,7 +478,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php $nbMeta = location_type_meta($nb['location_type']); ?>
                 <article class="cin-activity-slip p-2 d-flex align-items-center justify-content-between gap-2">
                   <div class="d-flex align-items-center gap-2 overflow-hidden">
-                    <img src="<?= e($nb['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="58" height="48" loading="lazy" decoding="async">
+                    <img src="<?= e($nb['thumbnail_url']) ?>" alt="<?= e($nb['name']) ?>" class="object-fit-cover" style="border-radius: 3px;" width="58" height="48" loading="lazy" decoding="async">
                     <div class="overflow-hidden">
                       <span class="slip-tag py-0 px-2" style="font-size: 0.62rem;">
                         <i class="bi <?= e($nbMeta['icon']) ?> me-1"></i><?= e($nbMeta['short']) ?>
@@ -503,13 +503,13 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- MODAL THÊM ĐỊA ĐIỂM VÀO CHUYẾN ĐI CÁ NHÂN -->
 <div class="modal fade" id="addToTripModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow" style="border-radius: 4px; background: var(--cin-paper-card);">
       <div class="modal-header text-white" style="background: var(--cin-night); border-radius: 4px 4px 0 0;">
         <h5 class="modal-title fw-bold" style="font-family: var(--font-display);">
           <i class="bi bi-plus-circle-fill text-warning me-2"></i>Chèn tọa độ vào kịch bản chuyến đi
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body p-4">
         <?php if (!is_logged_in()): ?>
@@ -530,13 +530,13 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="location_id" value="<?= (int)$location['id'] ?>">
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">Địa điểm được chọn</label>
-              <input type="text" class="form-control bg-light font-monospace small" value="<?= e($location['name']) ?> (<?= format_vnd($location['ref_price'], true) ?>)" disabled>
+              <label for="att_loc_display" class="form-label small fw-bold">Địa điểm được chọn</label>
+              <input id="att_loc_display" type="text" class="form-control bg-light font-monospace small" value="<?= e($location['name']) ?> (<?= format_vnd($location['ref_price'], true) ?>)" disabled>
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">Chọn Chuyến đi và Ngày thực hiện</label>
-              <select name="trip_day_id" class="form-select" required>
+              <label for="att_trip_day" class="form-label small fw-bold">Chọn Chuyến đi và Ngày thực hiện</label>
+              <select id="att_trip_day" name="trip_day_id" class="form-select" required>
                 <?php foreach ($userTripDays as $td): ?>
                   <option value="<?= (int)$td['trip_day_id'] ?>">
                     <?= e($td['trip_title']) ?> — Ngày <?= (int)$td['day_number'] ?> (<?= format_date_vn($td['trip_date']) ?>)
@@ -547,18 +547,18 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="row g-2 mb-3">
               <div class="col-6">
-                <label class="form-label small fw-bold">Giờ bắt đầu</label>
-                <input type="time" name="start_time" class="form-control font-monospace" value="09:00">
+                <label for="att_start_time" class="form-label small fw-bold">Giờ bắt đầu</label>
+                <input id="att_start_time" type="time" name="start_time" class="form-control font-monospace" value="09:00" autocomplete="off">
               </div>
               <div class="col-6">
-                <label class="form-label small fw-bold">Giờ kết thúc</label>
-                <input type="time" name="end_time" class="form-control font-monospace" value="11:00">
+                <label for="att_end_time" class="form-label small fw-bold">Giờ kết thúc</label>
+                <input id="att_end_time" type="time" name="end_time" class="form-control font-monospace" value="11:00" autocomplete="off">
               </div>
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">Ghi chú hoạt động</label>
-              <input type="text" name="notes" class="form-control" placeholder="VD: Đặt bàn trước / Mang máy ảnh...">
+              <label for="att_notes" class="form-label small fw-bold">Ghi chú hoạt động</label>
+              <input id="att_notes" type="text" name="notes" class="form-control" placeholder="VD: Đặt bàn trước / Mang máy ảnh…" autocomplete="off">
             </div>
 
             <button type="submit" class="btn-cin-amber w-100 justify-content-center">

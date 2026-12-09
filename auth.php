@@ -191,7 +191,7 @@ require_once __DIR__ . '/includes/header.php';
             <span class="cin-eyebrow mb-2" style="color: var(--cin-amber-bright);">
               CỘT MỐC KM0 · BẮC DU TRAVEL PLANNER
             </span>
-            <h1 class="cin-display-h2 text-white mb-3" style="font-size: clamp(1.85rem, 2.4vw, 2.28rem); line-height: 1.25;">
+            <p class="cin-display-h2 text-white mb-3" style="font-size: clamp(1.85rem, 2.4vw, 2.28rem); line-height: 1.25;">
               Lưu Trọn <span class="sw text-nowrap">Niên Lịch</span><br>và Kế Hoạch Du Lịch Miền Bắc
             </h1>
             <p class="small mb-0" style="color: rgba(244,239,228,0.82); line-height: 1.68;">
@@ -245,16 +245,16 @@ require_once __DIR__ . '/includes/header.php';
         <section class="auth-form-pane w-100">
           <div>
             <?php if ($tab !== 'forgot'): ?>
-              <div class="auth-segmented" role="tablist" aria-label="Chuyển đổi Đăng nhập và Đăng ký">
+              <nav class="auth-segmented" aria-label="Chuyển đổi Đăng nhập và Đăng ký">
                 <a class="auth-segmented-tab <?= $tab === 'login' ? 'active' : '' ?>"
                    href="auth.php?tab=login&redirect=<?= urlencode($redirect) ?>" data-key="1">
-                  <i class="bi bi-box-arrow-in-right"></i>Đăng nhập
+                  <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Đăng nhập
                 </a>
                 <a class="auth-segmented-tab <?= $tab === 'register' ? 'active' : '' ?>"
                    href="auth.php?tab=register&redirect=<?= urlencode($redirect) ?>" data-key="2">
-                  <i class="bi bi-person-plus"></i>Đăng ký
+                  <i class="bi bi-person-plus" aria-hidden="true"></i>Đăng ký
                 </a>
-              </div>
+              </nav>
             <?php else: ?>
               <div class="mb-4 pb-2" style="border-bottom: 1px solid rgba(20,34,27,0.1);">
                 <a href="auth.php?tab=login&redirect=<?= urlencode($redirect) ?>" class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1" style="color: var(--cin-jade);">
@@ -265,7 +265,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <?php if ($tab === 'login'): ?>
               <span class="cin-eyebrow mb-1" style="color: var(--cin-jade);">XÁC THỰC LỮ KHÁCH</span>
-              <h2 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Chào mừng bạn quay lại!</h2>
+              <h1 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Chào mừng bạn quay lại!</h1>
               <p class="small text-muted mb-4">Nhập Username hoặc địa chỉ Email đã đăng ký để tiếp tục hành trình.</p>
 
               <form action="auth.php" method="post" id="loginForm">
@@ -317,7 +317,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <?php elseif ($tab === 'register'): ?>
               <span class="cin-eyebrow mb-1" style="color: var(--cin-jade);">ĐĂNG KÝ THÀNH VIÊN</span>
-              <h2 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Tạo tài khoản Bắc Du</h2>
+              <h1 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Tạo tài khoản Bắc Du</h1>
               <p class="small text-muted mb-4">Khởi tạo hồ sơ miễn phí để lưu tọa độ yêu thích và lập kế hoạch riêng.</p>
 
               <form action="auth.php?tab=register" method="post">
@@ -380,7 +380,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <?php else: ?>
               <span class="cin-eyebrow mb-1" style="color: var(--cin-jade);">KHÔI PHỤC BẢO MẬT</span>
-              <h2 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Đặt lại mật khẩu</h2>
+              <h1 class="h3 fw-bold mb-1" style="font-family: var(--font-display); color: var(--cin-ink);">Đặt lại mật khẩu</h1>
               <p class="small text-muted mb-4">Xác minh đồng thời Username, Email và Số điện thoại hồ sơ để đặt lại mật khẩu.</p>
 
               <form action="auth.php?tab=forgot" method="post">

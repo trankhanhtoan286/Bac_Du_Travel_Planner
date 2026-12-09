@@ -124,6 +124,23 @@ function bacdu_translate_text_en(string $text): string
 
     $out = strtr(str_replace('&#039;', "'", $text), $dict);
 
+    // Dynamic aria-label & title attribute translations (with already-translated place/trip names)
+    $out = preg_replace('/^(?:Xem|View)\s+(.+?)\s+trên Google Maps$/u', 'View $1 on Google Maps', $out) ?? $out;
+    $out = preg_replace('/^(?:Chỉ đường|Directions)\s+tới\s+(.+)$/u', 'Directions to $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa|Delete)\s+ngày\s+(\d+)$/iu', 'Delete Day $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa vĩnh viễn|Delete Permanently)\s+bài viết\s+#(\d+)$/iu', 'Permanently delete post #$1', $out) ?? $out;
+    $out = preg_replace('/^Lý do từ chối bài viết\s+#(\d+)$/iu', 'Rejection reason for post #$1', $out) ?? $out;
+    $out = preg_replace('/^(?:Chọn|Select)\s+ngày chuyến đi để chèn\s+(.+)$/iu', 'Choose a trip day to insert $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Bỏ lưu yêu thích|Remove Favorite)\s+(.+)$/iu', 'Remove favorite $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Bỏ yêu thích|Remove from favorites)\s+(.+)$/iu', 'Remove favorite $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Lưu yêu thích|Save to favorites)\s+(.+)$/iu', 'Save $1 to favorites', $out) ?? $out;
+    $out = preg_replace('/^(?:Mở Google Maps|Open Google Maps)\s+(.+)$/iu', 'Open $1 on Google Maps', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa chuyến đi|Delete trip)\s+(.+)$/iu', 'Delete trip $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa nơi lưu trú|Delete lodging)\s+(.+)$/iu', 'Delete lodging $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa phương tiện|Delete transport)\s+(.+)$/iu', 'Delete transport $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Xóa mục|Delete item)\s+(.+)$/iu', 'Delete item $1', $out) ?? $out;
+    $out = preg_replace('/^(?:Đánh dấu hoàn thành:|Mark complete:)\s*(.+)$/iu', 'Mark complete: $1', $out) ?? $out;
+
     // Dynamic numeric/date/count patterns (American English conventions)
     static $monthNames = [
         1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
@@ -138,8 +155,16 @@ function bacdu_translate_text_en(string $text): string
 
     $out = preg_replace('/(\d+)\s*N\s*·\s*(\d+)\s*Đ\b/u', '$1D · $2N', $out) ?? $out;
     $out = preg_replace('/(\d+)\s*N\s*(\d+)\s*Đ\b/u', '$1D$2N', $out) ?? $out;
-    $out = preg_replace('/(\d+)\s+Ngày\s+(\d+)\s+Đêm/u', '$1 Days $2 Nights', $out) ?? $out;
-    $out = preg_replace('/(\d+)\s+ngày\s+(\d+)\s+đêm/u', '$1 days $2 nights', $out) ?? $out;
+    $out = preg_replace_callback('/(\d+)\s+Ngày\s+(\d+)\s+Đêm/u', static function (array $m): string {
+        $d = (int)$m[1];
+        $n = (int)$m[2];
+        return $d . ' ' . ($d === 1 ? 'Day' : 'Days') . ' ' . $n . ' ' . ($n === 1 ? 'Night' : 'Nights');
+    }, $out) ?? $out;
+    $out = preg_replace_callback('/(\d+)\s+ngày\s+(\d+)\s+đêm/u', static function (array $m): string {
+        $d = (int)$m[1];
+        $n = (int)$m[2];
+        return $d . ' ' . ($d === 1 ? 'day' : 'days') . ' ' . $n . ' ' . ($n === 1 ? 'night' : 'nights');
+    }, $out) ?? $out;
     $out = preg_replace_callback('/\b[Tt]háng\s+(1[0-2]|[1-9])\/(\d{4})\b/u', static function (array $m) use ($monthShort): string {
         return ($monthShort[(int)$m[1]] ?? ('M' . $m[1])) . ' ' . $m[2];
     }, $out) ?? $out;
@@ -201,9 +226,21 @@ function bacdu_translate_text_en(string $text): string
     $out = preg_replace('/\b(\d+)\s+nhân chứng đã duyệt\b/u', '$1 verified reviews', $out) ?? $out;
     $out = preg_replace('/\b(\d+)\s+tọa độ\b/u', '$1 locations', $out) ?? $out;
     $out = preg_replace('/\b(\d+)\s*%\s*hoàn tất\b/u', '$1% complete', $out) ?? $out;
-    $out = preg_replace('/\/\s*người\b/u', '/person', $out) ?? $out;
-    $out = preg_replace('/\/\s*đêm\b/u', '/night', $out) ?? $out;
-    $out = preg_replace('/\/\s*phòng\b/u', '/room', $out) ?? $out;
+    $out = preg_replace('/phòng\/đêm/iu', 'room/night', $out) ?? $out;
+    $out = preg_replace('/người\/đêm/iu', 'person/night', $out) ?? $out;
+    $out = preg_replace('/người\/ngày/iu', 'person/day', $out) ?? $out;
+    $out = preg_replace('/\/\s*người\b/iu', '/person', $out) ?? $out;
+    $out = preg_replace('/\/\s*đêm\b/iu', '/night', $out) ?? $out;
+    $out = preg_replace('/\/\s*phòng\b/iu', '/room', $out) ?? $out;
+    $out = preg_replace('/^\s*người\s*$/iu', 'person', $out) ?? $out;
+    $out = preg_replace('/^\s*phòng\s*$/iu', 'room', $out) ?? $out;
+    $out = preg_replace('/^\s*đêm\s*$/iu', 'night', $out) ?? $out;
+    $out = preg_replace('/^\s*lượt\s*$/iu', 'trip', $out) ?? $out;
+    $out = preg_replace('/^\s*suất\s*$/iu', 'serving', $out) ?? $out;
+    $out = preg_replace('/^\s*bữa\s*$/iu', 'meal', $out) ?? $out;
+    $out = preg_replace('/^\s*vé\s*$/iu', 'ticket', $out) ?? $out;
+    $out = preg_replace('/^\s*khách\s*$/iu', 'guest', $out) ?? $out;
+    $out = preg_replace('/^\s*ngày\s*$/iu', 'day', $out) ?? $out;
     $out = preg_replace('/^(\s*)Xem(\s*)$/u', '$1View$2', $out) ?? $out;
 
     return $out;

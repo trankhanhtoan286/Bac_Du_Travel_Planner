@@ -196,7 +196,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="col-lg-7">
       <section class="cin-day-dossier">
         <div class="cin-day-header">
-          <span class="fw-bold"><i class="bi bi-compass text-success me-1"></i>Kế hoạch chuyến đi của bạn (<?= count($myTrips) ?>)</span>
+          <h2 class="fw-bold fs-6 mb-0" style="font-family: var(--font-sans);"><i class="bi bi-compass text-success me-1"></i>Kế hoạch chuyến đi của bạn (<?= count($myTrips) ?>)</h2>
           <a href="trips.php" class="btn-cin-outline py-1 px-2">Quản lý tất cả &rarr;</a>
         </div>
         <div class="cin-day-body">
@@ -225,7 +225,7 @@ require_once __DIR__ . '/includes/header.php';
                           <span class="status-shape <?= $shapeClass ?>"></span><?= e($st['label']) ?>
                         </span>
                         <?php if (!empty($tr['source_template_title'])): ?>
-                          <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;">Từ mẫu: <?= e(mb_strimwidth(bacdu_t_db($tr['source_template_title']), 0, 28, '...')) ?></span>
+                          <span class="slip-tag py-0 px-2" style="font-size: 0.65rem;">Từ mẫu: <?= e(mb_strimwidth(bacdu_t_db($tr['source_template_title']), 0, 28, '…')) ?></span>
                         <?php endif; ?>
                       </div>
                       <h3 class="h6 fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.15rem;">
@@ -262,7 +262,7 @@ require_once __DIR__ . '/includes/header.php';
       <!-- ĐỊA ĐIỂM YÊU THÍCH -->
       <section class="cin-day-dossier mb-0">
         <div class="cin-day-header">
-          <span class="fw-bold"><i class="bi bi-heart-fill text-danger me-1"></i>Sổ tay tọa độ đã lưu yêu thích</span>
+          <h2 class="fw-bold fs-6 mb-0" style="font-family: var(--font-sans);"><i class="bi bi-heart-fill text-danger me-1"></i>Sổ tay tọa độ đã lưu yêu thích</h2>
           <a href="favorites.php" class="btn-cin-outline py-1 px-2">Xem tất cả &rarr;</a>
         </div>
         <div class="cin-day-body">
@@ -274,7 +274,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php $tMeta = location_type_meta($fav['location_type']); ?>
                 <div class="col-md-6">
                   <div class="cin-activity-slip p-2 d-flex align-items-center gap-2">
-                    <img src="<?= e($fav['thumbnail_url']) ?>" alt="" class="object-fit-cover" style="border-radius: 3px;" width="54" height="54" loading="lazy" decoding="async">
+                    <img src="<?= e($fav['thumbnail_url']) ?>" alt="<?= e($fav['name']) ?>" class="object-fit-cover" style="border-radius: 3px;" width="54" height="54" loading="lazy" decoding="async">
                     <div class="overflow-hidden flex-grow-1">
                       <span class="slip-tag py-0 px-2" style="font-size:0.62rem;"><?= e($tMeta['short']) ?></span>
                       <a href="location_detail.php?id=<?= (int)$fav['id'] ?>" class="d-block fw-bold small text-dark text-truncate mt-1"><?= e($fav['name']) ?></a>
@@ -293,7 +293,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="col-lg-5">
       <section class="cin-day-dossier mb-0 h-100">
         <div class="cin-day-header">
-          <span class="fw-bold"><i class="bi bi-journal-check text-warning me-1"></i>Nhật ký trải nghiệm và Trạng thái duyệt</span>
+          <h2 class="fw-bold fs-6 mb-0" style="font-family: var(--font-sans);"><i class="bi bi-journal-check text-warning me-1"></i>Nhật ký trải nghiệm và Trạng thái duyệt</h2>
           <a href="experience_form.php" class="btn-cin-amber py-1 px-2">+ Viết bài</a>
         </div>
         <div class="cin-day-body">

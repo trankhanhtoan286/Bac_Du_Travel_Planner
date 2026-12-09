@@ -186,6 +186,8 @@ require_once __DIR__ . '/includes/header.php';
                 <option value="">Mọi thời lượng</option>
                 <option value="2">2 Ngày 1 Đêm</option>
                 <option value="3">3 Ngày 2 Đêm</option>
+                <option value="4">4 Ngày 3 Đêm</option>
+                <option value="5">5 Ngày 4 Đêm</option>
               </select>
             </div>
             <div class="col-12 pt-1">
@@ -300,7 +302,7 @@ require_once __DIR__ . '/includes/header.php';
                 </h3>
               </div>
               <p class="small mb-0" style="color: var(--cin-ink-muted);">
-                Hiển thị <strong id="tplCountOdometer"><?= count($monthTemplates) ?></strong> lịch trình mẫu phù hợp nhất trong <?= strtolower($monthInfo['name']) ?>.
+                Hiển thị <strong id="tplCountOdometer"><?= count($monthTemplates) ?></strong> lịch trình mẫu phù hợp nhất trong <?= is_en() ? e($monthInfo['name']) : strtolower(e($monthInfo['name'])) ?>.
               </p>
             </div>
             <a href="templates.php?month=<?= $selectedMonth ?>" class="btn-cin-ink">
@@ -544,7 +546,7 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                     <div class="d-flex gap-2">
                       <a href="<?= e(google_maps_view_url($loc['latitude'], $loc['longitude'], $loc['google_maps_url'])) ?>"
-                         target="_blank" rel="noopener" class="btn-cin-outline px-2" title="Mở Google Maps" aria-label="Mở Google Maps <?= e($loc['name']) ?>">
+                         target="_blank" rel="noopener noreferrer" class="btn-cin-outline px-2" title="Mở Google Maps" aria-label="Mở Google Maps <?= e($loc['name']) ?>">
                         <i class="bi bi-map text-danger"></i>
                       </a>
                       <a href="location_detail.php?id=<?= (int)$loc['id'] ?>" class="btn-cin-ink">
@@ -620,13 +622,13 @@ require_once __DIR__ . '/includes/header.php';
                   </h3>
 
                   <p class="small mb-3" style="color: var(--cin-ink-muted);">
-                    <?= e(mb_strimwidth(bacdu_t_db($post['content']), 0, 145, '...')) ?>
+                    <?= e(mb_strimwidth(bacdu_t_db($post['content']), 0, 145, '…')) ?>
                   </p>
 
                   <?php if (!empty($post['tips_advice'])): ?>
                     <div class="journal-tip-box">
                       <i class="bi bi-lightbulb-fill text-warning me-1"></i><strong>Lời khuyên:</strong>
-                      <span><?= e(mb_strimwidth(bacdu_t_db($post['tips_advice']), 0, 95, '...')) ?></span>
+                      <span><?= e(mb_strimwidth(bacdu_t_db($post['tips_advice']), 0, 95, '…')) ?></span>
                     </div>
                   <?php endif; ?>
 
@@ -673,7 +675,7 @@ require_once __DIR__ . '/includes/header.php';
           Mùa đẹp nhất đang gọi tên bạn.
         </h2>
         <p class="mb-4 mx-auto" style="color: var(--cin-cream-muted); max-width: 54ch; font-size: 0.96rem;">
-          Chọn ngay lịch trình mẫu <?= strtolower(e($monthInfo['name'])) ?> (<?= e($monthInfo['tag']) ?>) hoặc tự khởi tạo chuyến đi miền Bắc với dự toán ngân sách và bản đồ điểm dừng riêng.
+          Chọn ngay lịch trình mẫu <?= is_en() ? ('for ' . e($monthInfo['name'])) : strtolower(e($monthInfo['name'])) ?> (<?= e($monthInfo['tag']) ?>) hoặc tự khởi tạo chuyến đi miền Bắc với dự toán ngân sách và bản đồ điểm dừng riêng.
         </p>
         <div class="d-flex flex-wrap justify-content-center gap-3">
           <a href="templates.php?month=<?= $selectedMonth ?>" class="btn-cin-amber">

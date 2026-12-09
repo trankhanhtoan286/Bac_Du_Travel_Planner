@@ -51,7 +51,7 @@ if ($token === '') {
       <?php if (empty($sharedTrips)): ?>
         <div class="cin-empty-state">
           <i class="bi bi-share fs-1" style="color: var(--cin-amber);"></i>
-          <h3 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Hiện chưa có chuyến đi nào bật chia sẻ công khai</h3>
+          <h2 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Hiện chưa có chuyến đi nào bật chia sẻ công khai</h2>
           <a href="templates.php" class="btn-cin-amber mt-2">Xem lịch trình mẫu 12 tháng</a>
         </div>
       <?php else: ?>
@@ -73,10 +73,10 @@ if ($token === '') {
                 <div class="field-slip-body">
                   <div class="d-flex align-items-center gap-2 small mb-2" style="color: var(--cin-ink-muted);">
                     <img src="<?= e(get_avatar_url($st['owner_avatar'])) ?>"
-                         alt="" class="rounded-circle object-fit-cover" width="24" height="24" loading="lazy" decoding="async">
+                         alt="<?= e($st['owner_name']) ?>" class="rounded-circle object-fit-cover" width="24" height="24" loading="lazy" decoding="async">
                     <span>Chia sẻ bởi <strong><?= e($st['owner_name']) ?></strong></span>
                   </div>
-                  <h3 class="field-slip-title mb-2">
+                  <h2 class="field-slip-title mb-2">
                     <a href="share.php?token=<?= urlencode((string)$st['share_token']) ?>"><?= e($st['title']) ?></a>
                   </h3>
                   <p class="small mb-3" style="color: var(--cin-ink-muted);"><?= e($st['description']) ?></p>
@@ -125,7 +125,7 @@ if (!$trip):
 <main id="mainContent" class="container py-5">
   <div class="cin-empty-state mx-auto" style="max-width: 620px;">
     <i class="bi bi-shield-lock-fill fs-1" style="color: var(--cin-amber);"></i>
-    <h3 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Chuyến đi này đang ở chế độ riêng tư</h3>
+    <h1 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Chuyến đi này đang ở chế độ riêng tư</h1>
     <p class="small text-muted mb-4">
       Liên kết chia sẻ không tồn tại hoặc chủ sở hữu chuyến đi đã tắt quyền chia sẻ công khai.
     </p>
@@ -204,7 +204,7 @@ $budgetSummary = calculate_trip_budget_summary($pdo, (int)$trip['id'], (float)$t
     <div>
       <span class="cin-eyebrow" style="color: var(--cin-amber-bright);">Chế độ chỉ đọc · Bảo mật thông tin riêng tư</span>
       <div class="small mt-1" style="color: rgba(244,239,228,0.85);">
-        Được chia sẻ bởi <strong><?= e($trip['owner_name']) ?></strong>. Mã đặt chỗ, thông tin liên hệ cá nhân và ghi chú riêng tư đã được ẩn tự động theo Mục 4.12 Đặc tả.
+        Được chia sẻ bởi <strong><?= e($trip['owner_name']) ?></strong>. Mã đặt chỗ, thông tin liên hệ cá nhân và ghi chú riêng tư đã được ẩn tự động để bảo vệ quyền riêng tư.
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -301,7 +301,7 @@ $budgetSummary = calculate_trip_budget_summary($pdo, (int)$trip['id'], (float)$t
                       <i class="bi bi-geo-alt-fill me-1"></i><?= e($act['location_name']) ?>
                     </a>
                     <a href="<?= e(google_maps_view_url($act['latitude'], $act['longitude'], $act['google_maps_url'])) ?>"
-                       target="_blank" rel="noopener" class="btn-cin-outline py-1 px-2">
+                       target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-1 px-2">
                       <i class="bi bi-geo-alt-fill text-danger"></i>Google Maps
                     </a>
                   </div>

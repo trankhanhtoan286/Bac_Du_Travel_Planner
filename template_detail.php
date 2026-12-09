@@ -169,8 +169,8 @@ require_once __DIR__ . '/includes/header.php';
           <span class="slip-tag">
             <i class="bi bi-clock me-1"></i><?= (int)$template['duration_days'] ?> ngày <?= (int)$template['duration_nights'] ?> đêm
           </span>
-          <span class="slip-tag slip-tag-jade">
-            <i class="bi bi-geo-alt-fill me-1"></i><?= e($template['main_destination']) ?>
+          <span class="slip-tag slip-tag-jade" style="white-space: normal; line-height: 1.3; max-width: 100%;">
+            <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i><?= e($template['main_destination']) ?>
           </span>
         </div>
       </div>
@@ -242,7 +242,7 @@ require_once __DIR__ . '/includes/header.php';
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
           <span class="cin-eyebrow text-dark">Hồ sơ từng chặng</span>
-          <h3 class="cin-display-h2 fs-3 mb-0">Lộ trình chi tiết theo từng ngày</h3>
+          <h2 class="cin-display-h2 fs-3 mb-0">Lộ trình chi tiết theo từng ngày</h2>
         </div>
         <span class="slip-tag"><?= count($daysWithActivities) ?> NGÀY</span>
       </div>
@@ -252,7 +252,7 @@ require_once __DIR__ . '/includes/header.php';
           <div class="cin-day-header">
             <div>
               <span class="cin-day-stamp">NGÀY THỨ <?= str_pad((string)$day['day_number'], 2, '0', STR_PAD_LEFT) ?></span>
-              <h4 class="field-slip-title mb-1"><?= e($day['title']) ?></h4>
+              <h3 class="field-slip-title mb-1"><?= e($day['title']) ?></h3>
               <?php if (!empty($day['summary'])): ?>
                 <div class="small text-muted"><?= e($day['summary']) ?></div>
               <?php endif; ?>
@@ -323,7 +323,7 @@ require_once __DIR__ . '/includes/header.php';
                           <i class="bi bi-info-circle"></i> Chi tiết
                         </a>
                         <a href="<?= e(google_maps_view_url($act['latitude'], $act['longitude'], $act['google_maps_url'])) ?>"
-                           target="_blank" rel="noopener" class="btn-cin-outline py-1 px-2" style="font-size:0.76rem;">
+                           target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-1 px-2" style="font-size:0.76rem;">
                           <i class="bi bi-geo-alt-fill text-danger"></i> Google Maps
                         </a>
                       </div>
@@ -392,7 +392,7 @@ require_once __DIR__ . '/includes/header.php';
                   <div class="d-flex gap-2">
                     <a href="location_detail.php?id=<?= (int)$acc['location_id'] ?>" class="btn-cin-outline py-1 px-2" style="font-size:0.75rem;">Hồ sơ lưu trú</a>
                     <a href="<?= e(google_maps_view_url($acc['latitude'], $acc['longitude'], $acc['google_maps_url'])) ?>"
-                       target="_blank" rel="noopener" class="btn-cin-outline py-1 px-2" style="font-size:0.75rem;">
+                       target="_blank" rel="noopener noreferrer" class="btn-cin-outline py-1 px-2" style="font-size:0.75rem;">
                       <i class="bi bi-geo-alt-fill text-danger"></i> Bản đồ
                     </a>
                   </div>
@@ -461,14 +461,14 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- MODAL "DÙNG LỊCH TRÌNH NÀY" (Mục 4.3 Đặc tả) -->
 <div class="modal fade" id="useTemplateModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <div>
           <span class="cin-eyebrow" style="color: var(--cin-amber-bright); font-size: 0.65rem;">SAO CHÉP THÀNH CHUYẾN ĐI ĐỘC LẬP</span>
           <h5 class="modal-title mb-0">Sử dụng mẫu: <?= e($template['title']) ?></h5>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body">
         <?php if (!is_logged_in()): ?>
@@ -487,34 +487,34 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="clone_template">
 
             <div class="mb-3">
-              <label class="form-label">1. Tên chuyến đi của bạn</label>
-              <input type="text" name="trip_title" class="form-control"
-                     value="Chuyến đi <?= e($template['main_destination']) ?> <?= (int)$template['duration_days'] ?>N<?= (int)$template['duration_nights'] ?>Đ" required>
+              <label for="cl_trip_title" class="form-label">1. Tên chuyến đi của bạn</label>
+              <input id="cl_trip_title" type="text" name="trip_title" class="form-control"
+                     value="Chuyến đi <?= e($template['main_destination']) ?> <?= (int)$template['duration_days'] ?>N<?= (int)$template['duration_nights'] ?>Đ" autocomplete="off" required>
             </div>
 
             <div class="row g-3 mb-3">
               <div class="col-sm-6">
-                <label class="form-label">2. Ngày khởi hành</label>
-                <input type="date" name="start_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" required>
+                <label for="cl_start_date" class="form-label">2. Ngày khởi hành</label>
+                <input id="cl_start_date" type="date" name="start_date" class="form-control font-monospace" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" autocomplete="off" required>
                 <div class="form-text" style="font-size:0.72rem;">Hệ thống tự tính <?= (int)$template['duration_days'] ?> ngày cụ thể.</div>
               </div>
               <div class="col-sm-6">
-                <label class="form-label">3. Số người tham gia</label>
+                <label for="clone_pax_count" class="form-label">3. Số người tham gia</label>
                 <input type="number" name="pax_count" id="clone_pax_count" class="form-control font-monospace"
                        min="1" max="50" value="<?= (int)$template['base_pax_count'] ?>"
-                       data-ref-per-person="<?= (float)$template['ref_budget_per_person'] ?>" required>
+                       data-ref-per-person="<?= (float)$template['ref_budget_per_person'] ?>" autocomplete="off" required>
               </div>
             </div>
 
             <div class="row g-3 mb-3">
               <div class="col-sm-6">
-                <label class="form-label">4. Điểm xuất phát</label>
-                <input type="text" name="departure_point" class="form-control" value="<?= e(current_user()['hometown'] ?: $template['assumed_departure']) ?>" required>
+                <label for="cl_dep_point" class="form-label">4. Điểm xuất phát</label>
+                <input id="cl_dep_point" type="text" name="departure_point" class="form-control" value="<?= e(current_user()['hometown'] ?: $template['assumed_departure']) ?>" autocomplete="off" required>
               </div>
               <div class="col-sm-6">
-                <label class="form-label">5. Tổng ngân sách dự kiến (VNĐ)</label>
+                <label for="clone_planned_budget" class="form-label">5. Tổng ngân sách dự kiến (VNĐ)</label>
                 <input type="number" name="planned_budget" id="clone_planned_budget" class="form-control font-monospace"
-                       min="0" max="200000000" step="50000" value="<?= (float)$template['ref_budget_per_person'] * (int)$template['base_pax_count'] ?>" required>
+                       min="0" max="200000000" step="50000" value="<?= (float)$template['ref_budget_per_person'] * (int)$template['base_pax_count'] ?>" autocomplete="off" required>
               </div>
             </div>
 

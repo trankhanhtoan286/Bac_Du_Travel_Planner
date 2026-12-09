@@ -118,16 +118,16 @@ require_once __DIR__ . '/includes/header.php';
   <div class="cin-filter-console">
     <form action="locations.php" method="get" class="row g-3 align-items-end">
       <div class="col-md-3">
-        <label class="form-label">01 · Từ khóa / Món ăn / Địa chỉ</label>
+        <label for="fLocQ" class="form-label">01 · Từ khóa / Món ăn / Địa chỉ</label>
         <div class="input-group">
-          <span class="input-group-text bg-light border-secondary-subtle"><i class="bi bi-search"></i></span>
-          <input type="text" name="q" value="<?= e($q) ?>" class="form-control" placeholder="VD: Bản Áng, cá hồi, Tràng An...">
+          <span class="input-group-text bg-light border-secondary-subtle"><i class="bi bi-search" aria-hidden="true"></i></span>
+          <input id="fLocQ" type="text" name="q" value="<?= e($q) ?>" class="form-control" placeholder="VD: Bản Áng, cá hồi, Tràng An…" autocomplete="off">
         </div>
       </div>
 
       <div class="col-md-3">
-        <label class="form-label">02 · Tỉnh / Thành miền Bắc</label>
-        <select name="province_id" class="form-select">
+        <label for="fLocProv" class="form-label">02 · Tỉnh / Thành miền Bắc</label>
+        <select id="fLocProv" name="province_id" class="form-select">
           <option value="">Tất cả tỉnh/thành</option>
           <?php foreach ($provinces as $prov): ?>
             <option value="<?= (int)$prov['id'] ?>" <?= $provinceId === (int)$prov['id'] ? 'selected' : '' ?>>
@@ -138,8 +138,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2">
-        <label class="form-label">03 · Nhóm trải nghiệm</label>
-        <select name="type" class="form-select">
+        <label for="fLocType" class="form-label">03 · Nhóm trải nghiệm</label>
+        <select id="fLocType" name="type" class="form-select">
           <option value="">Tất cả 3 nhóm</option>
           <option value="attraction" <?= $type === 'attraction' ? 'selected' : '' ?>>Tham quan</option>
           <option value="food" <?= $type === 'food' ? 'selected' : '' ?>>Ăn uống</option>
@@ -148,8 +148,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2">
-        <label class="form-label">04 · Danh mục chi tiết</label>
-        <select name="category_id" class="form-select">
+        <label for="fLocCat" class="form-label">04 · Danh mục chi tiết</label>
+        <select id="fLocCat" name="category_id" class="form-select">
           <option value="">Mọi danh mục</option>
           <?php foreach ($categories as $cat): ?>
             <option value="<?= (int)$cat['id'] ?>" <?= $categoryId === (int)$cat['id'] ? 'selected' : '' ?>>
@@ -160,7 +160,7 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn-cin-ink flex-grow-1"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
+        <button type="submit" class="btn-cin-ink flex-grow-1 text-nowrap"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
         <a href="locations.php" class="btn-cin-outline px-3" title="Đặt lại" aria-label="Đặt lại bộ lọc"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
       </div>
     </form>
@@ -190,7 +190,7 @@ require_once __DIR__ . '/includes/header.php';
             <a href="locations.php?province_id=<?= (int)$provItem['id'] ?><?= $type !== '' ? '&type=' . urlencode($type) : '' ?>"
                class="d-block p-2 text-decoration-none h-100"
                style="border-radius: 3px; border: 1px solid <?= $isActiveProv ? 'var(--cin-amber)' : 'rgba(20,34,27,0.16)' ?>; background: <?= $isActiveProv ? 'var(--cin-jade-deep)' : 'var(--cin-paper)' ?>; color: <?= $isActiveProv ? 'var(--cin-cream)' : 'var(--cin-ink)' ?>;">
-              <div class="fw-bold small text-truncate d-flex align-items-center gap-1"><?= render_vn_province_icon($provItem['name'], 'vn-line-icon', 16) ?><span><?= e($provItem['name']) ?></span></div>
+              <div class="fw-bold small d-flex align-items-start gap-1"><?= render_vn_province_icon($provItem['name'], 'vn-line-icon mt-1', 16) ?><span><?= e($provItem['name']) ?></span></div>
               <div class="font-monospace mt-1 d-flex flex-wrap gap-2" style="font-size: 0.68rem; color: <?= $isActiveProv ? 'rgba(246,238,224,0.82)' : 'var(--cin-ink-muted)' ?>;">
                 <span><i class="bi bi-compass text-success"></i> <?= (int)$provItem['attraction_count'] ?> điểm</span>
                 <span><i class="bi bi-cup-hot text-warning"></i> <?= (int)$provItem['food_count'] ?> quán</span>
@@ -208,23 +208,23 @@ require_once __DIR__ . '/includes/header.php';
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
       <div>
         <span class="cin-eyebrow text-dark">Bản đồ thực địa</span>
-        <h4 class="field-slip-title mb-0">
+        <h2 class="field-slip-title mb-0">
           Bản đồ tổng hợp các địa điểm đang hiển thị
-        </h4>
+        </h2>
         <small class="text-muted">Nhấp vào từng ký hiệu trên bản đồ để xem thông tin nhanh, mở hồ sơ chi tiết hoặc chỉ đường Google Maps.</small>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn-cin-ink py-1 px-3" onclick="BacDuMap.renderMarkers('all', 'all')">
+        <button type="button" class="btn-cin-ink py-1 px-2 text-nowrap" onclick="BacDuMap.renderMarkers('all', 'all')">
           Tất cả (<?= count($mapPoints) ?>)
         </button>
-        <button type="button" class="btn-cin-outline py-1 px-3" onclick="BacDuMap.renderMarkers('all', 'attraction')">
-          <i class="bi bi-compass-fill text-success me-1"></i>Tham quan
+        <button type="button" class="btn-cin-outline py-1 px-2 text-nowrap" onclick="BacDuMap.renderMarkers('all', 'attraction')">
+          <i class="bi bi-compass-fill text-success me-1" aria-hidden="true"></i>Tham quan
         </button>
-        <button type="button" class="btn-cin-outline py-1 px-3" onclick="BacDuMap.renderMarkers('all', 'food')">
-          <i class="bi bi-cup-hot-fill text-warning me-1"></i>Ăn uống
+        <button type="button" class="btn-cin-outline py-1 px-2 text-nowrap" onclick="BacDuMap.renderMarkers('all', 'food')">
+          <i class="bi bi-cup-hot-fill text-warning me-1" aria-hidden="true"></i>Ăn uống
         </button>
-        <button type="button" class="btn-cin-outline py-1 px-3" onclick="BacDuMap.renderMarkers('all', 'stay')">
-          <i class="bi bi-house-heart-fill text-primary me-1"></i>Lưu trú
+        <button type="button" class="btn-cin-outline py-1 px-2 text-nowrap" onclick="BacDuMap.renderMarkers('all', 'stay')">
+          <i class="bi bi-house-heart-fill text-primary me-1" aria-hidden="true"></i>Lưu trú
         </button>
       </div>
     </div>
@@ -236,7 +236,7 @@ require_once __DIR__ . '/includes/header.php';
   <?php if (empty($locations)): ?>
     <div class="almanac-dossier-box text-center py-5">
       <i class="bi bi-geo-alt fs-1 text-muted"></i>
-      <h4 class="cin-display-h2 fs-3 mt-2">Không tìm thấy tọa độ phù hợp</h4>
+      <h2 class="cin-display-h2 fs-3 mt-2">Không tìm thấy tọa độ phù hợp</h2>
       <p class="text-muted small mb-3">Thử thay đổi từ khóa tìm kiếm hoặc chọn "Tất cả tỉnh/thành".</p>
       <a href="locations.php" class="btn-cin-amber">Xem toàn bộ địa điểm</a>
     </div>
@@ -284,9 +284,9 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
               </div>
 
-              <h3 class="field-slip-title">
+              <h2 class="field-slip-title">
                 <a href="location_detail.php?id=<?= (int)$loc['id'] ?>"><?= e($loc['name']) ?></a>
-              </h3>
+              </h2>
 
               <p class="small text-muted mb-3"><?= e($loc['short_desc']) ?></p>
 
@@ -317,12 +317,12 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
                 <div class="d-flex gap-1">
                   <a href="<?= e(google_maps_view_url($loc['latitude'], $loc['longitude'], $loc['google_maps_url'])) ?>"
-                     target="_blank" rel="noopener" class="btn-cin-outline px-2 py-1" title="Xem trên Google Maps">
-                    <i class="bi bi-geo-alt-fill text-danger"></i>
+                     target="_blank" rel="noopener noreferrer" class="btn-cin-outline px-2 py-1" title="Xem trên Google Maps" aria-label="Xem <?= e($loc['name']) ?> trên Google Maps">
+                    <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i>
                   </a>
                   <a href="<?= e(google_maps_directions_url($loc['latitude'], $loc['longitude'])) ?>"
-                     target="_blank" rel="noopener" class="btn-cin-outline px-2 py-1" title="Chỉ đường Google Maps">
-                    <i class="bi bi-sign-turn-right-fill text-primary"></i>
+                     target="_blank" rel="noopener noreferrer" class="btn-cin-outline px-2 py-1" title="Chỉ đường Google Maps" aria-label="Chỉ đường tới <?= e($loc['name']) ?>">
+                    <i class="bi bi-sign-turn-right-fill text-primary" aria-hidden="true"></i>
                   </a>
                   <a href="location_detail.php?id=<?= (int)$loc['id'] ?>" class="btn-cin-ink py-1 px-3">
                     Hồ sơ

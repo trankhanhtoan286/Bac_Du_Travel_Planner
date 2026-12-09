@@ -170,11 +170,11 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn-cin-ink flex-grow-1 justify-content-center">
-          <i class="bi bi-funnel-fill"></i>Lọc bài
+        <button type="submit" class="btn-cin-ink flex-grow-1 justify-content-center text-nowrap">
+          <i class="bi bi-funnel-fill" aria-hidden="true"></i>Lọc bài
         </button>
-        <a href="experiences.php" class="btn-cin-outline px-3" title="Xóa lọc">
-          <i class="bi bi-arrow-counterclockwise"></i>
+        <a href="experiences.php" class="btn-cin-outline px-3" title="Xóa lọc" aria-label="Xóa bộ lọc">
+          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
         </a>
       </div>
     </form>
@@ -183,7 +183,7 @@ require_once __DIR__ . '/includes/header.php';
   <?php if (empty($posts)): ?>
     <div class="cin-empty-state">
       <i class="bi bi-journal-x fs-1" style="color: var(--cin-amber);"></i>
-      <h3 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Chưa có bài trải nghiệm khớp với bộ lọc</h3>
+      <h2 class="h4 fw-bold mt-3" style="font-family: var(--font-display);">Chưa có bài trải nghiệm khớp với bộ lọc</h2>
       <p class="small text-muted mb-3">Hãy thử chọn tất cả các tháng hoặc trở thành người đầu tiên chia sẻ trải nghiệm cho địa điểm này.</p>
       <a href="experience_form.php" class="btn-cin-amber">Viết bài chia sẻ ngay</a>
     </div>
@@ -208,7 +208,7 @@ require_once __DIR__ . '/includes/header.php';
           <div class="cin-day-header">
             <div class="d-flex align-items-center gap-3">
               <img src="<?= e(get_avatar_url($post['author_avatar'])) ?>"
-                   alt="" class="rounded-circle object-fit-cover border" width="42" height="42" loading="lazy" decoding="async">
+                   alt="<?= e($post['author_name']) ?>" class="rounded-circle object-fit-cover border" width="42" height="42" loading="lazy" decoding="async">
               <div>
                 <div class="fw-bold"><?= e($post['author_name']) ?></div>
                 <div class="font-monospace text-muted" style="font-size: 0.74rem;">
@@ -289,7 +289,7 @@ require_once __DIR__ . '/includes/header.php';
                   <i class="bi bi-geo-alt-fill text-success"></i>Hồ sơ tọa độ
                 </a>
                 <a href="<?= e(google_maps_view_url($post['latitude'], $post['longitude'], $post['google_maps_url'])) ?>"
-                   target="_blank" rel="noopener" class="btn-cin-outline">
+                   target="_blank" rel="noopener noreferrer" class="btn-cin-outline">
                   <i class="bi bi-map text-danger"></i>Google Maps
                 </a>
                 <?php if (is_logged_in() && (int)current_user()['id'] === (int)$post['user_id']): ?>
@@ -304,10 +304,10 @@ require_once __DIR__ . '/includes/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="add_to_trip">
                   <input type="hidden" name="location_id" value="<?= (int)$post['location_id'] ?>">
-                  <select name="trip_day_id" class="form-select form-select-sm" style="max-width: 230px; border-radius: 3px;" required>
+                  <select name="trip_day_id" class="form-select form-select-sm text-truncate" style="max-width: 230px; border-radius: 3px;" aria-label="Chọn ngày chuyến đi để chèn địa điểm" required>
                     <?php foreach ($userTripDays as $td): ?>
                       <option value="<?= (int)$td['trip_day_id'] ?>">
-                        <?= e(mb_strimwidth(bacdu_t_db($td['trip_title']), 0, 18, '...')) ?> - Ngày <?= (int)$td['day_number'] ?>
+                        <?= e(mb_strimwidth(bacdu_t_db($td['trip_title']), 0, 18, '…')) ?> - Ngày <?= (int)$td['day_number'] ?>
                       </option>
                     <?php endforeach; ?>
                   </select>
