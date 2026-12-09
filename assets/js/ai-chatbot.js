@@ -186,8 +186,8 @@
     placeholder: 'Ask seasons, food, or plan a trip…',
     sendLabel: 'Send message',
     welcome: userName
-      ? `Hi ${userName}! Planning a trip up North? Ask about seasons, weather, or local eats, or pick your filters above for a budget-friendly itinerary.`
-      : 'Hi there! Planning a trip up North? Ask about seasons, weather, or local eats, or pick your filters above for a budget-friendly itinerary.',
+      ? `Hi ${userName}! Planning a trip up North? Ask about seasons, weather, or local eats, or open the filters above for a budget-friendly itinerary.`
+      : 'Hi there! Planning a trip up North? Ask about seasons, weather, or local eats, or open the filters above for a budget-friendly itinerary.',
     prompts: buildStarterPrompts(),
     qaPlanBtn: 'Build itinerary for this region',
     qaPlanNamed: (name) => `Plan a ${name} trip`,
@@ -221,6 +221,7 @@
     saving: 'Saving itinerary…',
     thinkingAria: 'Bac Du Assistant is typing…',
     errGeneric: 'Could not reach Bac Du Assistant right now. Please try again in a moment.',
+    errTimeout: 'That request took a little too long. Please try sending it again.',
     updatedTag: 'Updated',
     gateTitle: 'Sign in to chat with Bac Du Assistant',
     gateDesc: 'Your account keeps your conversation ready across pages and saves custom itineraries straight to My Trips.',
@@ -249,8 +250,8 @@
     placeholder: 'Hỏi mùa đẹp, món ngon…',
     sendLabel: 'Gửi tin nhắn',
     welcome: userName
-      ? `Chào ${userName}! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.`
-      : 'Chào bạn! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc chọn nhanh bộ lọc phía trên để lên lịch vừa túi tiền nhé.',
+      ? `Chào ${userName}! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc mở bộ lọc phía trên để lên lịch vừa túi tiền nhé.`
+      : 'Chào bạn! Bạn đang ấp ủ chuyến đi miền Bắc nào rồi? Cứ hỏi mình chuyện mùa đẹp, món ngon hoặc mở bộ lọc phía trên để lên lịch vừa túi tiền nhé.',
     prompts: buildStarterPrompts(),
     qaPlanBtn: 'Lập lịch trình cho khu vực này',
     qaPlanNamed: (name) => `Lập lịch trình ${name}`,
@@ -284,6 +285,7 @@
     saving: 'Đang lưu chuyến đi…',
     thinkingAria: 'Trợ lý Bắc Du đang soạn câu trả lời…',
     errGeneric: 'Hiện chưa kết nối được với Trợ lý Bắc Du. Bạn thử gửi lại sau vài giây nhé.',
+    errTimeout: 'Trợ lý đang phản hồi hơi lâu. Bạn thử gửi lại giúp mình nhé.',
     updatedTag: 'Đã cập nhật',
     gateTitle: 'Đăng nhập để trò chuyện cùng Trợ lý Bắc Du',
     gateDesc: 'Tài khoản giúp giữ lại mạch trò chuyện khi bạn chuyển trang và lưu nhanh lịch trình vào sổ tay chuyến đi.',
@@ -304,6 +306,8 @@
   let budgetCappedNotice = false;
   let lastSubregion = '';
   let savedTurns = [];
+  let activeAbortCtrl = null;
+  let resetAborted = false;
 
   const isAuthenticated = () => Boolean(cfg.isLoggedIn) && !sessionExpired;
 
@@ -371,11 +375,11 @@
         </div>
         <div class="bd-ai-field">
           <label for="bdAiPax">${esc(L.paxLabel)}</label>
-          <input type="number" id="bdAiPax" name="pax_count" inputmode="numeric" autocomplete="off" min="1" max="20" value="2">
+          <input type="text" id="bdAiPax" name="pax_count" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="2">
         </div>
         <div class="bd-ai-field">
           <label for="bdAiBudget">${esc(L.budgetLabel)}</label>
-          <input type="number" id="bdAiBudget" name="total_budget" inputmode="numeric" autocomplete="off" min="200000" max="200000000" step="100000" value="4000000" aria-describedby="bdAiBudgetHint">
+          <input type="text" id="bdAiBudget" name="total_budget" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="4000000" aria-describedby="bdAiBudgetHint">
           <div class="bd-ai-field-hint" id="bdAiBudgetHint" aria-live="polite"></div>
         </div>
       </div>
@@ -422,7 +426,10 @@
 
   function clampPax(commitEmpty = false) {
     if (!elPax) return 2;
-    const rawStr = String(elPax.value || '').trim();
+    const rawStr = String(elPax.value || '').replace(/\D+/g, '');
+    if (elPax.value !== rawStr) {
+      elPax.value = rawStr;
+    }
     if (rawStr === '') {
       if (commitEmpty) elPax.value = '2';
       return 2;
@@ -759,7 +766,7 @@
           const costCls = a.display_cost_label ? 'bd-ai-act-cost bd-ai-act-cost--ref' : 'bd-ai-act-cost';
           return `
             <div class="bd-ai-act-row">
-              <div><span class="bd-ai-act-time">${esc(a.start_time)}</span>${titlePart}</div>
+              <div class="bd-ai-act-main"><span class="bd-ai-act-time">${esc(a.start_time)}</span>${titlePart}</div>
               <span class="${costCls}">${esc(costText)}</span>
             </div>
           `;
@@ -777,14 +784,18 @@
         const accRooms = Math.max(1, Number(acc.room_count || 1));
         const accNights = Math.max(1, Number(acc.nights || plan.nights || 1));
         const accUnit = Number(acc.unit_price_per_night || Math.round((Number(acc.estimated_cost || 0)) / (accRooms * accNights)));
-        const accMeta = `${L.roomsUnit(accRooms)} × ${L.nightsUnit(accNights)}${accUnit > 0 ? ` · ~${fmtVnd(accUnit)}${L.perRoomNight}` : ''}`;
+        const accMetaLead = `${L.roomsUnit(accRooms)} × ${L.nightsUnit(accNights)}`;
+        const accMetaUnit = accUnit > 0 ? `~${fmtVnd(accUnit)}${L.perRoomNight}` : '';
+        const accMetaHtml = accMetaUnit
+          ? `${esc(accMetaLead)} · <span class="text-nowrap">${esc(accMetaUnit)}</span>`
+          : esc(accMetaLead);
         logisticsRows += `
           <div class="bd-ai-log-row">
             <div class="bd-ai-log-main">
               <i class="bi bi-house-heart-fill text-success" aria-hidden="true"></i>
               <div>
                 <div class="bd-ai-log-title">${accNameHtml}</div>
-                <div class="bd-ai-log-sub">${esc(accMeta)}</div>
+                <div class="bd-ai-log-sub">${accMetaHtml}</div>
               </div>
             </div>
             <span class="bd-ai-log-price">${esc(fmtVnd(acc.estimated_cost || 0))}</span>
@@ -796,7 +807,8 @@
         const trRoute = tr.departure_point && tr.arrival_point && tr.departure_point !== tr.arrival_point
           ? `${tr.departure_point} ↔ ${tr.arrival_point}`
           : (tr.arrival_point || '');
-        const trSub = [trRoute, tr.duration_label || ''].filter(Boolean).join(' · ');
+        const trDur = tr.duration_label ? `<span class="text-nowrap">${esc(tr.duration_label)}</span>` : '';
+        const trSubHtml = [trRoute ? esc(trRoute) : '', trDur].filter(Boolean).join(' · ');
         const trCost = Number(tr.estimated_cost || 0);
         logisticsRows += `
           <div class="bd-ai-log-row">
@@ -804,7 +816,7 @@
               <i class="bi bi-bus-front-fill text-warning-emphasis" aria-hidden="true"></i>
               <div>
                 <div class="bd-ai-log-title"><strong>${esc(tr.transport_type || L.transport)}</strong></div>
-                ${trSub ? `<div class="bd-ai-log-sub">${esc(trSub)}</div>` : ''}
+                ${trSubHtml ? `<div class="bd-ai-log-sub">${trSubHtml}</div>` : ''}
               </div>
             </div>
             <span class="bd-ai-log-price">${esc(trCost > 0 ? fmtVnd(trCost) : (isEn() ? 'Self-arranged' : 'Tự túc'))}</span>
@@ -1010,7 +1022,19 @@
   }
 
   async function resetConversation() {
-    if (isBusy || !isAuthenticated()) return;
+    if (!isAuthenticated()) return;
+    if (isBusy && activeAbortCtrl) {
+      resetAborted = true;
+      try {
+        activeAbortCtrl.abort('reset');
+      } catch (e) {
+        activeAbortCtrl.abort();
+      }
+      activeAbortCtrl = null;
+      isBusy = false;
+      setInteractiveDisabled(false);
+    }
+    elMessages.querySelectorAll('.bd-ai-typing').forEach((n) => n.remove());
     clearStorage();
     userEditedBudget = false;
     budgetCappedNotice = false;
@@ -1030,6 +1054,9 @@
     if (elBudget) elBudget.value = '4000000';
     applyStyleSelection('balanced');
     updateBudgetHint();
+    if (!isPhoneViewport()) {
+      setFilterCollapsed(false);
+    }
     elMessages.innerHTML = '';
     appendBotText(L.welcome, true, false);
     try {
@@ -1053,6 +1080,7 @@
     }
     if (isBusy) return;
     isBusy = true;
+    resetAborted = false;
     setInteractiveDisabled(true);
 
     const msg = (customMessage !== undefined ? customMessage : elInput.value).trim();
@@ -1079,6 +1107,17 @@
     appendUserMsg(displayUser, true);
 
     const typingEl = appendTypingIndicator();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    activeAbortCtrl = ctrl;
+    let abortedReason = '';
+    const timeoutId = ctrl ? window.setTimeout(() => {
+      abortedReason = 'timeout';
+      try {
+        ctrl.abort('timeout');
+      } catch (err) {
+        ctrl.abort();
+      }
+    }, 34000) : 0;
 
     try {
       const subHint = (extraOpts && typeof extraOpts.subregionHint === 'string')
@@ -1102,7 +1141,12 @@
         method: 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         body: fd,
+        signal: ctrl ? ctrl.signal : undefined,
       });
+      if (resetAborted || (ctrl && ctrl.signal.aborted && (ctrl.signal.reason === 'reset' || abortedReason === ''))) {
+        typingEl.remove();
+        return;
+      }
       let data = null;
       try {
         data = await res.json();
@@ -1110,6 +1154,8 @@
         data = null;
       }
       typingEl.remove();
+
+      if (resetAborted) return;
 
       if (res.status === 401 || (data && data.require_login)) {
         sessionExpired = true;
@@ -1130,8 +1176,19 @@
       }
     } catch (e) {
       typingEl.remove();
+      if (resetAborted || (ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'reset')) {
+        return;
+      }
+      if (abortedReason === 'timeout' || (ctrl && ctrl.signal.aborted && ctrl.signal.reason === 'timeout')) {
+        appendBotText(L.errTimeout, false, true);
+        return;
+      }
       appendBotText(L.errGeneric, false, true);
     } finally {
+      if (timeoutId) window.clearTimeout(timeoutId);
+      if (activeAbortCtrl === ctrl) {
+        activeAbortCtrl = null;
+      }
       isBusy = false;
       setInteractiveDisabled(false);
     }
@@ -1140,6 +1197,7 @@
   function setFilterCollapsed(collapsed) {
     if (!elFilters || !elToggleFilter) return;
     elFilters.classList.toggle('is-collapsed', collapsed);
+    panel.classList.toggle('has-expanded-filters', !collapsed);
     const lbl = collapsed ? L.toggleFilterOpen : L.toggleFilter;
     elToggleFilter.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     elToggleFilter.setAttribute('title', lbl);
@@ -1401,23 +1459,23 @@
 
   if (elBudget) {
     const onBudgetEdit = () => {
-      const rawStr = String(elBudget.value || '').trim();
-      const raw = Number(rawStr);
-      if (rawStr !== '' && Number.isFinite(raw) && raw > MAX_AI_BUDGET) {
+      const digitsOnly = String(elBudget.value || '').replace(/\D+/g, '');
+      if (elBudget.value !== digitsOnly) {
+        elBudget.value = digitsOnly;
+      }
+      const raw = Number(digitsOnly);
+      if (digitsOnly !== '' && Number.isFinite(raw) && raw > MAX_AI_BUDGET) {
         elBudget.value = String(MAX_AI_BUDGET);
         budgetCappedNotice = true;
       } else {
         budgetCappedNotice = false;
-        if (rawStr !== '' && (!Number.isFinite(raw) || raw < 0)) {
-          elBudget.value = '0';
-        }
       }
       userEditedBudget = true;
       updateBudgetHint();
       writeStorage();
     };
     elBudget.addEventListener('keydown', (e) => {
-      if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !/[0-9]/.test(e.key)) {
         e.preventDefault();
       }
     });
@@ -1431,7 +1489,7 @@
 
   if (elPax) {
     elPax.addEventListener('keydown', (e) => {
-      if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !/[0-9]/.test(e.key)) {
         e.preventDefault();
       }
     });

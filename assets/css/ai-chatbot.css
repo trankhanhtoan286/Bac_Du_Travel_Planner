@@ -727,12 +727,19 @@ body.modal-open .cin-toast-stack {
   border-bottom: 0;
 }
 
+.bd-ai-act-main {
+  display: grid;
+  grid-template-columns: 2.85rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.25rem;
+  min-width: 0;
+}
+
 .bd-ai-act-time {
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
   color: #465d51;
   font-size: 0.68rem;
-  margin-right: 0.25rem;
 }
 
 .bd-ai-act-link {
@@ -969,8 +976,8 @@ body.modal-open .cin-toast-stack {
   }
   .bd-ai-panel {
     bottom: 70px;
-    height: min(620px, calc(100vh - 86px));
-    height: min(620px, calc(100dvh - 86px));
+    height: min(600px, calc(100vh - 148px));
+    height: min(600px, calc(100dvh - 148px));
   }
   .bd-ai-header {
     padding: 0.58rem 0.9rem;
@@ -1023,16 +1030,29 @@ body.modal-open .cin-toast-stack {
     padding-right: calc(0.9rem + env(safe-area-inset-right));
     touch-action: none;
   }
+  .bd-ai-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.64rem;
+  }
   .bd-ai-icon-btn {
     width: 44px;
     height: 44px;
     font-size: 0.96rem;
   }
   .bd-ai-filters {
-    max-height: 46%;
+    max-height: min(440px, 60dvh);
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+  .bd-ai-panel.is-kb-open.has-expanded-filters .bd-ai-filters {
+    max-height: none;
+    flex: 1 1 auto;
+  }
+  .bd-ai-panel.is-kb-open.has-expanded-filters .bd-ai-messages {
+    display: none;
   }
   .bd-ai-field select,
   .bd-ai-field input,
@@ -1044,8 +1064,11 @@ body.modal-open .cin-toast-stack {
     touch-action: pan-x;
   }
   .bd-ai-chip {
-    min-height: 38px;
-    padding: 0.34rem 0.72rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.38rem 0.78rem;
     font-size: 0.76rem;
   }
   .bd-ai-run-btn,
@@ -1061,8 +1084,10 @@ body.modal-open .cin-toast-stack {
   .bd-ai-prompt-pill,
   .bd-ai-refine-chip,
   .bd-ai-place-pill {
-    min-height: 38px;
-    padding: 0.36rem 0.68rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.42rem 0.74rem;
     font-size: 0.76rem;
   }
   .bd-ai-days {

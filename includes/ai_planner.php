@@ -3,7 +3,7 @@
  * Bắc Du AI Travel Planner & Multi-Turn Conversational Engine (v2)
  * - Intent classification: 'qa' (free Q&A grounded in DB), 'plan' (new constrained plan), 'modify' (multi-turn plan edits).
  * - Hard constraints: Province, Start Date / Season, Duration, Pax Count, Max Total Budget, Style, Excluded Stops.
- * - Multi-provider LLM: Kira AI (OpenAI-compatible, deepseek-v4-flash-sale), Generic OpenAI-compatible, Google Gemini,
+ * - Multi-provider LLM: Kira AI (OpenAI-compatible, deepseek-v4.1-flash), Generic OpenAI-compatible, Google Gemini,
  *   plus zero-failure Smart PHP Fallback.
  */
 
@@ -51,7 +51,7 @@ function ai_get_llm_config(): array
             'provider' => 'kira',
             'api_key'  => $effectiveKey,
             'base_url' => $baseUrl !== '' ? $baseUrl : 'https://kiraai.vn/api/v1',
-            'model'    => $model !== '' ? $model : 'deepseek-v4-flash',
+            'model'    => $model !== '' ? $model : 'deepseek-v4.1-flash',
         ];
     }
 
@@ -85,8 +85,10 @@ function ai_clean_reply_text(string $text): string
 {
     $text = (string)preg_replace('/<think>.*?<\/think>/is', '', $text);
     $text = trim((string)preg_replace('/<think>[\s\S]*$/is', '', $text));
+    $text = (string)preg_replace('/\[([^\]]+)\]\([^\)]+\)/u', '$1', $text);
     $text = (string)preg_replace('/[*#`]+/', '', $text);
     $text = (string)preg_replace('/^[ \t]*[-•]\s+/um', '', $text);
+    $text = (string)preg_replace('/^[ \t]*\d+[.)]\s+(?=[\p{Lu}])/um', '', $text);
     $text = (string)preg_replace('/\s*—\s*/u', ', ', $text);
     $text = (string)preg_replace('/\s+–\s+/u', ', ', $text);
     $text = (string)preg_replace('/[ \t]{2,}/', ' ', $text);
@@ -120,7 +122,7 @@ function ai_sanitize_forbidden_terms(string $text, bool $en = false): string
         $text
     );
     $text = (string)preg_replace(
-        '/(?<![\p{L}\p{N}])(?:kira\s*ai|kira|deepseek(?:[\-\s]*v?\d+(?:[\-\s]*[a-z0-9.]+)*)?|gemini(?:\s*api)?|google\s*gemini|openai|chatgpt)(?![\p{L}\p{N}])/ui',
+        '/(?<![\p{L}\p{N}])(?:kira\s*ai|kira|deepseek(?:[\-\s]*v?\d+(?:[\-\s.\w]*))?|gemini(?:\s*api)?|google\s*gemini|openai|chatgpt|claude(?:[\-\s]*[\w.]+)?|anthropic|gpt[\-\s]*\d[\w.\-]*|qwen|mistral|minimax|kimi|grok|glm(?:[\-\s]*[\d.]+)?)(?![\p{L}\p{N}])/ui',
         $brand,
         $text
     );
@@ -149,7 +151,7 @@ function ai_sanitize_llm_reply(string $text, bool $en = false): string
  * Shared low-level LLM call supporting Kira AI / OpenAI-compatible & Gemini APIs.
  * $messages is an array of ['role' => 'system'|'user'|'assistant', 'content' => string].
  */
-function ai_call_llm(array $messages, int $maxTokens = 2400, float $temperature = 0.5, bool $en = false): array
+function ai_call_llm(array $messages, int $maxTokens = 1600, float $temperature = 0.5, bool $en = false): array
 {
     $cfg = ai_get_llm_config();
     if ($cfg['provider'] === 'none' || !function_exists('curl_init')) {
@@ -157,42 +159,71 @@ function ai_call_llm(array $messages, int $maxTokens = 2400, float $temperature 
     }
 
     if ($cfg['provider'] === 'kira' || $cfg['provider'] === 'openai_compat') {
-        $payload = json_encode([
-            'model'       => $cfg['model'],
-            'messages'    => $messages,
-            'temperature' => $temperature,
-            'max_tokens'  => $maxTokens,
-        ], JSON_UNESCAPED_UNICODE);
-        if ($payload === false) {
-            return ['mode' => 'smart_php', 'text' => null];
+        static $resolvedKiraModel = null;
+        $usedModel = ($cfg['provider'] === 'kira' && $resolvedKiraModel !== null)
+            ? $resolvedKiraModel
+            : $cfg['model'];
+
+        $executeCompatCall = static function (string $targetModel) use ($cfg, $messages, $maxTokens, $temperature): array {
+            $payload = json_encode([
+                'model'       => $targetModel,
+                'messages'    => $messages,
+                'temperature' => $temperature,
+                'max_tokens'  => $maxTokens,
+            ], JSON_UNESCAPED_UNICODE);
+            if ($payload === false) {
+                return ['ok' => false, 'http' => 0, 'raw' => ''];
+            }
+
+            $url = $cfg['base_url'] . '/chat/completions';
+            $ch = curl_init($url);
+            if ($ch === false) {
+                return ['ok' => false, 'http' => 0, 'raw' => ''];
+            }
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_HTTPHEADER     => [
+                    'Content-Type: application/json',
+                    'Accept: application/json',
+                    'Authorization: Bearer ' . $cfg['api_key'],
+                ],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 28,
+            ]);
+            $raw = curl_exec($ch);
+            $curlErr = curl_errno($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            return [
+                'ok'   => ($raw !== false && $curlErr === 0 && $httpCode === 200),
+                'http' => $httpCode,
+                'raw'  => is_string($raw) ? $raw : '',
+            ];
+        };
+
+        $res = $executeCompatCall($usedModel);
+        if (!$res['ok'] && $cfg['provider'] === 'kira' && in_array($res['http'], [403, 404], true)) {
+            $fallbackModel = '';
+            if (preg_match('/Allowed models?:\s*([a-zA-Z0-9._\-]+)/i', $res['raw'], $mm)) {
+                $fallbackModel = trim($mm[1]);
+            } elseif ($usedModel !== 'deepseek-v4.1-flash') {
+                $fallbackModel = 'deepseek-v4.1-flash';
+            }
+            if ($fallbackModel !== '' && $fallbackModel !== $usedModel) {
+                $res = $executeCompatCall($fallbackModel);
+                if ($res['ok']) {
+                    $resolvedKiraModel = $fallbackModel;
+                }
+            }
         }
 
-        $url = $cfg['base_url'] . '/chat/completions';
-        $ch = curl_init($url);
-        if ($ch === false) {
+        if (!$res['ok']) {
             return ['mode' => 'smart_php', 'text' => null];
         }
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $payload,
-            CURLOPT_HTTPHEADER     => [
-                'Content-Type: application/json',
-                'Accept: application/json',
-                'Authorization: Bearer ' . $cfg['api_key'],
-            ],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT        => 20,
-        ]);
-        $raw = curl_exec($ch);
-        $curlErr = curl_errno($ch);
-        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($raw === false || $curlErr !== 0 || $httpCode !== 200) {
-            return ['mode' => 'smart_php', 'text' => null];
-        }
-        $decoded = json_decode($raw, true);
+        $decoded = json_decode($res['raw'], true);
         $text = is_array($decoded)
             ? ai_sanitize_llm_reply((string)($decoded['choices'][0]['message']['content'] ?? ''), $en)
             : '';
@@ -520,7 +551,7 @@ function ai_subregion_display_name(string $subregionHint, bool $en): string
 /**
  * Check whether a catalog location's name, address, or short_desc matches the pinned sub-region.
  */
-function ai_matches_subregion(array $loc, string $subregionHint): bool
+function ai_matches_subregion(array $loc, string $subregionHint, bool $nameAndAddrOnly = false): bool
 {
     if ($subregionHint === '') {
         return false;
@@ -540,7 +571,7 @@ function ai_matches_subregion(array $loc, string $subregionHint): bool
         return false;
     }
     $haystack = mb_strtolower(
-        ($loc['name'] ?? '') . ' ' . ($loc['address'] ?? '') . ' ' . ($loc['short_desc'] ?? ''),
+        ($loc['name'] ?? '') . ' ' . ($loc['address'] ?? '') . ($nameAndAddrOnly ? '' : (' ' . ($loc['short_desc'] ?? ''))),
         'UTF-8'
     );
     foreach ($matchTokens[$subregionHint] as $tok) {
@@ -556,15 +587,26 @@ function ai_matches_subregion(array $loc, string $subregionHint): bool
  */
 function ai_matches_other_subregion(array $loc, int $provinceId, string $subregionHint): bool
 {
-    if ($subregionHint === '' || ai_matches_subregion($loc, $subregionHint)) {
+    if ($subregionHint === '') {
         return false;
     }
     $map = ai_subregion_map();
     if (!isset($map[$provinceId])) {
         return false;
     }
+    $primarySelf = ai_matches_subregion($loc, $subregionHint, true);
+    if (!$primarySelf) {
+        foreach (array_keys($map[$provinceId]) as $otherSub) {
+            if ($otherSub !== $subregionHint && ai_matches_subregion($loc, $otherSub, true)) {
+                return true;
+            }
+        }
+    }
+    if (ai_matches_subregion($loc, $subregionHint, false)) {
+        return false;
+    }
     foreach (array_keys($map[$provinceId]) as $otherSub) {
-        if ($otherSub !== $subregionHint && ai_matches_subregion($loc, $otherSub)) {
+        if ($otherSub !== $subregionHint && ai_matches_subregion($loc, $otherSub, false)) {
             return true;
         }
     }
@@ -710,8 +752,11 @@ function ai_province_transport_meta(int $provinceId, bool $en): array
  */
 function ai_classify_intent(string $message, bool $forcePlan, ?array $lastPlan): string
 {
-    if ($forcePlan || trim($message) === '') {
+    if ($forcePlan) {
         return 'plan';
+    }
+    if (trim($message) === '') {
+        return 'qa';
     }
 
     $lower = mb_strtolower(trim($message), 'UTF-8');
@@ -1692,7 +1737,7 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
             return null;
         }
 
-        $pool = $valid;
+        $candidates = $valid;
         if ($anchorLat !== null && $anchorLng !== null) {
             $near = [];
             foreach ($valid as $cand) {
@@ -1702,8 +1747,22 @@ function ai_build_constrained_plan(PDO $pdo, array $req, string $lang = 'vi'): a
                 }
             }
             if (!empty($near)) {
-                $pool = $near;
+                $candidates = $near;
+            } elseif ($subregionHint !== '') {
+                return null;
             }
+        }
+
+        // Only pick unused restaurants in this cluster; once all nearby catalog spots have been visited,
+        // return null so the planner uses a varied local neighborhood meal instead of repeating the same eatery 3x or jumping > 35 km.
+        $pool = [];
+        foreach ($candidates as $cand) {
+            if (($usedFoodCounts[(int)$cand['id']] ?? 0) === 0) {
+                $pool[] = $cand;
+            }
+        }
+        if (empty($pool)) {
+            return null;
         }
 
         usort($pool, static function (array $a, array $b) use ($usedFoodCounts, $anchorLat, $anchorLng, $subregionHint, $style): int {
@@ -2445,6 +2504,34 @@ function ai_answer_qa(
         $lower
     );
 
+    // 3. Deterministic instant replies for closing thanks & Bắc Du UI workflow help (prevents hallucinated button labels)
+    if ($isThanks) {
+        return [
+            'mode'                     => $fallbackMode,
+            'reply'                    => $en
+                ? "You're very welcome! Whenever you want to adjust a route or check Northern Vietnam weather, food, or costs, just message me."
+                : 'Không có gì đâu bạn ơi! Cần chỉnh thêm lịch trình hay hỏi gì về ăn uống, thời tiết, chi phí đi miền Bắc thì cứ nhắn mình nhé.',
+            'related_locations'        => [],
+            'suggested_province'       => 0,
+            'suggested_province_name'  => '',
+            'suggested_subregion'      => '',
+            'suggested_subregion_name' => '',
+        ];
+    }
+    if ($isPlatformHelp && $detectedProv === 0) {
+        return [
+            'mode'                     => $fallbackMode,
+            'reply'                    => $en
+                ? 'Once an itinerary card appears below, click Save to My Trips to store all days, stops, and budget estimates in your account. On the Trip Detail page, you can customize stops, log actual spending, and toggle Share to get a link for your group.'
+                : 'Khi có thẻ lịch trình bên dưới, bạn bấm nút Lưu vào Chuyến đi của tôi để lưu toàn bộ ngày đi, điểm dừng và dự toán chi phí về tài khoản. Vào trang Chi tiết chuyến đi, bạn có thể sửa từng chặng, ghi chi tiêu thực tế và bật Chia sẻ để lấy link gửi cho cả nhóm.',
+            'related_locations'        => [],
+            'suggested_province'       => 0,
+            'suggested_province_name'  => '',
+            'suggested_subregion'      => '',
+            'suggested_subregion_name' => '',
+        ];
+    }
+
     $targetProv = $detectedProv;
     $cleanedForSub = ai_strip_departure_phrases($lower);
     $subregionHint = ($targetProv > 0) ? ai_detect_subregion_in_text($cleanedForSub, $targetProv) : '';
@@ -2674,7 +2761,7 @@ function ai_answer_qa(
     }
     $messages[] = ['role' => 'user', 'content' => $userMessage];
 
-    $llm = ai_call_llm($messages, 2400, 0.55, $en);
+    $llm = ai_call_llm($messages, 1600, 0.55, $en);
 
     if ($llm['text'] !== null) {
         $reply = ai_sanitize_llm_reply($llm['text'], $en);
@@ -3080,7 +3167,7 @@ function ai_enhance_with_llm(array $plan, string $userMessage, string $lang = 'v
     }
     $messages[] = ['role' => 'user', 'content' => $userPrompt];
 
-    return ai_call_llm($messages, 2400, 0.5, $en);
+    return ai_call_llm($messages, 1600, 0.5, $en);
 }
 
 function ai_enhance_with_gemini(array $plan, string $userMessage, string $lang = 'vi'): ?string

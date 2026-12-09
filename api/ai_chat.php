@@ -52,6 +52,7 @@ if (empty($input)) {
 $action = trim((string)($input['action'] ?? 'chat'));
 if ($action === 'reset') {
     unset($_SESSION['ai_chat_history'], $_SESSION['ai_last_plan_token'], $_SESSION['ai_excluded_ids']);
+    $_SESSION['ai_reset_ts'] = microtime(true);
     echo json_encode([
         'ok'      => true,
         'reset'   => true,
@@ -79,6 +80,8 @@ $prevExcluded = isset($_SESSION['ai_excluded_ids']) && is_array($_SESSION['ai_ex
 
 $intent = ai_classify_intent($message, $forcePlan, $lastPlan);
 
+$loggedInSnap = is_logged_in();
+
 try {
     $pdo = get_db();
     $provinces = $pdo->query('SELECT id, name FROM provinces WHERE is_active = 1 ORDER BY id ASC')->fetchAll();
@@ -86,13 +89,23 @@ try {
     if ($intent === 'qa') {
         $ctxProv = $lastPlan ? (int)($lastPlan['province_id'] ?? 0) : max(0, (int)($input['province_id'] ?? 0));
         $ctxSub = $lastPlan ? (string)($lastPlan['subregion_hint'] ?? '') : trim((string)($input['subregion_hint'] ?? ''));
+        $reqTs = microtime(true);
+        $reopenSession = (session_status() === PHP_SESSION_ACTIVE);
+        if ($reopenSession) {
+            session_write_close();
+        }
         $qa = ai_answer_qa($pdo, $message, $history, $ctxProv, $lang, $ctxSub, $lastPlan !== null);
+        if ($reopenSession && session_status() !== PHP_SESSION_ACTIVE) {
+            @session_start();
+        }
 
-        // Append turn to multi-turn session memory
-        $_SESSION['ai_chat_history'][] = ['role' => 'user', 'content' => $message];
-        $_SESSION['ai_chat_history'][] = ['role' => 'assistant', 'content' => $qa['reply']];
-        if (count($_SESSION['ai_chat_history']) > 12) {
-            $_SESSION['ai_chat_history'] = array_slice($_SESSION['ai_chat_history'], -12);
+        if ((float)($_SESSION['ai_reset_ts'] ?? 0) < $reqTs) {
+            // Append turn to multi-turn session memory
+            $_SESSION['ai_chat_history'][] = ['role' => 'user', 'content' => $message];
+            $_SESSION['ai_chat_history'][] = ['role' => 'assistant', 'content' => $qa['reply']];
+            if (count($_SESSION['ai_chat_history']) > 12) {
+                $_SESSION['ai_chat_history'] = array_slice($_SESSION['ai_chat_history'], -12);
+            }
         }
 
         echo json_encode([
@@ -107,7 +120,7 @@ try {
             'suggested_subregion_name' => $qa['suggested_subregion_name'] ?? '',
             'plan'                     => null,
             'plan_token'               => null,
-            'is_logged_in'             => is_logged_in(),
+            'is_logged_in'             => $loggedInSnap,
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -124,7 +137,15 @@ try {
     $parsed['budget_mode'] = $plan['budget_mode'];
     $parsed['budget_explicit'] = $plan['budget_explicit'];
 
+    $reqTs = microtime(true);
+    $reopenSession = (session_status() === PHP_SESSION_ACTIVE);
+    if ($reopenSession) {
+        session_write_close();
+    }
     $llm = ai_enhance_with_llm($plan, $message, $lang, $history, $parsed['removed_names'] ?? []);
+    if ($reopenSession && session_status() !== PHP_SESSION_ACTIVE) {
+        @session_start();
+    }
     $mode = $llm['mode'];
 
     if ($llm['text'] !== null) {
@@ -172,22 +193,24 @@ try {
     }
 
     $planToken = bin2hex(random_bytes(12));
-    if (!isset($_SESSION['ai_planner_plans']) || !is_array($_SESSION['ai_planner_plans'])) {
-        $_SESSION['ai_planner_plans'] = [];
-    }
-    $_SESSION['ai_planner_plans'][$planToken] = $plan;
-    if (count($_SESSION['ai_planner_plans']) > 10) {
-        $_SESSION['ai_planner_plans'] = array_slice($_SESSION['ai_planner_plans'], -10, 10, true);
-    }
-    $_SESSION['ai_last_plan_token'] = $planToken;
-    $_SESSION['ai_excluded_ids'] = $parsed['exclude_location_ids'] ?? [];
+    if ((float)($_SESSION['ai_reset_ts'] ?? 0) < $reqTs) {
+        if (!isset($_SESSION['ai_planner_plans']) || !is_array($_SESSION['ai_planner_plans'])) {
+            $_SESSION['ai_planner_plans'] = [];
+        }
+        $_SESSION['ai_planner_plans'][$planToken] = $plan;
+        if (count($_SESSION['ai_planner_plans']) > 10) {
+            $_SESSION['ai_planner_plans'] = array_slice($_SESSION['ai_planner_plans'], -10, 10, true);
+        }
+        $_SESSION['ai_last_plan_token'] = $planToken;
+        $_SESSION['ai_excluded_ids'] = $parsed['exclude_location_ids'] ?? [];
 
-    // Record compact multi-turn memory
-    $userMem = $message !== '' ? $message : "Plan {$plan['main_destination']} {$plan['days']}D {$plan['pax_count']} pax {$plan['total_budget']} VND";
-    $_SESSION['ai_chat_history'][] = ['role' => 'user', 'content' => $userMem];
-    $_SESSION['ai_chat_history'][] = ['role' => 'assistant', 'content' => $replyText];
-    if (count($_SESSION['ai_chat_history']) > 12) {
-        $_SESSION['ai_chat_history'] = array_slice($_SESSION['ai_chat_history'], -12);
+        // Record compact multi-turn memory
+        $userMem = $message !== '' ? $message : "Plan {$plan['main_destination']} {$plan['days']}D {$plan['pax_count']} pax {$plan['total_budget']} VND";
+        $_SESSION['ai_chat_history'][] = ['role' => 'user', 'content' => $userMem];
+        $_SESSION['ai_chat_history'][] = ['role' => 'assistant', 'content' => $replyText];
+        if (count($_SESSION['ai_chat_history']) > 12) {
+            $_SESSION['ai_chat_history'] = array_slice($_SESSION['ai_chat_history'], -12);
+        }
     }
 
     echo json_encode([
@@ -198,7 +221,7 @@ try {
         'reply'          => $replyText,
         'parsed_filters' => $parsed,
         'plan'           => $plan,
-        'is_logged_in'   => is_logged_in(),
+        'is_logged_in'   => $loggedInSnap,
     ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $err) {
     error_log('api/ai_chat error: ' . $err->getMessage());
