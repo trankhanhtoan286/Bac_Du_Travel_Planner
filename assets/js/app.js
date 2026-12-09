@@ -43,6 +43,7 @@ window.BacDuMap = {
     }
 
     const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const isNarrowMobile = window.innerWidth <= 575.98;
     this.mapInstance = L.map(containerId, {
       scrollWheelZoom: false,
       dragging: !isTouch,
@@ -54,17 +55,20 @@ window.BacDuMap = {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Bắc Du'
     }).addTo(this.mapInstance);
 
-    if (isTouch) {
+    if (isTouch || isNarrowMobile) {
       const en = BACDU_IS_EN();
       const lockLbl = en ? 'Tap to drag map' : 'Chạm để kéo bản đồ';
       const unlockLbl = en ? 'Lock map (scroll page)' : 'Khóa bản đồ để cuộn';
+      let unlocked = !isTouch;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'bd-map-touch-toggle';
-      btn.innerHTML = `<i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>${lockLbl}</span>`;
+      btn.className = 'bd-map-touch-toggle' + (unlocked ? ' is-unlocked' : '');
+      btn.setAttribute('aria-pressed', unlocked ? 'true' : 'false');
+      btn.innerHTML = `<i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>${unlocked ? unlockLbl : lockLbl}</span>`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const unlocked = btn.classList.toggle('is-unlocked');
+        unlocked = btn.classList.toggle('is-unlocked');
+        btn.setAttribute('aria-pressed', unlocked ? 'true' : 'false');
         if (unlocked) {
           this.mapInstance.dragging.enable();
           btn.querySelector('span').textContent = unlockLbl;
@@ -135,7 +139,7 @@ window.BacDuMap = {
         : '';
 
       const popupHtml = `
-        <div style="min-width:230px;font-family:'Plus Jakarta Sans',sans-serif;">
+        <div style="min-width:175px;max-width:100%;box-sizing:border-box;font-family:'Plus Jakarta Sans',sans-serif;">
           <div class="mb-1">${dayBadge}<span class="badge" style="background:${esc(cfg.color)};">${esc(cfg.label)}</span> ${timeBadge}</div>
           <h6 class="fw-bold mb-1 text-dark">${esc(pt.title || pt.name)}</h6>
           ${pt.subtitle ? `<div class="small text-muted mb-2">${esc(pt.subtitle)}</div>` : ''}
@@ -144,15 +148,20 @@ window.BacDuMap = {
             <a href="${esc(gmapView)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border py-1 px-2">
               <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i> Google Maps
             </a>
-            <a href="${gmapDir}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary py-1 px-2">
+            <a href="${gmapDir}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary text-white py-1 px-2">
               <i class="bi bi-sign-turn-right-fill" aria-hidden="true"></i> ${en ? 'Directions' : 'Chỉ đường'}
             </a>
           </div>
         </div>
       `;
 
-      const maxPopW = Math.min(260, Math.max(200, window.innerWidth - 64));
-      const marker = L.marker([lat, lng], { icon: this.createCustomIcon(pt.type) }).bindPopup(popupHtml, { maxWidth: maxPopW });
+      const containerW = el.clientWidth || window.innerWidth;
+      const maxPopW = Math.min(255, Math.max(185, containerW - 48));
+      const marker = L.marker([lat, lng], { icon: this.createCustomIcon(pt.type) }).bindPopup(popupHtml, {
+        maxWidth: maxPopW,
+        autoPanPaddingTopLeft: L.point(14, 56),
+        autoPanPaddingBottomRight: L.point(14, 18)
+      });
       this.markerLayer.addLayer(marker);
       if (filtered.length === 1 && window.innerWidth >= 576) {
         marker.openPopup();
@@ -349,6 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
       stack = document.createElement('div');
       stack.id = 'cinToastStack';
       stack.className = 'cin-toast-stack';
+      stack.setAttribute('aria-live', 'polite');
       document.body.appendChild(stack);
     }
     const iconMap = {
@@ -370,67 +380,86 @@ document.addEventListener('DOMContentLoaded', () => {
     scheduleToastDismiss(el);
   };
 
-  // Xử lý thả tim Yêu thích bằng AJAX không tải lại trang (chống nhảy mất vị trí cuộn)
+  // Xử lý thả tim Yêu thích bằng AJAX không tải lại trang (chống nhảy mất vị trí cuộn, hỗ trợ cả trang favorites.php)
   const isFavoritesPage = window.location.pathname.endsWith('/favorites.php') || window.location.pathname === 'favorites.php';
-  if (!isFavoritesPage) {
-    document.querySelectorAll('form[action="favorites.php"]').forEach(form => {
-      const actionInput = form.querySelector('input[name="action"][value="toggle"]');
-      if (!actionInput) return;
+  document.querySelectorAll('form[action="favorites.php"]').forEach(form => {
+    const actionInput = form.querySelector('input[name="action"][value="toggle"]');
+    if (!actionInput) return;
 
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = form.querySelector('button[type="submit"]');
-        if (btn && btn.disabled) return;
-        if (btn) btn.disabled = true;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn && btn.disabled) return;
+      if (btn) btn.disabled = true;
 
-        try {
-          const fd = new FormData(form);
-          fd.append('ajax', '1');
-          const res = await fetch('favorites.php', {
-            method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            body: fd
-          });
-          const data = await res.json();
+      try {
+        const fd = new FormData(form);
+        fd.append('ajax', '1');
+        const res = await fetch('favorites.php', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd
+        });
+        const data = await res.json();
 
-          if (data.require_login && data.login_url) {
-            window.location.href = data.login_url;
-            return;
+        if (data.require_login && data.login_url) {
+          window.location.href = data.login_url;
+          return;
+        }
+
+        if (data.ok) {
+          const navBadge = document.getElementById('navFavBadge');
+          if (navBadge) {
+            navBadge.textContent = data.fav_count;
+            navBadge.classList.toggle('d-none', !(data.fav_count > 0));
           }
-
-          if (data.ok) {
+          const menuCount = document.getElementById('menuFavCount');
+          if (menuCount) {
+            menuCount.textContent = data.fav_count;
+          }
+          if (isFavoritesPage && !data.favorited) {
+            const cardCol = form.closest('[class*="col-"]') || form.closest('.field-slip');
+            const gridRow = cardCol ? cardCol.parentElement : null;
+            if (cardCol) cardCol.remove();
+            const favBannerCount = document.querySelector('.fav-total-count');
+            if (favBannerCount) {
+              favBannerCount.textContent = String(data.fav_count);
+            }
+            if (gridRow && gridRow.children.length === 0) {
+              gridRow.innerHTML = BACDU_IS_EN()
+                ? '<div class="col-12"><div class="app-calm-callout"><div>No saved places left in this view. <a href="locations.php" class="fw-bold ms-1">Explore Places Now</a></div></div></div>'
+                : '<div class="col-12"><div class="app-calm-callout"><div>Không còn địa điểm nào trong mục này. <a href="locations.php" class="fw-bold ms-1">Khám phá địa điểm ngay</a></div></div></div>';
+            }
+          } else {
             const icon = form.querySelector('i.bi');
             if (icon) {
               if (data.favorited) {
                 icon.className = 'bi bi-heart-fill text-danger';
-                if (btn) btn.title = BACDU_IS_EN() ? 'Remove from Favorites' : 'Bỏ yêu thích';
+                if (btn) {
+                  btn.title = BACDU_IS_EN() ? 'Remove from Favorites' : 'Bỏ yêu thích';
+                  btn.setAttribute('aria-pressed', 'true');
+                }
               } else {
                 const isLightBtn = btn && btn.classList.contains('btn-light');
                 icon.className = isLightBtn ? 'bi bi-heart text-secondary' : 'bi bi-heart';
-                if (btn) btn.title = BACDU_IS_EN() ? 'Save to Favorites' : 'Lưu yêu thích';
+                if (btn) {
+                  btn.title = BACDU_IS_EN() ? 'Save to Favorites' : 'Lưu yêu thích';
+                  btn.setAttribute('aria-pressed', 'false');
+                }
               }
             }
-            const navBadge = document.getElementById('navFavBadge');
-            if (navBadge) {
-              navBadge.textContent = data.fav_count;
-              navBadge.classList.toggle('d-none', !(data.fav_count > 0));
-            }
-            const menuCount = document.getElementById('menuFavCount');
-            if (menuCount) {
-              menuCount.textContent = data.fav_count;
-            }
-            if (window.showBacDuToast && data.message) {
-              window.showBacDuToast(data.favorited ? 'success' : 'info', data.message);
-            }
           }
-        } catch (err) {
-          form.submit();
-        } finally {
-          if (btn) btn.disabled = false;
+          if (window.showBacDuToast && data.message) {
+            window.showBacDuToast(data.favorited ? 'success' : 'info', data.message);
+          }
         }
-      });
+      } catch (err) {
+        form.submit();
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
-  }
+  });
 });
 
 window.toggleAuthPw = function(btn, inputId) {
@@ -440,8 +469,10 @@ window.toggleAuthPw = function(btn, inputId) {
   if (input.type === 'password') {
     input.type = 'text';
     icon.className = 'bi bi-eye-slash';
+    btn.setAttribute('aria-pressed', 'true');
   } else {
     input.type = 'password';
     icon.className = 'bi bi-eye';
+    btn.setAttribute('aria-pressed', 'false');
   }
 };

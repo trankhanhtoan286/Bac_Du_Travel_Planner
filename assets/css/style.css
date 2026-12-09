@@ -537,14 +537,27 @@ button, a, input, select, textarea, label, [role="button"], .btn, .almanac-month
   }
   .field-slip-fav button,
   .card-fav-overlay button {
-    width: 42px !important;
-    height: 42px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
   .btn-cin-amber,
   .btn-cin-ink,
   .btn-cin-ghost,
   .btn-cin-outline {
-    min-height: 40px;
+    min-height: 44px;
+  }
+  .bd-map-touch-toggle {
+    min-height: 44px !important;
+  }
+  .modal-header .btn-close {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.75rem;
+    margin: -0.5rem -0.5rem -0.5rem auto;
+  }
+  .cin-lang-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
   .route-strip-nodes,
   .cin-palette-list {
@@ -605,8 +618,52 @@ button, a, input, select, textarea, label, [role="button"], .btn, .almanac-month
   scroll-margin-top: 88px;
 }
 
-.modal-body, .cin-palette-list {
+.modal,
+.modal-body,
+.cin-palette-backdrop,
+.cin-palette-list {
   overscroll-behavior: contain;
+}
+
+.modal-backdrop {
+  z-index: 1062 !important;
+}
+
+.modal {
+  z-index: 1068 !important;
+}
+
+/* Global Single-Arrow Select Consistency (suppress native/Chromium extra triangle) */
+select.form-select,
+.form-select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-repeat: no-repeat !important;
+  text-overflow: ellipsis;
+}
+
+select.form-select::picker-icon,
+.form-select::picker-icon {
+  display: none !important;
+}
+
+/* Leaflet Mobile Containment & Contrast Fix */
+.leaflet-popup-content-wrapper {
+  max-width: calc(100vw - 56px);
+}
+
+.leaflet-popup-content a.btn-primary,
+.leaflet-popup-content a.btn-primary:hover,
+.leaflet-popup-content a.btn-primary:focus {
+  color: #ffffff !important;
+}
+
+@media (max-width: 991.98px) {
+  .cin-lang-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
 }
 
 .vn-line-icon {

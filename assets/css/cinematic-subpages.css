@@ -110,9 +110,22 @@ body.cinematic-app textarea:focus-visible {
 /* Synchronize Dark Lacquer Navbar & Footer across all pages */
 body.cinematic-subpage .navbar-bacdu,
 body.cinematic-app .navbar-bacdu {
-  background: rgba(11, 25, 20, 0.97);
+  background: rgba(11, 25, 20, 0.99);
   border-bottom: 1px solid var(--cin-brass);
   padding: 0.52rem 0;
+}
+
+@media (min-width: 992px) and (max-width: 1440px) {
+  .navbar-bacdu .nav-link {
+    font-size: 0.8rem !important;
+    padding: 0.3rem 0.42rem !important;
+    gap: 0.22rem !important;
+  }
+  .navbar-bacdu .cin-account-name {
+    max-width: 108px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 body.cinematic-subpage .brand-logo,
@@ -280,6 +293,7 @@ body.cinematic-app .footer-bacdu {
   border: 1px solid rgba(20, 34, 27, 0.24);
   background-color: #fff;
   font-size: 0.87rem;
+  min-height: 38px;
   color: var(--cin-ink);
 }
 
@@ -500,13 +514,19 @@ body.cinematic-app {
 .app-kbd-badge {
   font-family: var(--font-mono);
   font-size: 0.66rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.1rem 0.38rem;
   border-radius: 3px;
-  background: rgba(246, 238, 224, 0.12);
-  color: var(--cin-cream);
-  border: 1px solid rgba(246, 238, 224, 0.24);
+  background: rgba(20, 34, 27, 0.12);
+  color: var(--cin-ink);
+  border: 1px solid rgba(20, 34, 27, 0.28);
   margin-left: 0.3rem;
+}
+
+.app-view-tab.active .app-kbd-badge {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.5);
 }
 
 .btn-cin-ink .app-kbd-badge,
@@ -514,6 +534,16 @@ body.cinematic-app {
   background: rgba(20, 34, 27, 0.08);
   color: inherit;
   border-color: rgba(20, 34, 27, 0.22);
+}
+
+.btn-cin-amber .app-kbd-badge {
+  background: rgba(11, 25, 20, 0.28);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.app-view-tab {
+  white-space: nowrap;
 }
 
 /* App Mode Navigation Rail (Instant <120ms switches) */
@@ -694,6 +724,7 @@ body.cinematic-app {
   font-size: 0.62rem;
   color: var(--cin-ink-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Lit Region Banner (Only lit when human action is required) */
@@ -779,6 +810,53 @@ body.cinematic-app {
 .status-neutral::before {
   content: "○";
   color: #4a5d52;
+}
+
+/* High-contrast status pills inside dark .app-shift-bar headers */
+.app-shift-bar .status-neutral {
+  background: rgba(246, 238, 224, 0.14);
+  color: #f6eee0;
+  border-color: rgba(246, 238, 224, 0.32);
+}
+.app-shift-bar .status-neutral::before {
+  color: #f6eee0;
+}
+.app-shift-bar .status-ok {
+  background: rgba(16, 185, 129, 0.18);
+  color: #a7f3d0;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+.app-shift-bar .status-ok::before {
+  color: #34d399;
+}
+.app-shift-bar .status-warn {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.app-shift-bar .status-warn::before {
+  color: #fbbf24;
+}
+.app-shift-bar .status-fail {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+.app-shift-bar .status-fail::before {
+  color: #f87171;
+}
+
+.budget-kpi-grid {
+  --bs-gutter-x: 0.45rem;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  max-width: 100%;
+}
+.budget-kpi-grid > * {
+  min-width: 0;
+}
+.budget-kpi-val {
+  overflow-wrap: anywhere;
 }
 
 /* App Mode Tables: High Density (36-40px rows), Sticky Headers, Tabular Numbers */
@@ -947,8 +1025,8 @@ body.cinematic-app {
   position: absolute;
   bottom: 2px;
   right: 2px;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--cin-amber) !important;
   color: #fff !important;
@@ -1050,17 +1128,38 @@ body.cinematic-app {
   margin: 0.35rem 0 !important;
 }
 
-/* Cinematic Floating Toast Stack & Flash Banners (Zero Layout Shift) */
+/* Cinematic Floating Toast Stack & Flash Banners (Bottom-left so never overlaps headers/tabs/modals) */
 .cin-toast-stack {
   position: fixed;
-  top: 74px;
-  right: 20px;
-  z-index: 1085;
-  width: min(420px, calc(100vw - 32px));
+  top: auto;
+  bottom: 20px;
+  left: 20px;
+  right: auto;
+  z-index: 1045;
+  width: min(400px, calc(100vw - 40px));
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   pointer-events: none;
+}
+
+@keyframes cinToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Safe clearance at page bottom so fixed #bdAiFab never overlaps action buttons */
+main#mainContent {
+  padding-bottom: 5rem !important;
+}
+.auth-form-pane {
+  padding-bottom: 5rem !important;
 }
 
 .cin-flash-banner {
@@ -1087,17 +1186,6 @@ body.cinematic-app {
 
 .cin-flash-info {
   border-left-color: #38bdf8 !important;
-}
-
-@keyframes cinToastSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
 }
 
 /* Global Cinematic Modal Override across all pages */
@@ -1770,12 +1858,13 @@ body.cinematic-app {
   .app-view-tab {
     flex: 0 0 auto;
     white-space: nowrap;
-    min-height: 40px;
+    min-height: 44px;
   }
   .cin-toast-stack {
-    top: calc(64px + env(safe-area-inset-top));
-    left: 12px;
-    right: 12px;
+    top: auto;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
     width: auto;
   }
   .cin-day-dossier {

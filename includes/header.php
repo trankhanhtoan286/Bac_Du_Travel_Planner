@@ -43,13 +43,13 @@ if ($currentUser) {
   <?php if ($needsMap): ?>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/style.css?v=19">
+  <link rel="stylesheet" href="assets/css/style.css?v=20">
   <?php if ($currentPage === 'index.php'): ?>
   <link rel="stylesheet" href="assets/kit/reel.css?v=15">
   <?php endif; ?>
-  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=16">
-  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=17">
-  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=12">
+  <link rel="stylesheet" href="assets/css/cinematic-landing.css?v=17">
+  <link rel="stylesheet" href="assets/css/cinematic-subpages.css?v=18">
+  <link rel="stylesheet" href="assets/css/ai-chatbot.css?v=13">
 </head>
 <?php
   $appModePages = ['trips.php', 'trip_detail.php', 'admin.php', 'dashboard.php', 'profile.php', 'experience_form.php'];

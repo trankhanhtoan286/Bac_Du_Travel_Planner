@@ -90,7 +90,7 @@
           <span><i class="bi bi-terminal me-2 text-warning"></i>${isEn ? 'QUICK COMMAND PALETTE (APP MODE)' : 'BẢNG LỆNH ĐIỀU PHỐI NHANH (APP MODE)'}</span>
           <span>${isEn ? 'ESC to close' : 'ESC để đóng'}</span>
         </div>
-        <input type="text" class="cin-palette-input" id="cinPaletteSearch" placeholder="${isEn ? 'Type a command, tab name, or action...' : 'Gõ lệnh, tên tab hoặc thao tác cần chạy...'}">
+        <input type="text" class="cin-palette-input" id="cinPaletteSearch" autocomplete="off" aria-label="${isEn ? 'Search command palette' : 'Tìm lệnh điều phối nhanh'}" placeholder="${isEn ? 'Type a command, tab name, or action…' : 'Gõ lệnh, tên tab hoặc thao tác cần chạy…'}">
         <ul class="cin-palette-list" id="cinPaletteList"></ul>
         <div class="px-3 py-2 border-top bg-light d-flex flex-wrap justify-content-between small text-muted font-monospace" style="font-size:0.72rem;">
           <span>${isEn ? '[j / k] Move selection' : '[j / k] Di chuyển dòng'}</span>
@@ -106,6 +106,7 @@
     const paletteList = document.getElementById('cinPaletteList');
     let filteredCmds = paletteCommands.slice();
     let paletteSel = 0;
+    let lastPaletteOpener = null;
 
     function renderPaletteList(q) {
       const kw = (q || '').trim().toLowerCase();
@@ -137,6 +138,7 @@
     }
 
     function openPalette() {
+      lastPaletteOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       paletteBackdrop.classList.add('open');
       paletteInput.value = '';
       renderPaletteList('');
@@ -145,7 +147,33 @@
 
     function closePalette() {
       paletteBackdrop.classList.remove('open');
+      if (lastPaletteOpener && typeof lastPaletteOpener.focus === 'function') {
+        lastPaletteOpener.focus();
+      }
+      lastPaletteOpener = null;
     }
+
+    paletteBackdrop.addEventListener('keydown', (e) => {
+      if (!paletteBackdrop.classList.contains('open')) return;
+      if (e.key === 'Tab') {
+        const focusables = Array.from(paletteBackdrop.querySelectorAll('input, button, [href], [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => el.offsetParent !== null);
+        if (!focusables.length) {
+          e.preventDefault();
+          paletteInput.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
 
     paletteBackdrop.addEventListener('click', (e) => {
       if (e.target === paletteBackdrop) closePalette();
